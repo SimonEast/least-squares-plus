@@ -93,12 +93,6 @@ console.log("Parameter error estimate:  ", result.parameterError);
 
 
 // Simple utilities
-function sum(arr) {
-  return arr.reduce((a, b) => a + b, 0);
-}
-function subtract(arr1, arr2) {
-  return arr1.map((v, i) => v - arr2[i]);
-}
-function square(arr) {
-  return arr.map(v => v ** 2);
-}
+function sum(arr) { return arr.reduce((a, b) => a + b, 0); }
+function subtract(arr1, arr2) { return arr1.map((v, i) => v - arr2[i]); }
+function square(arr) { return arr.map(v => v ** 2); }
