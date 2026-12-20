@@ -54,6 +54,7 @@
               <div class="docs-nav-heading">Guides</div>
               <a href="./guide-excel.html">Excel to Code</a>
               <a href="./guide-cases.html">Real-World Case Studies</a>
+              <a href="./using-least-squares-in-surveying.html">Using Least Squares in Surveying</a>
             </div>
             <div class="docs-nav-group">
               <div class="docs-nav-heading">Reference</div>
@@ -80,6 +81,7 @@
             <div class="docs-nav-heading">Guides</div>
             <a href="./guide-excel.html">Excel to Code</a>
             <a href="./guide-cases.html">Real-World Case Studies</a>
+            <a href="./using-least-squares-in-surveying.html">Using Least Squares in Surveying</a>
           </div>
           <div class="docs-nav-group">
             <div class="docs-nav-heading">Reference</div>
@@ -122,6 +124,25 @@
             In code, a Measurement is often written as a small object pairing its measured value
             with how much wiggle room it has: <code>{ value: 4.1, tolerance: 0.1 }</code>.
           </p>
+
+          <details class="docs-aside">
+            <summary>Common textbook names for these terms</summary>
+            <div class="docs-aside-body">
+              <p>
+                Surveying and statistics textbooks sometimes use slightly different words for the
+                same ideas:
+              </p>
+              <ul>
+                <li>A <strong>Measurement</strong> is sometimes called an <em>observation</em>.</li>
+                <li>A <strong>Bearing</strong> is sometimes called an <em>azimuth</em>.</li>
+                <li>A <strong>Fixed Point</strong> is sometimes called a <em>control point</em>.</li>
+              </ul>
+              <p>
+                This site uses <strong>Measurement</strong>, <strong>Bearing</strong>, and
+                <strong>Fixed Point</strong> consistently everywhere.
+              </p>
+            </div>
+          </details>
 
           <h2 id="tolerance">Tolerance</h2>
           <p>
@@ -249,6 +270,60 @@
             Residuals when something disagrees.
           </p>
 
+          <h2 id="duplicates">When you can enter a Measurement twice</h2>
+          <p>
+            In the field, you often measure the same distance, angle, or point twice as a check.
+            Whether you can simply paste both rows depends on which function you call:
+          </p>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Function</th>
+                  <th>Duplicate rows work directly?</th>
+                  <th>What to do</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a href="./api.html#adjustNetwork"><code>adjustNetwork</code></a></td>
+                  <td><strong>Yes</strong></td>
+                  <td>Add another <strong>Leg</strong> with the same <code>from</code> and <code>to</code> Stations.</td>
+                </tr>
+                <tr>
+                  <td>
+                    <a href="./api.html#fitLinear"><code>fitLinear</code></a>,
+                    <a href="./api.html#fitLinearL1"><code>fitLinearL1</code></a>,
+                    <a href="./api.html#fitPolynomial"><code>fitPolynomial</code></a>,
+                    <a href="./api.html#fitNonlinear"><code>fitNonlinear</code></a>
+                  </td>
+                  <td><strong>Yes</strong></td>
+                  <td>Repeat the same <code>x</code> value with each measured <code>y</code> reading.</td>
+                </tr>
+                <tr>
+                  <td><a href="./api.html#adjust"><code>adjust</code></a></td>
+                  <td><strong>Yes</strong></td>
+                  <td>Include both readings in your input list and repeat the same formula output twice.</td>
+                </tr>
+                <tr>
+                  <td><a href="./api.html#adjustTraverse"><code>adjustTraverse</code></a></td>
+                  <td><strong>No</strong></td>
+                  <td>A <strong>Traverse</strong> chains <strong>Legs</strong> end-to-end. A duplicate row adds an extra leg instead of a re-check — average first, or use <a href="./api.html#adjustNetwork"><code>adjustNetwork</code></a>.</td>
+                </tr>
+                <tr>
+                  <td><a href="./api.html#adjustRightTriangle"><code>adjustRightTriangle</code></a></td>
+                  <td><strong>No</strong></td>
+                  <td>Accepts one <code>{ a, b, c }</code> object. Average repeat readings first, or pass them to <a href="./api.html#adjust"><code>adjust</code></a>.</td>
+                </tr>
+                <tr>
+                  <td><a href="./api.html#fitPolygon"><code>fitPolygon</code></a></td>
+                  <td><strong>No</strong></td>
+                  <td>Pairs measured corners one-to-one with target corners. Average repeat corners first, or duplicate both the measured and target entry.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
           <h2 id="convergence">Convergence</h2>
           <p>
             <strong>The problem:</strong> Many simple solvers only stop when a residual hits
@@ -292,7 +367,12 @@
                 </tr>
                 <tr>
                   <td><code>cost</code></td>
-                  <td>The final weighted score being minimized (smaller means closer agreement).</td>
+                  <td>
+                    The solver&rsquo;s total weighted disagreement <strong>score</strong>.
+                    Every free Measurement contributes based on <code>residual / tolerance</code>;
+                    smaller means closer agreement, and <code>0</code> means an exact fit with zero
+                    corrections needed.
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -371,13 +451,27 @@ console.log(adj);</code></pre>
             </div>
           </details>
 
-          <div class="docs-callout is-tip">
-            <div class="docs-callout-title">What this unlocks</div>
-            <p>
-              Now that you know how Measurements, Tolerances, and Residuals work, see how the
-              solver handles typos in <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>.
-            </p>
-          </div>
+          <details class="docs-aside" id="non-linear">
+            <summary>Why is a right triangle called a &ldquo;curved&rdquo; (non-linear) problem?</summary>
+            <div class="docs-aside-body">
+              <p>
+                A triangle has three straight sides, so it sounds linear at first glance. What makes
+                it &ldquo;curved&rdquo; is the formula linking the sides:
+                <code>a&sup2; + b&sup2; = c&sup2;</code>. Just like <code>y = x&sup2;</code> bends
+                into a curve rather than a straight line, squaring each side curves the error valley.
+              </p>
+              <p>
+                Because the valley slopes change as you move, the solver cannot jump straight to the
+                bottom in one formula. It takes a handful of small downhill steps until it reaches
+                Convergence.
+              </p>
+            </div>
+          </details>
+
+          <p>
+            Next up: see how the solver treats small noise versus big typos in
+            <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>.
+          </p>
         </article>
 
         <!-- partial:prev-next:start -->

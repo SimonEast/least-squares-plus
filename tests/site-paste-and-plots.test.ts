@@ -111,6 +111,39 @@ describe('parseTablePaste()', () => {
     ]);
   });
 
+  test('handles mixed delimiters per line (Excel tab rows plus typed comma or space rows)', () => {
+    const raw = [
+      'From\tTo\tBearing\tDistance',
+      'A\tB\t90.0\t100.0',
+      'B, C, 180.0, 50.25',
+      'C D 270.0 100.0',
+    ].join('\n');
+
+    const result = parseTablePaste(raw, traverseSchema);
+    expect(result.delimiter).toBe('tab');
+    expect(result.skippedHeader).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toEqual([
+      { from: 'A', to: 'B', bearing: 90, distance: 100 },
+      { from: 'B', to: 'C', bearing: 180, distance: 50.25 },
+      { from: 'C', to: 'D', bearing: 270, distance: 100 },
+    ]);
+  });
+
+  test('keeps thousands commas intact on tab-separated lines even in mixed pastes', () => {
+    const raw = [
+      'A\tB\t45.5°\t1,234.5m',
+      'B, C, 180, 50',
+    ].join('\n');
+
+    const result = parseTablePaste(raw, { ...traverseSchema, skipHeader: false });
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toEqual([
+      { from: 'A', to: 'B', bearing: 45.5, distance: 1234.5 },
+      { from: 'B', to: 'C', bearing: 180, distance: 50 },
+    ]);
+  });
+
   // Failure mode #5: D.MMSS vs decimal toggle
   test.each([
     [true, 45 + 30 / 60 + 15 / 3600],

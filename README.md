@@ -11,7 +11,7 @@ It ships as pure ES modules with **zero runtime dependencies**, runs identically
 
 - **Quick Starts:** [Online Calculators](https://simoneast.github.io/least-squares-plus/start-web.html) · [Running Your First Script](https://simoneast.github.io/least-squares-plus/start-code.html)
 - **Learn:** [Why Measurements Disagree](https://simoneast.github.io/least-squares-plus/learn-why.html)
-- **Guides:** [Cleaning Up Excel Data](https://simoneast.github.io/least-squares-plus/guide-excel.html) · [Real-World Case Studies](https://simoneast.github.io/least-squares-plus/guide-cases.html)
+- **Guides:** [Using Least Squares in Surveying](https://simoneast.github.io/least-squares-plus/using-least-squares-in-surveying.html) · [Cleaning Up Excel Data](https://simoneast.github.io/least-squares-plus/guide-excel.html) · [Real-World Case Studies](https://simoneast.github.io/least-squares-plus/guide-cases.html)
 - **Reference:** [Complete API Reference](https://simoneast.github.io/least-squares-plus/api.html)
 
 ```js

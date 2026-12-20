@@ -34,6 +34,7 @@ export const DOCS_NAV = [
   { key: 'learn-shapes', file: 'learn-shapes.html', section: 'Learn', title: '6. Triangles & Rigid Fit' },
   { key: 'guide-excel', file: 'guide-excel.html', section: 'Guides', title: 'Excel to Code' },
   { key: 'guide-cases', file: 'guide-cases.html', section: 'Guides', title: 'Real-World Case Studies' },
+  { key: 'using-least-squares-in-surveying', file: 'using-least-squares-in-surveying.html', section: 'Guides', title: 'Using Least Squares in Surveying' },
   { key: 'api', file: 'api.html', section: 'Reference', title: 'API Reference' },
 ];
 

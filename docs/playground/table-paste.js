@@ -39,7 +39,18 @@ const FALSE_TOKENS = new Set(['false', 'no', 'n', '0']);
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-/** Detect whether pasted text is tab-separated, comma-separated, or whitespace-separated. */
+/** Detect whether a single line is tab-separated, comma-separated, or whitespace-separated. */
+function detectLineDelimiter(line) {
+  if (line.includes('\t')) {
+    return 'tab';
+  }
+  if (line.includes(',')) {
+    return 'comma';
+  }
+  return 'whitespace';
+}
+
+/** Detect the dominant delimiter across pasted text for summary metadata. */
 function detectDelimiter(nonEmptyLines) {
   if (nonEmptyLines.some((line) => line.includes('\t'))) {
     return 'tab';
@@ -218,9 +229,13 @@ export function parseTablePaste(rawText, schema) {
   const delimiter = schema?.delimiter ?? detectDelimiter(candidateLines);
 
   // Step 2: Split each line and drop rows that are empty after splitting (e.g. "\t\t\t").
+  // When no explicit delimiter is forced, detect delimiter per line so mixed pastes
+  // (e.g. Excel tab rows plus a manually typed comma or space row) parse cleanly.
   const nonEmptyEntries = [];
   for (let i = 0; i < candidateLines.length; i += 1) {
-    const cells = splitRow(candidateLines[i], delimiter);
+    const line = candidateLines[i];
+    const lineDelimiter = schema?.delimiter ?? detectLineDelimiter(line);
+    const cells = splitRow(line, lineDelimiter);
     if (!isEmptyCells(cells)) {
       nonEmptyEntries.push(cells);
     }
