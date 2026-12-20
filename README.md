@@ -14,8 +14,8 @@ const tri = adjustRightTriangle({
   c: { value: 5.0, tolerance: 0 }, // 0 locks this measurement in place
 });
 
-console.log(tri.values);    // { a: ~2.96, b: ~4.03, c: 5 }
-console.log(tri.residuals); // { a: ~-0.04, b: ~-0.07, c: 0 }
+console.log(tri.values);    // { a: ~2.95, b: ~4.04, c: 5 }
+console.log(tri.residuals); // { a: ~-0.05, b: ~-0.06, c: 0 }
 console.log(tri.converged); // true
 ```
 
@@ -76,8 +76,8 @@ const result = adjust(
   ([a, b]) => Math.sqrt(a * a + b * b),
 );
 
-console.log(result.adjusted);   // [~2.96, ~4.03, 5]
-console.log(result.residuals);  // [~-0.04, ~-0.07, 0]
+console.log(result.adjusted);   // [~2.95, ~4.04, 5]
+console.log(result.residuals);  // [~-0.05, ~-0.06, 0]
 console.log(result.stopReason); // 'step-tolerance' | 'cost-tolerance' | 'gradient-tolerance' | 'max-iterations'
 ```
 
@@ -127,9 +127,9 @@ Surveying plans often write angles in **D.MMSS** format, where degrees, minutes,
 ```js
 import { dms, toDms } from 'least-squares-plus';
 
-const decimal = dms(45.3015);      // 45.50416666666667
-const back = toDms(decimal);       // 45.3015
-const rounded = toDms(decimal, 2); // secondDecimals defaults to 4 (allowed: 0 to 10)
+const decimal = dms(45.3015);                // 45.50416666666667
+const back = toDms(decimal);                 // 45.3015
+const rounded = toDms(dms(45.3015467), 2);   // 45.301547 (secondDecimals defaults to 4; allowed: 0 to 10)
 
 console.log(decimal, back, rounded);
 ```
@@ -221,7 +221,7 @@ const net = adjustNetwork(
       { from: 'B', to: 'C', bearing: 90, distance: 100 },
       { from: 'C', to: 'A', bearing: 225, distance: 141.45 },
       { from: 'B', to: 'D', bearing: 90, distance: 50 },
-      { from: 'D', to: 'C', bearing: 270, distance: 50.02 },
+      { from: 'D', to: 'C', bearing: 90, distance: 50.02 },
     ],
   },
   { loss: 'l2', distanceScaling: 'absolute' },
@@ -336,7 +336,7 @@ console.log(quad.rSquared);     // 1
 
 ### Custom curves with `fitNonlinear()`
 
-Pass any `model(x, params)` and a starting guess `initialParams`. If you omit `jacobian`, the solver computes accurate central finite differences automatically.
+Pass any `model(x, params)` and a starting guess `initialParams`. If you omit `jacobian` (your model's exact slopes), the solver estimates those slopes automatically using central finite differences (tiny +/- nudges).
 
 ```js
 import { fitNonlinear } from 'least-squares-plus';
@@ -362,8 +362,8 @@ Every adjustment and curve-fit function accepts these optional settings:
 | `maxIterations` | `100` | Maximum optimization steps before stopping. |
 | `costTolerance` | `1e-12` | Stop when the relative cost change is at or below this value. |
 | `stepTolerance` | `1e-10` | Stop when the step size is at or below `stepTolerance * (1 + ‖params‖)`. |
-| `gradientTolerance` | `1e-10` | Stop when the largest gradient entry is at or below this value. |
-| `initialDamping` | `1e-3` | Starting Levenberg-Marquardt damping factor. |
+| `gradientTolerance` | `1e-10` | Stop when the largest gradient entry (remaining slope toward better answers) is at or below this value. |
+| `initialDamping` | `1e-3` | Starting Levenberg-Marquardt damping factor (controls how cautiously steps are taken). |
 
 Every function also returns these four diagnostic fields:
 
@@ -372,7 +372,7 @@ Every function also returns these four diagnostic fields:
 | `converged` | `boolean` | `true` if the solver met a stopping threshold before `maxIterations`. |
 | `stopReason` | `StopReason` | `'cost-tolerance'`, `'step-tolerance'`, `'gradient-tolerance'`, or `'max-iterations'`. |
 | `iterations` | `number` | Number of iterations the solver ran. |
-| `cost` | `number` | Final weighted objective over free **Measurements** (for **L2**, `Σ (residual / tolerance)²`; for **L1**, `Σ |residual / tolerance|`). |
+| `cost` | `number` | Final weighted objective (total scaled mismatch score) over free **Measurements** (for **L2**, `Σ (residual / tolerance)²`; for **L1**, `Σ |residual / tolerance|`). |
 
 ## License
 

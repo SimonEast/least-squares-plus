@@ -105,4 +105,30 @@ describe('README.md quality and runnable JS examples', () => {
       }).not.toThrow();
     },
   );
+
+  test('README adjustNetwork() JS example converges with tiny residuals (cost < 10)', () => {
+    const netBlock = jsBlocks.find((code) => code.includes('adjustNetwork('));
+    expect(netBlock, 'Expected an adjustNetwork() JS block in README.md').toBeDefined();
+
+    const runnable =
+      netBlock!.replaceAll("'least-squares-plus'", JSON.stringify(DIST_ENTRY_URL)) +
+      '\nconsole.log("__VERIFY__:" + JSON.stringify({ converged: net.converged, cost: net.cost, maxBearingRes: Math.max(...net.legs.map(l => Math.abs(l.bearing?.residual ?? 0))), maxDistRes: Math.max(...net.legs.map(l => Math.abs(l.distance?.residual ?? 0))) }));\n';
+    const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', runnable], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    });
+    const markerLine = stdout.split(/\r?\n/).find((line) => line.startsWith('__VERIFY__:'));
+    expect(markerLine).toBeDefined();
+    const metrics = JSON.parse(markerLine!.slice('__VERIFY__:'.length)) as {
+      converged: boolean;
+      cost: number;
+      maxBearingRes: number;
+      maxDistRes: number;
+    };
+
+    expect(metrics.converged).toBe(true);
+    expect(metrics.cost).toBeLessThan(10);
+    expect(metrics.maxBearingRes).toBeLessThan(0.1);
+    expect(metrics.maxDistRes).toBeLessThan(0.1);
+  });
 });

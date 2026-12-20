@@ -52,7 +52,11 @@ Prepare `least-squares-plus` for v0.1 npm publication with a clear, friendly, ev
 4. Edge case: verify `package.json` has no `dependencies` key (or empty object) and `ml-levenberg-marquardt` appears under `devDependencies`.
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` (handed back to parent Overseer — subagent spawning unavailable in this environment).
+- Pass 1 (`c_7bab3675168bf3d6`): FAIL
+  - [x] `[spec]` Blocking: `README.md:224` `adjustNetwork()` example had leg `D -> C` `bearing: 270` (West) instead of `90` (East), causing ~35 m residuals (fixed to `90`; verified `converged: true`, `cost: 2.93`, max residual `< 0.01`).
+  - [x] `[tests]` Added output sanity check in `tests/package-and-readme.test.ts` for `adjustNetwork()` README example (`converged: true`, `cost < 10`, residuals `< 0.1`).
+  - [x] `[style]` Fixed rounded comments (`~2.95`, `~4.04`, `~-0.05`, `~-0.06`), `toDms` rounding demo, and brief glosses for math terms in `README.md`.
+- [ ] Pass 2 fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` (handed back to parent Overseer).
 
 ## Code improvement opportunities
 - **Type-check `README.md` TypeScript snippets:** Right now `tests/package-and-readme.test.ts` executes all ```` ```js ```` blocks against `dist/index.js`, but ```` ```ts ```` blocks are only reviewed manually. Extracting and running `tsc --noEmit` on ```` ```ts ```` blocks would catch future type drift automatically.
