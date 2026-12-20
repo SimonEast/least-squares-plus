@@ -1,6 +1,6 @@
 # 01 — Solver Evaluation & Public API Discovery
 
-- **Status:** ready
+- **Status:** claimed
 - **Type:** research
 - **Review:** gate
 - **Track:** architecture-and-solvers
@@ -27,17 +27,44 @@ Research and recommend the mathematical solver architecture and ergonomic TypeSc
 5. **Roadmap / Track Breakdown:** Propose a clean sequence of implementation tickets to reach v0.1 / v1.0 on npm + one-pager site.
 
 ## Acceptance Criteria
-- [ ] Written research & architecture proposal saved to `.agents/tracks/architecture-and-solvers/spec.md` (linked from this ticket).
-- [ ] Includes an **Executive Summary + Action Steps** section at the top in clear, everyday language.
-- [ ] Compares solver options with concrete trade-offs (convergence on non-zero residuals, symmetry for traverse closure, bundle size, TypeScript ergonomics, maintenance burden).
-- [ ] Proposes concrete TypeScript API signatures and usage examples for all 4 domains (surveying traverse/network, triangles/trig, best fit, L1).
-- [ ] Recommends a clear next-ticket sequence for implementation.
+- [x] Written research & architecture proposal saved to `.agents/tracks/architecture-and-solvers/spec.md` (linked from this ticket).
+- [x] Includes an **Executive Summary + Action Steps** section at the top in clear, everyday language.
+- [x] Compares solver options with concrete trade-offs (convergence on non-zero residuals, symmetry for traverse closure, bundle size, TypeScript ergonomics, maintenance burden).
+- [x] Proposes concrete TypeScript API signatures and usage examples for all 4 domains (surveying traverse/network, triangles/trig, best fit, L1).
+- [x] Recommends a clear next-ticket sequence for implementation.
+
+## Changes made 2026-12-20
+- **Why:** Establish a clear, zero-bloat solver architecture and ergonomic TypeScript/JavaScript API blueprint before building out the `least-squares-plus` npm library.
+- **Special things to note:**
+  - Discovered a concrete unit-mismatch bug in `closure-adjust.js` (`tolerancePower = 1` produces `1/σ` weights instead of the `1/σ²` documented in its own comment).
+  - Clarified why `closure-adjust.js` feels asymmetric (initial misclosure on derived leg, unscaled forward finite differences, unit mismatch, and early stopping) in addition to its structural inability to scale to multi-loop networks.
+  - Noted a residual sign mismatch between `main.js` (computes `adjusted - obs`, logs `"obs - adjusted"`) and `test2.js` (`obs - adjusted`).
+  - Research-only ticket: no runtime code or `package.json` files were modified.
+- **Change outline:**
+  - Added `.agents/tracks/architecture-and-solvers/spec.md` with plain-language **Executive Summary + Action Steps**, prototype findings table, and detailed answers to all 5 research questions (core WLS/LM solver comparison, parametric vs. condition vs. derived-leg surveying adjustments, IRLS vs. Simplex L1 comparison, concrete TS API types/examples for all 4 domains, and Ticket 02–08 roadmap).
+  - Updated this ticket's `Status:` to `claimed` and populated the living audit log.
+
+## Steps to verify
+1. Open `.agents/tracks/architecture-and-solvers/spec.md` and read the **Executive Summary + Action Steps** section to confirm it is clear and jargon-free.
+2. Confirm all 5 research questions from this ticket are thoroughly answered with concrete trade-off tables:
+   - Section 1: Core WLS / LM solver (build-your-own zero-dep TS vs. `ml-levenberg-marquardt`, `@mytskine/curve-fitting`, `numopt-js`).
+   - Section 2: Surveying network adjustment (parametric station-coordinate vs. condition/Lagrange vs. derived-final-leg).
+   - Section 3: L1 / robust solver (IRLS Huber/smoothed L1 vs. Simplex LP).
+   - Section 4: Ergonomic TS API types and usage examples for all 4 domains (`adjustTraverse`/`adjustNetwork`, `adjustRightTriangle`/`adjustTriangle`, `fitLinear`/`fitPolynomial`/`fitNonlinear`, `loss: 'l1' | { type: 'huber' }`).
+   - Section 5: Ticket 02–08 roadmap with dependencies and review tiers.
+3. Spot-check the prototype findings against `closure-adjust.js` lines 55 & 74–81, `main.js` lines 72 & 76, `test2.js` line 70, and `package-lock.json` dependency tree.
+4. Check `git status` and `git log -n 2` to confirm only Ticket 01 and `spec.md` were changed on branch `agent/01-solver-api-discovery`.
+
+## Code improvement opportunities
+- Fix or document the `tolerancePower = 1` vs `1/σ²` discrepancy in `closure-adjust.js` when Ticket 02 adds baseline regression tests (preserve current behavior first for baseline, then verify the new `adjustTraverse` against the true `1/σ²` optimum).
+- Include standard NIST nonlinear regression benchmark datasets (e.g., `Misra1a`, `Chwirut2`, `DanWood`) in Ticket 03's Vitest suite to validate non-zero-residual LM convergence quantitatively.
+- Post-v0.1 candidate: evaluate an optional exact Barrodale-Roberts Simplex solver for linear L1 if users request exact vertex solutions without ε-smoothing.
 
 ## Verification brake
 - [ ] Fresh `/verify-simon` subagent review of `spec.md` against acceptance criteria.
 
 ## Completion checklist (do not skip)
-- [ ] `.agents/tracks/architecture-and-solvers/spec.md` written with Executive Summary + Action Steps
-- [ ] Ticket `## Changes made` and `## Steps to verify` updated
+- [x] `.agents/tracks/architecture-and-solvers/spec.md` written with Executive Summary + Action Steps
+- [x] Ticket `## Changes made` and `## Steps to verify` updated
 - [ ] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
 - [ ] `Status:` updated to `ready-for-review` (since `Review: gate`)
