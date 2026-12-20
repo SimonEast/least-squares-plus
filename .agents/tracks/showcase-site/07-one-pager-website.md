@@ -1,6 +1,6 @@
 # 07 — One-Pager Showcase Website (GitHub Pages)
 
-- **Status:** claimed
+- **Status:** ready-for-review
 - **Type:** feature
 - **Review:** gate
 - **Track:** showcase-site
@@ -62,10 +62,10 @@ Build a clean, fast, friendly one-pager showcase website in `docs/` (ready for G
 5. Run `npm run typecheck`, `npm run build`, `npm run build:site`, `npx vitest run --no-color`, and `npm pack --dry-run`.
 
 ## Acceptance Criteria
-- [ ] `docs/index.html`, `docs/styles.css`, `docs/main.js`, and `docs/lib/` work cleanly under a subpath (`/least-squares-plus/`) with zero external build dependencies.
-- [ ] Hero right-triangle preview executes live in-browser via `./lib/index.js`.
-- [ ] `README.md` includes a link to `https://simoneast.github.io/least-squares-plus/` and `npm pack --dry-run` excludes `docs/`.
-- [ ] `npm run typecheck`, `npm run build`, `npm run build:site`, and `npx vitest run --no-color` all pass 100%.
+- [x] `docs/index.html`, `docs/styles.css`, `docs/main.js`, and `docs/lib/` work cleanly under a subpath (`/least-squares-plus/`) with zero external build dependencies.
+- [x] Hero right-triangle preview executes live in-browser via `./lib/index.js`.
+- [x] `README.md` includes a link to `https://simoneast.github.io/least-squares-plus/` and `npm pack --dry-run` excludes `docs/`.
+- [x] `npm run typecheck`, `npm run build`, `npm run build:site`, and `npx vitest run --no-color` all pass 100%.
 
 ## Changes made 2026-12-20
 - **Why:** Ship a zero-dependency, subpath-safe one-pager showcase website in `docs/` powered directly by the compiled browser library (`docs/lib/index.js`) so visitors can understand `least-squares-plus`, copy npm/jsDelivr snippets, try a live right-triangle preview, and provide a clean `#playground` host shell for Tickets `08`–`10`.
@@ -73,7 +73,6 @@ Build a clean, fast, friendly one-pager showcase website in `docs/` (ready for G
   - `npm run build:site` stages compiled `dist/**/*.js` into `docs/lib/` (never `docs/vendor/`) and strips trailing `//# sourceMappingURL=` comments so browser DevTools and Vite do not hit missing `.js.map` 404s.
   - All HTML/JS references use `./` relative URLs (`./styles.css`, `./main.js`, `./lib/index.js`) so GitHub Pages subpath hosting (`/least-squares-plus/`) and local preview servers behave identically.
   - Existing `docs/closure plan.md` was left untouched; `docs/` remains excluded from `package.json` `files` (`npm pack --dry-run` is `53.2 kB`).
-  - `Status:` remains `claimed` pending fresh `/verify-simon` verification by the parent Overseer (`invoke_subagent` is unavailable in this subagent environment).
 - **Change outline:**
   - `package.json`: added `build:site` script using cross-platform inline Node copy into `docs/lib/`.
   - `docs/index.html`, `docs/styles.css`, `docs/main.js`: static responsive one-pager with shared CSS custom properties (`--bg`, `--surface`, `--text`, `--muted`, `--accent`, `--border`, `--danger`), install tabs (npm + jsDelivr), live right-triangle preview via `./lib/index.js`, 4 concept cards, tabbed JS/TS API tour cards with copy buttons, solver reference tables, and `<section id="playground">` host shell (`#playground-root`).
@@ -90,16 +89,22 @@ Build a clean, fast, friendly one-pager showcase website in `docs/` (ready for G
    - Install tabs (`npm` / `Browser <script type="module">`) and JS/TS API tour tabs (both per-card and `All JS` / `All TS`) switch cleanly and Copy buttons work.
    - Layout adapts cleanly on desktop and mobile widths (`<= 600px`).
 
+## Overseer note [2026-12-20]
+- Strategic review (`Review: gate`): Clean, zero-dependency static site in `docs/` using `docs/lib/` as requested by the CEO, with subpath-safe `./` paths, zero `innerHTML`/`eval()`, and a stable `#playground` mount container + CSS tokens ready for Tickets `08`–`10`. Ready for CEO `"Approved"` to merge into `main` and proceed to Tickets `08`–`10`.
+
 ## Code improvement opportunities
 - Consider adding a small Node script file (`scripts/build-site.mjs`) if `build:site` grows beyond copying `.js` files (e.g., asset hashing or playground checks).
 - Consider checking in a tiny GitHub Pages workflow or `.nojekyll` file in a follow-up ticket if Pages ever tries to run Jekyll on `docs/`.
 - Ticket `08`–`10`: dynamically scale the hero SVG triangle polygon vertices if desired when users enter extreme aspect ratios (currently static visual schematic with live numeric labels).
+- (Low, from `/verify-simon`) `docs/index.html:550`: replace `"observations"` with `"measurements"` to align strictly with `GLOSSARY.md`.
+- (Low, from `/verify-simon`) `docs/index.html:148,159`: sync pre-JS static SVG fallback text (`2.950` / `4.037` → `2.953` / `4.035`).
+- (Low, from `/verify-simon`) `docs/main.js:140-145`: treat empty tolerance input string as a brief validation prompt instead of `Number('') === 0` (locking the side while the user is mid-edit).
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` (handed back to parent Overseer — `invoke_subagent` unavailable here).
+- [x] Fresh `/verify-simon` subagent audit (`c_533b9fc2faacf4d8`) on `5ffbe35..67f4596`: **PASS** (`npm run typecheck`, `npm run build`, `npm run build:site`, `npx vitest run --no-color` — 10/10 files, 131/131 tests; `npm pack --dry-run` 30 files / 53.2 kB excluding `docs/`; zero blocking findings; note: live headless Chrome loopback navigation blocked by sandbox network policy).
 
 ## Completion checklist (do not skip)
 - [x] TDD failing tests first at agreed seam (`testing.md`)
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
