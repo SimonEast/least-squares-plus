@@ -1,6 +1,6 @@
 # 18 — Docs Content Part 3: Guides, Complete Reference (`api.html`) & Automated Coverage
 
-- **Status:** claimed
+- **Status:** resolved
 - **Type:** docs
 - **Review:** auto
 - **Track:** docs-site
@@ -41,8 +41,8 @@ Complete the `/perfect-docs` site with two task-oriented Guides (**Excel Data Wo
 ## Completion checklist (do not skip)
 - [x] Write pages + verify case studies in Node 22
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
 
 ## Changes made [2026-12-20]
 - **Why:** Complete the `/perfect-docs` site with task-oriented Guides (`guide-excel.html`, `guide-cases.html`), full Reference coverage of all 12 runtime exports (`api.html`), `README.md` doc links, and strict automated enforcement in `tests/docs-perfect.test.ts` and `tests/site-smoke.test.ts`.
@@ -67,3 +67,5 @@ Complete the `/perfect-docs` site with two task-oriented Guides (**Excel Data Wo
 - Consider adding an automated check in `tests/docs-perfect.test.ts` that verifies inline `<code>exportName</code>` mentions in Learn and Guides are wrapped in `<a href="./api.html#exportName">`, matching the full cross-link rule in `perfect-docs/links.md`.
 - Consider extracting and executing the `<pre class="code-block">` JavaScript snippets in `docs/guide-cases.html` automatically in Vitest (similar to `tests/package-and-readme.test.ts`) so future solver tweaks cannot silently drift guide output tables.
 
+## Verification brake
+- **2026-12-20 — PASS (Batched Tickets 15–18)** (`Subagent ID: c_6bd8d6ec42ed064b`): Independent `/verify-simon` + `/perfect-docs` technical accuracy & low-jargon style audit against `2798302..HEAD` confirmed zero blocking issues, 9/9 worked JS examples matched Node 22 verbatim, 100% export coverage & Learn cross-links, `17/17` Vitest files / `279/279` tests passing, and `npm pack --dry-run` clean (30 files / `53.5 kB`). Low-jargon polish feedback applied before merge.

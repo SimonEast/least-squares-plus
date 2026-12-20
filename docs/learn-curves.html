@@ -227,7 +227,7 @@ console.log({
             It is tempting to crank <code>degree</code> up until <code>rSquared</code> hits
             <code>1.000</code>. Resist that urge. A curve with too many bends memorizes random
             measurement noise and <strong>wiggles wildly</strong> between and beyond your readings.
-          </p>
+           (<code>rSquared</code> scores how tightly points hug the line or curve from <code>0</code> to <code>1</code> — closer to <code>1</code> means a tighter fit.)</p>
           <p>
             Look at 6 slightly noisy readings taken from <code>y = 1 + x&sup2;</code>. In Node 22,
             comparing <code>degree: 2</code> against <code>degree: 5</code> shows the trap clearly:

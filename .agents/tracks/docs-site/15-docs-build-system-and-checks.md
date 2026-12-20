@@ -1,6 +1,6 @@
 # 15 — Multi-Page Docs Build System, Sidebar Partial & `/perfect-docs` Checks
 
-- **Status:** claimed
+- **Status:** resolved
 - **Type:** feature
 - **Review:** auto
 - **Track:** docs-site
@@ -45,8 +45,8 @@ Extend `scripts/build-site.mjs` and `site-partials/` to support a clean multi-pa
 ## Completion checklist (do not skip)
 - [x] TDD failing tests first at agreed seam (`testing.md`)
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
 
 ## Changes made [2026-12-20]
 - **Why:** Establish the multi-page documentation layout, partial injection pipeline, URL manifest generator, and automated `/perfect-docs` checks so Tickets 16–18 can drop in the 10 new HTML pages with zero manual nav edits.
@@ -78,3 +78,5 @@ Extend `scripts/build-site.mjs` and `site-partials/` to support a clean multi-pa
 - Consider generating `site-partials/docs-sidebar.html` directly from `DOCS_NAV` (or asserting in a test that both stay in exact sync) so new pages never risk drift between the manifest and sidebar HTML.
 - If `docs/` grows to many pages, `docs/styles.css` currently repeats desktop and mobile sidebar link lists inside `docs-sidebar.html`; a future CSS polish could evaluate a single DOM list if browser support for `details::details-content` is sufficient.
 
+## Verification brake
+- **2026-12-20 — PASS (Batched Tickets 15–18)** (`Subagent ID: c_6bd8d6ec42ed064b`): Independent `/verify-simon` + `/perfect-docs` technical accuracy & low-jargon style audit against `2798302..HEAD` confirmed zero blocking issues, 9/9 worked JS examples matched Node 22 verbatim, 100% export coverage & Learn cross-links, `17/17` Vitest files / `279/279` tests passing, and `npm pack --dry-run` clean (30 files / `53.5 kB`). Low-jargon polish feedback applied before merge.

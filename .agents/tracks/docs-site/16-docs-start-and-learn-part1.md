@@ -1,6 +1,6 @@
 # 16 — Docs Content Part 1: Quick Starts + Learn Chapters 1–3
 
-- **Status:** claimed
+- **Status:** resolved
 - **Type:** docs
 - **Review:** auto
 - **Track:** docs-site
@@ -36,8 +36,8 @@ Write the first 5 progressive, high-school-maths-friendly documentation pages fo
 ## Completion checklist (do not skip)
 - [x] Write pages + verify examples in Node 22
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
 
 ## Changes made [2026-12-20]
 - **Why:** Provide the two zero-barrier Quick Starts and the first three high-school-maths Learn chapters so readers can go from zero install to understanding Measurements, Tolerances, Residuals, Convergence, and L2/L1/Huber loss selection.
@@ -61,3 +61,6 @@ Write the first 5 progressive, high-school-maths-friendly documentation pages fo
 ## Code improvement opportunities
 - When Ticket 18 upgrades `docs/api.html` to dedicated per-export entries, move the temporary inline `id="fitLinear"` / `id="fitLinearL1"` / `id="dms"` / `id="toDms"` attributes onto their dedicated `<h2>`/`<h3>` Reference headings and clear `PENDING_EXPORTS` in `tests/docs-perfect.test.ts`.
 - Consider adding an automated Vitest check that extracts and executes the JS code blocks from `learn-*.html` and `start-code.html` directly against `dist/index.js` so future solver changes cannot drift from the documented numbers.
+
+## Verification brake
+- **2026-12-20 — PASS (Batched Tickets 15–18)** (`Subagent ID: c_6bd8d6ec42ed064b`): Independent `/verify-simon` + `/perfect-docs` technical accuracy & low-jargon style audit against `2798302..HEAD` confirmed zero blocking issues, 9/9 worked JS examples matched Node 22 verbatim, 100% export coverage & Learn cross-links, `17/17` Vitest files / `279/279` tests passing, and `npm pack --dry-run` clean (30 files / `53.5 kB`). Low-jargon polish feedback applied before merge.

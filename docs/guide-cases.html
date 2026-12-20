@@ -126,7 +126,7 @@
             <code>250 m</code> sides. After walking the loop, the raw Easting
             <a href="./learn-surveying.html#traverse-misclosure"><strong>Misclosure</strong></a> is
             <code>0.30 m</code>. You want the long sides to absorb more of the distance correction
-            than the short ends, because longer legs accumulate more tape or EDM stretch.
+            than the short ends, because longer legs accumulate more tape or electronic distance meter (EDM) stretch.
           </p>
           <p>
             Use <a href="./api.html#adjustTraverse"><code>adjustTraverse</code></a> with
@@ -292,8 +292,7 @@ for (const degree of [2, 3, 5]) {
             <strong>Takeaway:</strong> Degree <code>5</code> has the highest <code>rSquared</code>
             (<code>0.998108</code>), yet its <code>predict(75)</code> shoots up to
             <code>13.3706 V</code> — over <code>2.2 V</code> higher than the quadratic curve
-            (<code>11.1104 V</code>). Its coefficients are
-            <code>[1.044286, 0.028143, 0.001414]</code> for degree <code>2</code>. Pick the
+            (<code>11.1104 V</code>). For degree <code>2</code>, the coefficients are <code>[1.044286, 0.028143, 0.001414]</code>. Pick the
             simplest degree that matches the physical shape of your sensor.
           </p>
 
@@ -366,7 +365,7 @@ for (const [label, loss] of [
                   <td><code>99.8386</code></td>
                   <td><code>9.5487°</code></td>
                   <td><code>0.1053–0.2555 m</code></td>
-                  <td><code>0.836 m</code></td>
+                  <td><code>0.8360 m</code></td>
                 </tr>
                 <tr>
                   <td><code>{ type: 'huber', k: 1.345 }</code></td>

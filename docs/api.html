@@ -256,10 +256,10 @@
   options?: NetworkOptions,
 ): NetworkResult;</code></pre>
               <p>
-                Adjusts any 2D planar Easting/Northing surveying <strong>Network</strong>,
+                Adjusts any flat 2D Easting/Northing surveying <strong>Network</strong>,
                 including multi-loop blocks with cross-ties and bearing-only or distance-only
                 <strong>Legs</strong>. Computes missing free <strong>Station</strong> starting
-                coordinates automatically via BFS dead-reckoning from <strong>Fixed Points</strong>.
+                coordinates automatically via step-by-step chaining from your Fixed Points from <strong>Fixed Points</strong>.
               </p>
               <ul>
                 <li><strong><code>input.fixedPoints</code>:</strong> Non-empty map of <strong>Station</strong> names to exact <code>{ east, north }</code> coordinates.</li>
@@ -294,7 +294,7 @@
                 <li><strong><code>sides</code>:</strong> Object <code>{ a, b, c }</code> where each side is a positive finite number (default <code>tolerance: 1</code>) or <code>{ value, tolerance? }</code>.</li>
                 <li><strong><code>options</code>:</strong> Optional <a href="#solver-options"><code>SolverOptions</code></a>.</li>
                 <li><strong>Returns:</strong> <code>{ values: { a, b, c }, residuals: { a, b, c }, ...diagnostics }</code>. Each residual is <code>adjusted - observed</code>.</li>
-                <li><strong>Errors:</strong> Throws if <code>sides</code> is not an object, if any side is missing, non-positive, or non-finite, if any tolerance is negative, or if all sides are over-constrained with contradictory locked values.</li>
+                <li><strong>Errors:</strong> Throws if <code>sides</code> is not an object, if any side is missing, non-positive, or non-finite, if any tolerance is negative, or if all sides are locked sides disagree with each other.</li>
                 <li>
                   <strong>Learn:</strong>
                   <a href="./learn-shapes.html#right-triangles">Right-angle triangles</a> ·
@@ -423,14 +423,14 @@
 } &amp; SolverOptions): NonlinearFitResult;</code></pre>
               <p>
                 Fits any custom nonlinear formula <code>y ≈ model(x, params)</code> to
-                <code>{ x, y }</code> data. Uses central finite differences automatically when no
+                <code>{ x, y }</code> data. Uses small test nudges on each unknown automatically when no
                 analytic <code>jacobian</code> is supplied.
               </p>
               <ul>
                 <li><strong><code>input.x</code> / <code>input.y</code>:</strong> Equal-length finite numeric arrays with at least <code>initialParams.length</code> points.</li>
                 <li><strong><code>input.model</code>:</strong> Function <code>(x, params) =&gt; number</code> predicting <code>y</code> at one <code>x</code> value.</li>
                 <li><strong><code>input.initialParams</code>:</strong> Non-empty array of finite starting parameter guesses.</li>
-                <li><strong><code>input.jacobian</code>:</strong> Optional analytic derivative matrix <code>J[i][j] = ∂model(x[i], params) / ∂params[j]</code>.</li>
+                <li><strong><code>input.jacobian</code>:</strong> Optional shortcut giving how steeply <code>model</code> changes for each parameter; leave it out and the solver estimates this automatically.</li>
                 <li><strong><code>input.tolerances</code>:</strong> Optional per-point <strong>Tolerance</strong> array (default: <code>1</code> each; <code>0</code> locks).</li>
                 <li><strong><code>input</code> (solver):</strong> All <a href="#solver-options"><code>SolverOptions</code></a> fields.</li>
                 <li><strong>Returns:</strong> <code>{ params, predict(x), fitted, residuals, ...diagnostics }</code>.</li>
@@ -475,12 +475,12 @@
                     <tr>
                       <td><code>stepTolerance</code></td>
                       <td><code>1e-10</code></td>
-                      <td>Stop when step size shrinks past <code>stepTolerance * (1 + ‖p‖)</code> (<code>&gt;= 0</code>).</td>
+                      <td>Stop when step size shrinks past <code>stepTolerance * (1 + current size of the unknowns)</code> (<code>&gt;= 0</code>).</td>
                     </tr>
                     <tr>
                       <td><code>gradientTolerance</code></td>
                       <td><code>1e-10</code></td>
-                      <td>Stop when the largest gradient entry is at or below this value (<code>&gt;= 0</code>).</td>
+                      <td>Stop when the steepest slope of the score is at or below this value (<code>&gt;= 0</code>).</td>
                     </tr>
                     <tr>
                       <td><code>initialDamping</code></td>

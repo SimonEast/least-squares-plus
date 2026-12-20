@@ -1,6 +1,6 @@
 # 17 — Docs Content Part 2: Learn Chapters 4–6
 
-- **Status:** claimed
+- **Status:** resolved
 - **Type:** docs
 - **Review:** auto
 - **Track:** docs-site
@@ -31,8 +31,8 @@ Write the remaining 3 progressive Learn chapters following `/perfect-docs`: **Li
 ## Completion checklist (do not skip)
 - [x] Write pages + verify examples in Node 22
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
 
 ## Changes made [2026-12-20]
 - **Why:** Complete Learn Chapters 4–6 (`docs/learn-curves.html`, `docs/learn-surveying.html`, `docs/learn-shapes.html`) in progressive learning-graph order with Node 22-verified numeric examples and high-school-maths clarity.
@@ -57,3 +57,5 @@ Write the remaining 3 progressive Learn chapters following `/perfect-docs`: **Li
 - Consider adding a dedicated glossary/terminology lint check in `tests/docs-perfect.test.ts` to catch avoided terms (`observations`, `azimuth`, `heading`, `sigma`, `Plain English`) automatically across all `docs/*.html` pages.
 - In `docs/learn-curves.html`, `fitPolynomial(..., { degree: 3 })` was tested in Node 22 during drafting; Ticket 18 could reference it in `guide-cases.html` for an S-curve case study.
 
+## Verification brake
+- **2026-12-20 — PASS (Batched Tickets 15–18)** (`Subagent ID: c_6bd8d6ec42ed064b`): Independent `/verify-simon` + `/perfect-docs` technical accuracy & low-jargon style audit against `2798302..HEAD` confirmed zero blocking issues, 9/9 worked JS examples matched Node 22 verbatim, 100% export coverage & Learn cross-links, `17/17` Vitest files / `279/279` tests passing, and `npm pack --dry-run` clean (30 files / `53.5 kB`). Low-jargon polish feedback applied before merge.

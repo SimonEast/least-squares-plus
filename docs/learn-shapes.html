@@ -281,8 +281,7 @@ const huber = fitPolygon({ measured, target }, { loss: { type: 'huber', k: 1.345
             <div class="docs-aside-body">
               <p>
                 <a href="./api.html#fitPolygon"><code>fitPolygon</code></a> measures
-                <code>rotationDeg</code> <strong>clockwise from North</strong>, normalized to
-                <code>(-180, 180]</code>. That matches the surveying Bearing convention introduced
+                <code>rotationDeg</code> <strong>clockwise from North</strong>, kept between 180° left and 180° right (<code>(-180, 180]</code>). That matches the surveying Bearing convention introduced
                 in <a href="./learn-surveying.html#bearings-and-dms">5. Surveying Adjustments</a>.
               </p>
               <p>
