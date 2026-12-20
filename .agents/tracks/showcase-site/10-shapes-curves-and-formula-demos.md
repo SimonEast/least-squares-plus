@@ -71,6 +71,7 @@ Complete the showcase site's interactive playground with live browser demos for 
 - [ ] Fenceline Fit, Line & Curve Fit, Right Triangle, and Safe Formula Presets tabs all run 100% client-side with instant recalculation and live SVG plots.
 - [ ] Zero `eval()` or `new Function` anywhere in the codebase.
 - [ ] Copy-back-to-Excel (TSV) works cleanly on Fenceline Fit and Line & Curve Fit.
+- [ ] `README.md` updated to link directly to the live interactive demos (`https://simoneast.github.io/least-squares-plus/#playground`).
 - [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
 
 ## Verification brake
