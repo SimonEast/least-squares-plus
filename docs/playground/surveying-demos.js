@@ -919,6 +919,13 @@ function buildTraversePanel() {
   controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap);
   panel.appendChild(controls);
 
+  const dmsHint = el(
+    'p',
+    'demo-hint',
+    'D.MMSS packs degrees, minutes, and seconds into one number (for example, 45.3015 = 45° 30′ 15″) — converted with dms() on the way in and toDms() on the way out.',
+  );
+  panel.appendChild(dmsHint);
+
   // Input + SVG split grid
   const split = el('div', 'demo-split');
   const inputCol = el('div', 'demo-input-col');
@@ -946,6 +953,13 @@ function buildTraversePanel() {
   // Misclosure metrics strip
   const metricsRow = el('div', 'demo-metrics');
   panel.appendChild(metricsRow);
+
+  const misclosureHint = el(
+    'p',
+    'demo-hint',
+    'Misclosure is how far the raw loop misses its target point before adjustment, in Easting, Northing, and straight-line distance.',
+  );
+  panel.appendChild(misclosureHint);
 
   // Results table container
   const tableWrap = el('div', 'table-wrap demo-table-wrap');
@@ -1098,6 +1112,13 @@ function buildNetworkPanel() {
   });
   controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap, resetBtn);
   panel.appendChild(controls);
+
+  const dmsHint = el(
+    'p',
+    'demo-hint',
+    'D.MMSS packs degrees, minutes, and seconds into one number (for example, 45.3015 = 45° 30′ 15″) — converted with dms() on the way in and toDms() on the way out.',
+  );
+  panel.appendChild(dmsHint);
 
   // Split: two paste boxes on left, SVG plan on right
   const split = el('div', 'demo-split');

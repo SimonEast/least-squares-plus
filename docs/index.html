@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page="index">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <!-- partial:header:start -->
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="./index.html">
@@ -26,6 +27,7 @@
         </nav>
       </div>
     </header>
+    <!-- partial:header:end -->
 
     <main id="top">
       <!-- Hero -->
@@ -332,7 +334,10 @@
               <p>
                 <strong>L2</strong> (least squares) spreads small random errors smoothly across all
                 measurements. <strong>L1</strong> (least absolute error) stops one bad blunder from
-                pulling the answer off course. <strong>Huber</strong> blends the two.
+                pulling the answer off course. <strong>Huber</strong> blends the two: it treats
+                small normal errors like <strong>L2</strong> (smooth averaging) and caps the pull of
+                big outliers like <strong>L1</strong> once they pass the cutoff <code>k</code>
+                (default <code>1.345</code>).
               </p>
               <div class="concept-formula">loss: 'l2' | 'l1' | { type: 'huber' }</div>
             </article>
@@ -452,6 +457,7 @@
       </section>
     </main>
 
+    <!-- partial:footer:start -->
     <footer class="site-footer">
       <div class="container footer-inner">
         <div>
@@ -466,6 +472,7 @@
         </div>
       </div>
     </footer>
+    <!-- partial:footer:end -->
 
     <script type="module" src="./main.js"></script>
   </body>

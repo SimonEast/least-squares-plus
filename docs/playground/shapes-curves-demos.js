@@ -1023,11 +1023,17 @@ function mountPolygonPanel(panel) {
   table.append(thead, tbody);
   tableWrap.appendChild(table);
 
+  const rigidFitHint = el(
+    'p',
+    'demo-hint',
+    'Rigid fit shifts and rotates the shape as one solid piece without stretching edge lengths or changing corner angles.',
+  );
+
   let latestRows = [];
   const showCode = createShowCodeWidget(() =>
     buildPolygonSnippet(latestRows, { loss: activeLoss }),
   );
-  panel.append(header, controls, grid, statusEl, tableWrap, showCode.element);
+  panel.append(header, controls, rigidFitHint, grid, statusEl, tableWrap, showCode.element);
 
   function render() {
     const outcome = runPolygonFitDemo(textarea.value, { loss: activeLoss });
@@ -1131,6 +1137,12 @@ function mountCurvesPanel(panel) {
 
   controls.append(modelWrap, degreeWrap, copyBtn);
 
+  const degreeHint = el(
+    'p',
+    'demo-hint demo-degree-hint',
+    'Degree is the highest power of x (2 = U-shape, 3 = S-curve, up to 6), needs at least degree + 1 distinct x points, and higher degrees can wiggle and overfit noisy data.',
+  );
+
   const grid = el('div', 'demo-split-layout');
   const inputCol = el('div', 'demo-col');
   const textareaLabel = el('label', 'demo-field-label', 'Data rows (x, y, optional Tolerance)');
@@ -1148,6 +1160,12 @@ function mountCurvesPanel(panel) {
 
   const statusEl = el('div', 'tri-status');
   statusEl.setAttribute('aria-live', 'polite');
+
+  const equationHint = el(
+    'p',
+    'demo-hint',
+    'Equations display highest-power-first (ax³ + bx² + cx + d), while the JS coefficients array returned by fitPolynomial() is ascending ([c0, c1, c2, ...]).',
+  );
 
   const tableWrap = el('div', 'demo-table-wrap');
   const table = el('table', 'tri-table');
@@ -1173,7 +1191,7 @@ function mountCurvesPanel(panel) {
     buildCurveSnippet(latestCurveRows, { model: latestModel, degree: latestDegree }),
   );
 
-  panel.append(header, controls, grid, statusEl, tableWrap, showCode.element);
+  panel.append(header, controls, degreeHint, grid, statusEl, equationHint, tableWrap, showCode.element);
 
   function render() {
     const model = modelSelect.value;
@@ -1181,6 +1199,7 @@ function mountCurvesPanel(panel) {
     latestModel = model;
     latestDegree = degree;
     degreeWrap.hidden = model !== 'polynomial';
+    degreeHint.hidden = model !== 'polynomial';
     degreeValue.textContent = String(degree);
 
     const outcome = runCurveFitDemo(textarea.value, { model, degree });
