@@ -355,6 +355,8 @@ export function renderPlanPlot(data, options = {}) {
     const sy = projectY(station.north);
     if (station.fixed) {
       parts.push(renderFixedMarker(sx, sy, 7, station.id));
+    } else if (station.outlier) {
+      parts.push(renderStationMarker(sx, sy, 6.5, station.id, COLORS.danger));
     } else {
       parts.push(renderStationMarker(sx, sy, 5, station.id));
     }
@@ -413,6 +415,7 @@ export function renderScatterPlot(data, options = {}) {
     yLabel: 'y',
     showGrid: true,
     showResiduals: true,
+    yDomain: null,
     emptyMessage: 'No valid (x, y) points to plot.',
     ...options,
   };
@@ -423,23 +426,39 @@ export function renderScatterPlot(data, options = {}) {
   const curve = (Array.isArray(data?.curve) ? data.curve : []).filter(
     (p) => p && Number.isFinite(p.x) && Number.isFinite(p.y),
   );
+  const extraCurves = (Array.isArray(data?.curves) ? data.curves : [])
+    .map((entry) => ({
+      ...entry,
+      points: (Array.isArray(entry?.points) ? entry.points : []).filter(
+        (p) => p && Number.isFinite(p.x) && Number.isFinite(p.y),
+      ),
+    }))
+    .filter((entry) => entry.points.length >= 2);
+  const hasCurveLegend = extraCurves.some((entry) => entry.label);
 
-  const xBounds = safeBounds([...points.map((p) => p.x), ...curve.map((p) => p.x)]);
-  const yBounds = safeBounds([...points.map((p) => p.y), ...curve.map((p) => p.y)]);
+  const allCurvePts = [...curve, ...extraCurves.flatMap((entry) => entry.points)];
+  const xBounds = safeBounds([...points.map((p) => p.x), ...allCurvePts.map((p) => p.x)]);
+  const yBounds = safeBounds([...points.map((p) => p.y), ...allCurvePts.map((p) => p.y)]);
   if (!xBounds || !yBounds) {
     return renderEmptySvg(opts.width, opts.height, opts.title, opts.emptyMessage);
   }
 
-  // Add modest breathing room around data bounds.
+  // Add modest breathing room around data bounds unless a fixed yDomain is provided.
   const xPad = xBounds.span * 0.08;
   const yPad = yBounds.span * 0.1;
   const xMin = xBounds.min - xPad;
   const xMax = xBounds.max + xPad;
-  const yMin = yBounds.min - yPad;
-  const yMax = yBounds.max + yPad;
+  const hasFixedY =
+    Array.isArray(opts.yDomain) &&
+    opts.yDomain.length === 2 &&
+    Number.isFinite(opts.yDomain[0]) &&
+    Number.isFinite(opts.yDomain[1]) &&
+    opts.yDomain[1] > opts.yDomain[0];
+  const yMin = hasFixedY ? opts.yDomain[0] : yBounds.min - yPad;
+  const yMax = hasFixedY ? opts.yDomain[1] : yBounds.max + yPad;
 
   const plotLeft = opts.padding;
-  const plotTop = 28;
+  const plotTop = hasCurveLegend ? 36 : 28;
   const plotWidth = Math.max(10, opts.width - opts.padding - 24);
   const plotHeight = Math.max(10, opts.height - plotTop - opts.padding);
 
@@ -502,12 +521,44 @@ export function renderScatterPlot(data, options = {}) {
     }
   }
 
-  // Step 4: Draw fitted curve polyline.
+  // Step 4: Draw fitted curve polyline(s).
   if (curve.length >= 2) {
     const polyPoints = curve.map((p) => `${fmt(projectX(p.x))},${fmt(projectY(p.y))}`).join(' ');
     parts.push(
       `<polyline fill="none" stroke="${COLORS.accent}" stroke-width="2.25" points="${polyPoints}" />`,
     );
+  }
+  for (let i = 0; i < extraCurves.length; i += 1) {
+    const entry = extraCurves[i];
+    const stroke = entry.color || COLORS.accent;
+    const width = Number.isFinite(entry.strokeWidth) ? entry.strokeWidth : 2.25;
+    const dashAttr = entry.dashArray ? ` stroke-dasharray="${escapeXml(entry.dashArray)}"` : '';
+    const roleAttr = entry.role ? ` data-role="${escapeXml(entry.role)}"` : '';
+    const polyPoints = entry.points
+      .map((p) => `${fmt(projectX(p.x))},${fmt(projectY(p.y))}`)
+      .join(' ');
+    parts.push(
+      `<polyline${roleAttr} fill="none" stroke="${escapeXml(stroke)}" stroke-width="${fmt(width)}"${dashAttr} points="${polyPoints}" />`,
+    );
+  }
+  if (hasCurveLegend) {
+    let lx = plotLeft;
+    const ly = 16;
+    const legendParts = [];
+    for (let i = 0; i < extraCurves.length; i += 1) {
+      const entry = extraCurves[i];
+      if (!entry.label) continue;
+      const stroke = entry.color || COLORS.accent;
+      const dashAttr = entry.dashArray ? ` stroke-dasharray="${escapeXml(entry.dashArray)}"` : '';
+      legendParts.push(
+        `<line x1="${fmt(lx)}" y1="${fmt(ly)}" x2="${fmt(lx + 22)}" y2="${fmt(ly)}" stroke="${escapeXml(stroke)}" stroke-width="2.5"${dashAttr} />`,
+      );
+      legendParts.push(
+        `<text x="${fmt(lx + 27)}" y="${fmt(ly + 4)}" font-size="11.5" font-weight="600" fill="${COLORS.text}">${escapeXml(entry.label)}</text>`,
+      );
+      lx += 48 + entry.label.length * 7;
+    }
+    parts.push(`<g aria-label="Legend">${legendParts.join('')}</g>`);
   }
 
   // Step 5: Draw observed scatter points (outliers highlighted in danger red).

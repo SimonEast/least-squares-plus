@@ -264,6 +264,15 @@ console.log({
             the typo actually lives. Huber sits safely between the two.
           </p>
 
+          <figure class="docs-figure-wrap">
+            <div class="docs-figure" data-visual="loss-slider"></div>
+            <figcaption>
+              <strong>Try it:</strong> Drag the outlier reading at <code>x = 4</code> up and down.
+              Watch <strong>L2</strong> swing hard toward the spike while <strong>L1</strong> stays
+              locked on the clean points and <strong>Huber</strong> bends only slightly.
+            </figcaption>
+          </figure>
+
           <h2 id="when-to-pick">Which loss mode should I pick?</h2>
           <div class="table-wrap">
             <table class="ref-table">
@@ -381,5 +390,6 @@ console.log({
     <!-- partial:footer:end -->
 
     <script type="module" src="./main.js"></script>
+    <script type="module" src="./playground/docs-visuals.js"></script>
   </body>
 </html>

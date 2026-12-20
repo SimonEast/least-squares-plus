@@ -292,6 +292,17 @@ const huber = fitPolygon({ measured, target }, { loss: { type: 'huber', k: 1.345
             corners.
           </p>
 
+          <figure class="docs-figure-wrap">
+            <div class="docs-figure" data-visual="rigid-fenceline"></div>
+            <figcaption>
+              <strong>Try it:</strong> Toggle between <strong>L2</strong> and <strong>L1</strong> on
+              a <code>20 m &times; 10 m</code> fenceline where peg <strong>P3</strong> is bumped
+              <code>2.0 m</code> East (exaggerated for visual clarity). Notice how L2 tilts the
+              whole solid rectangle away from the dashed title plan, while L1 locks P1, P2, and P4
+              straight onto the plan.
+            </figcaption>
+          </figure>
+
           <details class="docs-aside">
             <summary>How does <code>rotationDeg</code> match surveying Bearings?</summary>
             <div class="docs-aside-body">
@@ -350,5 +361,6 @@ const huber = fitPolygon({ measured, target }, { loss: { type: 'huber', k: 1.345
     <!-- partial:footer:end -->
 
     <script type="module" src="./main.js"></script>
+    <script type="module" src="./playground/docs-visuals.js"></script>
   </body>
 </html>
