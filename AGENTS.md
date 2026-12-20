@@ -61,3 +61,7 @@ Please use a clear, descriptive coding style and add comments to explain your th
 
 ## Writing tests
 You MUST review [testing.md](../.agents/testing.md) when writing new tests.
+
+## Documentation & Website Sync Mandate
+- Whenever any ticket adds, renames, or changes public APIs, options, solver concepts, or examples, **update `README.md`, `docs/index.html`, and `docs/api.html` together in the same ticket** so developer docs and the showcase website stay aligned in both technical accuracy and everyday-English wording.
+- Always run `npm run build:site` whenever `src/` changes so `docs/lib/` stays in sync with `dist/`, and verify all runnable `README.md` JS examples and `happy-dom` DOM integration tests pass (`npx vitest run --no-color`).

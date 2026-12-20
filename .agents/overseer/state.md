@@ -3,10 +3,10 @@
 - **Budget mode:** `plenty`
 - **Budget telemetry command:** `none`
 - **Last updated:** 2026-12-20
-- **Pinned baseline:** Tickets `01`–`10` all `Status: resolved` and merged onto `main` (`14/14` test files, `210/210` tests passing); `v0.1.0` tagged (`v0.1.0`), `CHANGELOG.md` + `docs/RELEASE.md` + `prepublishOnly` + GitHub Pages `homepage` committed and pushed on `main`; reusable `npm-release` skill added to `SimonEast/.agents`; Ticket `11` (`Status: open`, shared header/footer partials) paused for later. Ready for CEO local `npm publish --access public`.
+- **Pinned baseline:** `least-squares-plus@0.1.0` published to npm by CEO (staged publishing processing on npm); Tickets `01`–`10` all `Status: resolved` on `main` (`14/14` test files, `210/210` tests passing); `README.md` aligned with website copy; `AGENTS.md` updated with mandatory README + HTML docs sync rule; `npm-release` skill pushed to `SimonEast/.agents`; Ticket `11` (`Status: open`, shared header/footer partials) paused for later.
 
 ## Current Strategic Focus & Active Tracks
-- **2026-12-20:** `v0.1.0` release prep complete on `main` (`v0.1.0` annotated tag pushed); awaiting CEO's local `npm publish --access public` (with 2FA), followed by post-publish smoke check and GitHub Release.
+- **2026-12-20:** `v0.1.0` published to npm! Awaiting npm staged-publishing flip from `0.0.0-stage` → `0.1.0` to complete the post-publish clean-install smoke check and `v0.1.0` GitHub Release.
 
 ## Active Queue
 - [x] `#1 [Task]` Bootstrap `.agents/overseer/` and `AGENTS.md` Git push policy (2026-12-20)
@@ -24,11 +24,11 @@
 - [x] `#13 [Task]` Ticket `09`: Interactive Traverse & Multi-Loop Network calculators + 6 Key Ideas cards (`Status: resolved`, merged to `main` 2026-12-20)
 - [x] `#14 [Task]` Ticket `10`: Fenceline Fit, Curves, Right Triangle (`L2`/`L1`/`Huber`), Formula Examples, `happy-dom` tests & README `#playground` link (`Status: resolved`, merged to `main` 2026-12-20)
 - [x] `#15 [Task]` `v0.1.0` npm release prep (`prepublishOnly`, `homepage`, `docs/RELEASE.md`, `CHANGELOG.md`, `v0.1.0` tag) + shared `npm-release` skill in `SimonEast/.agents` (2026-12-20)
-- [ ] `#16 [Task]` Post-publish smoke check & GitHub Release after CEO runs `npm publish --access public`
-- [ ] `#17 [Task]` Adaptive retro
+- [x] `#16 [Task]` Align `README.md` with website copy & mandate README + HTML docs sync in `AGENTS.md` (2026-12-20)
+- [/] `#17 [Task]` Post-publish smoke check (`least-squares-plus@0.1.0` currently in npm `0.0.0-stage` processing) & GitHub Release
+- [ ] `#18 [Task]` Adaptive retro
 
 ## Pending CEO Decisions / `ready-for-review`
-- **Local `npm publish --access public` (Step 4.2 of `docs/RELEASE.md`):** Ready to run from `main` on Mac with npm 2FA.
 - **Ticket `11` (`Status: open`, `Type: chore`):** Paused for later per CEO direction (2026-12-20).
 
 ## Deferred Cleanup Queue
@@ -45,4 +45,4 @@
 - `git worktree remove /home/spark/work/least-squares-plus-t09-10 && git branch -d agent/09-10-interactive-demos && git push origin --delete agent/09-10-interactive-demos` *(merged to `main` 2026-12-20)*
 
 ## Rolling Handoff Note
-- **2026-12-20:** Merged Tickets `09` & `10` into `main`, marked Tickets `03`–`05` and `08`–`10` resolved, added `prepublishOnly`, updated `homepage` to GitHub Pages, wrote `docs/RELEASE.md` + `CHANGELOG.md`, created shared `npm-release` skill in `SimonEast/.agents`, tagged `v0.1.0`, and pushed `main` + tag for CEO's local `npm publish --access public`.
+- **2026-12-20:** CEO published `least-squares-plus@0.1.0` to npm! Added mandatory README + HTML docs sync rule to `AGENTS.md`, committed and pushed `main`. Re-run post-publish smoke check once npm finishes processing `0.0.0-stage` → `0.1.0`.
