@@ -1701,3 +1701,346 @@ input:focus-visible {
   }
 }
 
+/* ---------- API Reference Page (docs/api.html) ---------- */
+
+/* Widen reading measure on the API reference so signatures and 3-column tables breathe. */
+html[data-page="api"] .docs-article {
+  max-width: none;
+}
+
+html[data-page="api"] .docs-article-lead {
+  max-width: 68ch;
+}
+
+html[data-page="api"] .docs-article h2 {
+  scroll-margin-top: 84px;
+}
+
+/* Quick-jump export index grid */
+.api-quick-jump {
+  margin: 26px 0 32px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.api-quick-jump-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.api-jump-group-title {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.api-jump-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.api-jump-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.81rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.api-jump-chip:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.api-quick-jump-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-alt);
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+/* Group headings inside #examples */
+.api-group-heading {
+  margin: 30px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.api-group-heading:first-of-type {
+  margin-top: 16px;
+}
+
+/* Individual export card */
+.api-entry {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.api-entry:has(h3:target) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.api-entry-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--surface-alt);
+}
+
+html[data-page="api"] .api-entry-head h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.3;
+  color: var(--text);
+  scroll-margin-top: 92px;
+  overflow-wrap: anywhere;
+}
+
+.api-entry-head h3 code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 700;
+  color: inherit;
+}
+
+.api-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid rgba(15, 107, 83, 0.18);
+  white-space: nowrap;
+}
+
+html[data-page="api"] .api-entry pre.code-block {
+  margin: 0 0 14px;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.api-desc {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text);
+  max-width: 72ch;
+}
+
+/* Parameter / Returns / Errors structured rows */
+.api-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--surface-alt);
+  list-style: none;
+}
+
+html[data-page="api"] .api-meta li {
+  margin-bottom: 0;
+}
+
+.api-meta-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 185px) minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: baseline;
+  font-size: 0.91rem;
+  line-height: 1.52;
+}
+
+.api-meta-term {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.api-meta-term code {
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.api-meta-detail {
+  min-width: 0;
+  color: var(--muted);
+}
+
+.api-meta-detail code {
+  color: var(--text);
+}
+
+.api-meta-row.is-errors {
+  margin-top: 4px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: 1px solid rgba(180, 35, 24, 0.16);
+}
+
+.api-meta-row.is-errors .api-meta-term {
+  color: var(--danger);
+}
+
+.api-meta-row.is-errors .api-meta-detail {
+  color: #5c1f1a;
+}
+
+/* Learn & Case Study link pills */
+.api-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-alt);
+}
+
+.api-links-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.api-link-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.api-link-pill:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+/* Shared SolverOptions & CoreDiagnostics tables on api.html */
+html[data-page="api"] .ref-grid {
+  grid-template-columns: 1fr;
+  gap: 28px;
+  margin-top: 32px;
+}
+
+html[data-page="api"] .ref-subheading {
+  margin: 0 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 1.18rem;
+  scroll-margin-top: 84px;
+}
+
+html[data-page="api"] .table-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-page="api"] .ref-table th {
+  white-space: nowrap;
+}
+
+html[data-page="api"] .ref-table td:first-child,
+html[data-page="api"] .ref-table td:nth-child(2) {
+  white-space: nowrap;
+  width: 1%;
+}
+
+html[data-page="api"] .ref-table td:first-child code {
+  font-weight: 600;
+  color: var(--text);
+}
+
+html[data-page="api"] .ref-table td:last-child {
+  min-width: 240px;
+  color: var(--muted);
+}
+
+html[data-page="api"] .ref-table td:last-child code {
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .api-quick-jump {
+    padding: 14px 16px;
+  }
+
+  .api-quick-jump-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .api-entry {
+    padding: 16px;
+  }
+
+  html[data-page="api"] .api-entry pre.code-block {
+    padding: 11px 13px;
+    font-size: 0.79rem;
+  }
+
+  .api-meta-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+

@@ -1,6 +1,6 @@
 # 23 — CSS Style Review & Visual Polish of `docs/api.html`
 
-- **Status:** ready
+- **Status:** claimed
 - **Type:** chore
 - **Review:** auto
 - **Track:** docs-site
@@ -31,7 +31,36 @@ Review and refine the CSS styling and visual hierarchy of `docs/api.html` so it 
 - [ ] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` all pass 100%.
 
 ## Completion checklist (do not skip)
-- [ ] Audit `docs/api.html` + `docs/styles.css` and refine styling
+- [x] Audit `docs/api.html` + `docs/styles.css` and refine styling
 - [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
 - [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
 - [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+
+## Changes made [2026-12-21]
+**Why:** `docs/api.html` previously used unpadded `.example-card` wrappers inside a narrow `68ch` `.docs-article` measure and two cramped side-by-side 3-column tables, plus a wall-of-text inline quick-jump line.
+
+**Special things to note:**
+- All new CSS rules are strictly scoped to `html[data-page="api"]` or `.api-*` classes, leaving `docs/index.html`, `docs/learn-*.html`, `docs/guide-*.html`, and `docs/start-*.html` untouched.
+- All 12 runtime export `id="<exportName>"` anchors, Learn/Guide cross-links, and the `loss` option Huber phrase checked by `tests/site-dom-integration.test.ts` are preserved verbatim.
+- Fixed two minor copy typos encountered while updating `docs/api.html`: duplicate `"from your Fixed Points"` in `adjustNetwork` and `"locked sides disagree"` in `adjustRightTriangle`.
+
+**Change outline:**
+- `docs/styles.css`: Appended a scoped `API Reference Page (docs/api.html)` section covering full-column width for `html[data-page="api"] .docs-article`, `.api-quick-jump` 2×2 link-chip grid + shared-types row, `.api-group-heading`, `.api-entry` cards (padding, border, subtle `:target` highlight, `.api-entry-head` + `.api-kind-badge`), borderless padded signature `pre.code-block`, `.api-meta` / `.api-meta-row` 2-column grid with `.is-errors` danger-soft callout, `.api-links` / `.api-link-pill` footer pills, stacked full-width `.ref-grid` tables with `white-space: nowrap` on option/field/default/type columns, and `@media (max-width: 640px)` mobile rules.
+- `docs/api.html`: Replaced the inline quick-jump paragraph with `<nav class="api-quick-jump">`, grouped the 12 exports under 4 `.api-group-heading` labels (`Core & Angle Helpers`, `Surveying`, `Shapes & Geometry`, `Curves & Models`), and converted each `<article class="example-card is-wide">` to `<article class="api-entry">` with structured header, signature, description, `.api-meta` rows, `.is-errors` callout, and `.api-links` pills.
+
+## Steps to verify
+1. Open `docs/api.html` in a desktop browser (`>= 1000px`) and confirm:
+   - The Quick Jump card shows 4 clean groups of monospace link chips plus a Shared Types row (`SolverOptions`, `CoreDiagnostics`).
+   - Clicking any export chip (e.g. `#adjustTraverse`) scrolls below the sticky header and highlights the target `.api-entry` card with an accent border/ring.
+   - Each `.api-entry` card has comfortable padding around the header, badge, signature block, description, parameter/return rows, soft-red `Errors` callout, and Learn link pills.
+   - `Shared SolverOptions` and `Shared CoreDiagnostics` render full-width with crisp, unwrapped `Option`/`Field`/`Default`/`Type` columns.
+2. Resize to mobile (`<= 600px`) and confirm:
+   - The Quick Jump grid stacks to 1 column.
+   - `.api-meta-row` stacks label above description cleanly.
+   - Wide signature `pre.code-block` and `.table-wrap` tables scroll horizontally without breaking page width.
+3. Spot-check `docs/index.html` and a Learn page (e.g. `docs/learn-why.html`) to confirm zero style regressions.
+
+## Code improvement opportunities
+- Consider adding a lightweight `tests/site-dom-integration.test.ts` or `tests/docs-perfect.test.ts` assertion checking that `docs/api.html` uses `.api-entry` cards with `.api-entry-head` so future export additions don't regress back to unpadded `.example-card` markup.
+- The legacy `.example-card` CSS block (lines 776–828 in `docs/styles.css`) can be audited in a future cleanup ticket to confirm whether any page still uses `.example-card` now that `docs/api.html` uses `.api-entry`.
+
