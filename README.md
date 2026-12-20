@@ -405,6 +405,24 @@ Every function also returns these four diagnostic fields:
 | `iterations` | `number` | Number of iterations the solver ran. |
 | `cost` | `number` | Final weighted objective (total scaled mismatch score) over free measurements (for L2, `Σ (residual / tolerance)²`; for L1, `Σ |residual / tolerance|`). |
 
+## Accuracy, shortcuts, and independent checks
+
+`least-squares-plus` is cross-checked across all 7 domains against **NumPy 2.1.3** and **SciPy 1.15.2** (see `scripts/cross-verify-scipy.py` and `tests/cross-library-verification.test.ts`):
+
+- **L2 linear, polynomial (deg 2/3/5), nonlinear, and free triangle:** match within `1.2e-15` to `1.4e-9`.
+- **Rigid polygon L2 fit:** matches exact Kabsch / Procrustes SVD with `0` difference.
+- **L1, Huber (`k = 1.345`), locked triangle, traverse, and multi-loop network:** match within `1.1e-8` to `9.7e-6` (the largest gap comes from penalty-locked bearings).
+
+Deliberate v0.1 shortcuts:
+
+- **2D flat Easting/Northing** (no Earth curvature, ellipsoid, or map-projection scale factor).
+- **L1 IRLS smoothing floor (`1e-6` on `|residual / tolerance|`, `1e-12` squared)** to keep downhill steps stable near zero.
+- **Central finite-difference slopes** (`cbrt(Number.EPSILON) * max(1, |p|)`, about `6.06e-6`) when no analytic `jacobian` is supplied.
+- **Unweighted `rSquared`** on curve fits, even under `'l1'` or Huber loss.
+- **No covariance matrix, error ellipses, or chi-square test yet.**
+
+See [Accuracy, deliberate shortcuts, and cross-library checks](https://simoneast.github.io/least-squares-plus/learn-core.html#accuracy-and-shortcuts) and the [API Reference](https://simoneast.github.io/least-squares-plus/api.html#accuracy-and-shortcuts) for details.
+
 ## License
 
 MIT — see [LICENSE](./LICENSE).
