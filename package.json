@@ -1,10 +1,31 @@
 {
   "name": "least-squares-plus",
-  "version": "1.0.0",
-  "description": "Clean, universal TypeScript/JavaScript library for weighted least-squares and least-absolute-error adjustments (surveying traverses & networks, triangles, best-fit shapes & curves).",
+  "version": "0.1.0",
+  "description": "Zero-dependency TypeScript and JavaScript library for weighted least-squares (L2) and least-absolute-error (L1) adjustments — surveying traverses and networks, triangles, best-fit shapes, and curves.",
+  "keywords": [
+    "least-squares",
+    "levenberg-marquardt",
+    "surveying",
+    "traverse",
+    "network-adjustment",
+    "curve-fitting",
+    "l1-regression",
+    "huber-loss",
+    "dms",
+    "browser"
+  ],
+  "homepage": "https://github.com/SimonEast/least-squares-plus#readme",
+  "bugs": {
+    "url": "https://github.com/SimonEast/least-squares-plus/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SimonEast/least-squares-plus.git"
+  },
   "license": "MIT",
-  "author": "",
+  "author": "Simon East",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -14,7 +35,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -24,11 +47,9 @@
     "test:watch": "vitest",
     "list-issues": "list-issues"
   },
-  "dependencies": {
-    "ml-levenberg-marquardt": "^5.0.1"
-  },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "ml-levenberg-marquardt": "^5.0.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

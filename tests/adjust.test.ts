@@ -187,7 +187,7 @@ describe('adjust()', () => {
       roundTrip: number;
     };
 
-    expect(parsed.version).toBe('1.0.0');
+    expect(parsed.version).toBe('0.1.0');
     expect(parsed.converged).toBe(true);
     expect(parsed.hypotenuse).toBeCloseTo(5.0, 10);
     expect(parsed.dec).toBeCloseTo(45.5041666667, 8);

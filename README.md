@@ -1,0 +1,396 @@
+# least-squares-plus
+
+`least-squares-plus` adjusts noisy measurements so they fit the geometry or formula you expect — whether you are closing a surveying **Traverse**, balancing a multi-loop **Network**, fixing a right-angle triangle, aligning a fenceline, or fitting a line or curve.
+
+It has **zero runtime dependencies**, runs identically in **Node.js and modern browsers**, and works just as comfortably in plain **JavaScript** as it does in **TypeScript**.
+
+```js
+import { adjustRightTriangle } from 'least-squares-plus';
+
+// Three measured sides of a right-angle triangle, with the hypotenuse locked exact.
+const tri = adjustRightTriangle({
+  a: { value: 3.0, tolerance: 0.1 },
+  b: { value: 4.1, tolerance: 0.1 },
+  c: { value: 5.0, tolerance: 0 }, // 0 locks this measurement in place
+});
+
+console.log(tri.values);    // { a: ~2.95, b: ~4.04, c: 5 }
+console.log(tri.residuals); // { a: ~-0.05, b: ~-0.06, c: 0 }
+console.log(tri.converged); // true
+```
+
+## Install and import
+
+Install the package with npm:
+
+```bash
+npm install least-squares-plus
+```
+
+It ships as pure ES modules with TypeScript types built in. Import only what you need in Node.js or any modern browser bundler (Vite, esbuild, Rollup, webpack):
+
+```js
+import {
+  adjust,
+  adjustRightTriangle,
+  adjustTraverse,
+  adjustNetwork,
+  fitPolygon,
+  fitLinear,
+  fitLinearL1,
+  fitPolynomial,
+  fitNonlinear,
+  dms,
+  toDms,
+  VERSION,
+} from 'least-squares-plus';
+```
+
+There are no Node-only imports (`fs`, `path`, `process`, or `Buffer`), so browser builds work out of the box.
+
+### Drop into any HTML page (no build step)
+
+Once published on npm, you can also load the library straight from [jsDelivr](https://www.jsdelivr.com/) inside a `<script type="module">` tag:
+
+```html
+<script type="module">
+  import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@0.1/+esm';
+
+  const tri = adjustRightTriangle({
+    a: { value: 3.0, tolerance: 0.1 },
+    b: { value: 4.1, tolerance: 0.1 },
+    c: { value: 5.0, tolerance: 0 },
+  });
+  console.log(tri.values);
+</script>
+```
+
+## Four ideas to know before you start
+
+- **Measurement and Tolerance:** A **Measurement** is a raw field value you give the solver (like a distance or a **Bearing**). Its **Tolerance** is how much wiggle room it has, in the same units as the value itself. A bigger **Tolerance** lets the solver stretch that value more. Set `tolerance: 0` to lock a value so it cannot move at all.
+- **Residual sign (`adjusted - observed`):** Every **Residual** is the correction added to a **Measurement** to reach its final value. If you measured `10.0` and the adjusted value is `9.95`, the **Residual** is `-0.05`. For shape and curve fits, it is `fitted - target` (or `fitted - observed`).
+- **L2 vs L1 vs Huber:** By default, adjustments use **L2** (least squares), which minimizes the sum of squared weighted **Residuals**. That spreads small random errors smoothly across every **Measurement**. If one reading has a big mistake (a blunder), switch to **`loss: 'l1'`** (**L1**, least absolute error) so that bad point does not pull the whole answer off course, or **`loss: { type: 'huber', k: 1.345 }`** for a blend of the two.
+- **Convergence:** The solver stops as soon as further steps stop making a meaningful difference (`costTolerance`, `stepTolerance`, or `gradientTolerance`), instead of always running all the way to `maxIterations`.
+
+## Adjust any formula with `adjust()`
+
+Use `adjust(inputs, formula, options?)` when you have a list of **Measurements** and a formula that connects the leading values to the trailing ones.
+
+If `formula` returns `k` numbers, the last `k` entries in `inputs` are treated as the measured targets for those outputs. Plain numbers default to `tolerance: 1`. Pass `{ value, tolerance }` whenever you want custom wiggle room or `tolerance: 0` to lock an input.
+
+### JavaScript example
+
+```js
+import { adjust } from 'least-squares-plus';
+
+// Two measured sides and a measured (locked) hypotenuse:
+const result = adjust(
+  [
+    { value: 3.0, tolerance: 0.1 },
+    { value: 4.1, tolerance: 0.1 },
+    { value: 5.0, tolerance: 0 },
+  ],
+  ([a, b]) => Math.sqrt(a * a + b * b),
+);
+
+console.log(result.adjusted);   // [~2.95, ~4.04, 5]
+console.log(result.residuals);  // [~-0.05, ~-0.06, 0]
+console.log(result.stopReason); // 'step-tolerance' | 'cost-tolerance' | 'gradient-tolerance' | 'max-iterations'
+```
+
+### TypeScript example
+
+```ts
+import { adjust, type AdjustInputEntry, type AdjustResult } from 'least-squares-plus';
+
+const inputs: AdjustInputEntry[] = [
+  { value: 3.0, tolerance: 0.1 },
+  { value: 4.1, tolerance: 0.1 },
+  { value: 5.0, tolerance: 0 },
+];
+
+const result: AdjustResult = adjust(
+  inputs,
+  ([a, b]: number[]): number => Math.sqrt(a * a + b * b),
+  { loss: 'l2' },
+);
+
+console.log(result.adjusted, result.residuals, result.converged);
+```
+
+Your `formula` can also return an array of numbers if you have more than one derived **Measurement**:
+
+```js
+import { adjust } from 'least-squares-plus';
+
+// Free inputs: width and height. Derived outputs: perimeter and area.
+const rect = adjust(
+  [
+    { value: 4.0, tolerance: 0.1 },
+    { value: 6.1, tolerance: 0.1 },
+    { value: 20.0, tolerance: 0.05 }, // perimeter
+    { value: 24.0, tolerance: 0.2 },  // area
+  ],
+  ([w, h]) => [2 * (w + h), w * h],
+);
+
+console.log(rect.adjusted); // [width, height, perimeter, area]
+```
+
+## Convert surveyor bearings with `dms()` and `toDms()`
+
+Surveying plans often write angles in **D.MMSS** format, where degrees, minutes, and seconds are packed into one decimal number (`45.3015` means `45° 30' 15"`). All surveying functions in this library expect decimal **Bearings** measured clockwise from North (`0` to `360`), so convert **D.MMSS** values with `dms()` on the way in and `toDms()` on the way out.
+
+```js
+import { dms, toDms } from 'least-squares-plus';
+
+const decimal = dms(45.3015);                // 45.50416666666667
+const back = toDms(decimal);                 // 45.3015
+const rounded = toDms(dms(45.3015467), 2);   // 45.301547 (secondDecimals defaults to 4; allowed: 0 to 10)
+
+console.log(decimal, back, rounded);
+```
+
+`toDms()` rounds total seconds first so values like `45° 59' 59.99999"` carry cleanly up to `46` instead of `45.5960`.
+
+## Close a surveying traverse with `adjustTraverse()`
+
+A **Traverse** is a single chain or closed loop of **Legs** starting from a **Fixed Point** (a **Station** whose `(east, north)` coordinates are held exact). `adjustTraverse(legs, options?)` calculates the **Misclosure** (the gap between where the raw **Legs** end and where they should land), adjusts the **Legs** to close it, and returns the adjusted **Station** coordinates and **Residuals**.
+
+By default, the **Traverse** starts at `{ east: 0, north: 0 }` and closes back onto that same point. Pass `endPoint` in `options` to adjust an open **Traverse** between two known **Fixed Points**.
+
+- **Bearing tolerance default:** `0.01` degrees per **Leg** (`0` locks that **Bearing**).
+- **Distance tolerance default:** `0.01` in your distance units per **Leg** (`0` locks that distance).
+- **Balancing bearing and distance tolerances on long legs:** A **Bearing** tolerance of `0.01°` over a `100 m` **Leg** allows `~0.0175 m` of sideways movement (`100 × sin(0.01°)`). Over a `1,000 m` **Leg**, the same `0.01°` allows `~0.175 m` sideways. Keep that ratio in mind when setting `bearingTolerance` and `distanceTolerance` together.
+- **Locking all bearings:** Pass `lockBearings: true` to hold every **Bearing** exact and adjust only the distances.
+- **Scaling distance tolerance by length:** Pass `distanceScaling: 'proportional'` so longer **Legs** get proportionally more wiggle room than shorter ones (scaled relative to the mean **Leg** length). The default is `'absolute'`, which uses each **Leg**'s `distanceTolerance` as written.
+
+### JavaScript example
+
+```js
+import { adjustTraverse, dms } from 'least-squares-plus';
+
+const traverse = adjustTraverse(
+  [
+    { bearing: dms(0.0000), distance: 100.02 },
+    { bearing: dms(90.0000), distance: 100.01 },
+    { bearing: dms(180.0000), distance: 99.99 },
+    { bearing: dms(270.0000), distance: 100.00 },
+  ],
+  {
+    startPoint: { east: 1000, north: 2000 },
+    lockBearings: false,
+    distanceScaling: 'proportional',
+  },
+);
+
+console.log(traverse.misclosureBefore); // { east: ~0.01, north: ~0.03, distance: ~0.0316 }
+console.log(traverse.misclosureAfter);  // { east: ~0, north: ~0, distance: ~0 }
+console.log(traverse.points);           // adjusted (east, north) points for P1..P4
+console.log(traverse.legs);             // [{ bearing: { observed, adjusted, residual }, distance: { ... } }, ...]
+```
+
+### TypeScript example
+
+```ts
+import {
+  adjustTraverse,
+  dms,
+  type TraverseLegInput,
+  type TraverseOptions,
+  type TraverseResult,
+} from 'least-squares-plus';
+
+const legs: TraverseLegInput[] = [
+  { bearing: dms(0), distance: 100.02, bearingTolerance: 0.005, distanceTolerance: 0.02 },
+  { bearing: dms(90), distance: 100.01 },
+  { bearing: dms(180), distance: 99.99 },
+];
+
+const options: TraverseOptions = {
+  startPoint: { east: 0, north: 0 },
+  endPoint: { east: 0, north: 0 }, // omit to close back onto startPoint automatically
+  lockBearings: true,
+};
+
+const result: TraverseResult = adjustTraverse(legs, options);
+console.log(result.misclosureAfter.distance);
+```
+
+## Balance a multi-loop network with `adjustNetwork()`
+
+A **Network** is any set of **Stations** linked by **Legs** — including multi-loop blocks with cross-ties across the middle, or **Legs** that carry only a **Bearing** or only a distance.
+
+You only need to supply `fixedPoints` and `legs`. If you omit `initialPoints`, `adjustNetwork()` works out starting coordinates for free **Stations** automatically by walking outward from your **Fixed Points** along **Legs** that have both a **Bearing** and a distance.
+
+### JavaScript example
+
+```js
+import { adjustNetwork } from 'least-squares-plus';
+
+const net = adjustNetwork(
+  {
+    fixedPoints: {
+      A: { east: 0, north: 0 },
+    },
+    legs: [
+      { from: 'A', to: 'B', bearing: 0, distance: 100 },
+      { from: 'B', to: 'C', bearing: 90, distance: 100 },
+      { from: 'C', to: 'A', bearing: 225, distance: 141.45 },
+      { from: 'B', to: 'D', bearing: 90, distance: 50 },
+      { from: 'D', to: 'C', bearing: 90, distance: 50.02 },
+    ],
+  },
+  { loss: 'l2', distanceScaling: 'absolute' },
+);
+
+console.log(net.points); // { A: { east: 0, north: 0 }, B: ..., C: ..., D: ... }
+console.log(net.legs);   // each entry has { from, to, bearing?, distance? }
+```
+
+### TypeScript example
+
+```ts
+import { adjustNetwork, type NetworkInput, type NetworkResult } from 'least-squares-plus';
+
+const input: NetworkInput = {
+  fixedPoints: { A: { east: 0, north: 0 }, D: { east: 100, north: 0 } },
+  legs: [
+    { from: 'A', to: 'B', distance: 60, distanceTolerance: 0.02 },
+    { from: 'B', to: 'D', distance: 80, distanceTolerance: 0.02 },
+  ],
+  // Distance-only stations need starting guesses so the solver knows which side of the line B sits on:
+  initialPoints: { B: { east: 36, north: 48 } },
+};
+
+const result: NetworkResult = adjustNetwork(input, { loss: { type: 'huber', k: 1.345 } });
+console.log(result.points.B);
+```
+
+## Adjust a right-angle triangle with `adjustRightTriangle()`
+
+`adjustRightTriangle({ a, b, c }, options?)` adjusts the three side **Measurements** of a right-angle triangle so that `a² + b² = c²`. Each side can be a plain positive number (default `tolerance: 1`) or `{ value, tolerance }`.
+
+```js
+import { adjustRightTriangle } from 'least-squares-plus';
+
+const tri = adjustRightTriangle(
+  {
+    a: { value: 3.0, tolerance: 0.05 },
+    b: { value: 4.0, tolerance: 0.05 },
+    c: { value: 5.2, tolerance: 0.05 },
+  },
+  { loss: 'l2' },
+);
+
+console.log(tri.values);    // { a, b, c } where a² + b² === c²
+console.log(tri.residuals); // { a: adjustedA - 3.0, b: adjustedB - 4.0, c: adjustedC - 5.2 }
+```
+
+## Fit a rigid polygon or fenceline with `fitPolygon()`
+
+`fitPolygon({ measured, target }, options?)` finds the best 2D shift `(shiftEast, shiftNorth)` and rotation (`rotationDeg`) to line up a set of measured corners onto target (title/reference) corners — without stretching or scaling the shape.
+
+- `rotationDeg` is measured **clockwise from North** (matching surveying **Bearing** convention) and kept inside `(-180, 180]`.
+- Each measured point accepts an optional `tolerance` (default `1`; use `0` to lock a corner).
+- Residuals use `fitted - target`, and each entry also gives the straight-line `distance` between the two points.
+
+```js
+import { fitPolygon } from 'least-squares-plus';
+
+const fit = fitPolygon({
+  measured: [
+    { east: 0, north: 0 },
+    { east: 10, north: 0 },
+    { east: 10, north: 5 },
+  ],
+  target: [
+    { east: 5, north: 2 },
+    { east: 5, north: -8 },
+    { east: 10, north: -8 },
+  ],
+});
+
+console.log(fit.rotationDeg);  // 90
+console.log(fit.shiftEast);    // 5
+console.log(fit.shiftNorth);   // 2
+console.log(fit.fittedPoints); // transformed measured points
+console.log(fit.residuals);    // [{ east, north, distance }, ...]
+```
+
+## Fit lines, polynomials, and custom curves
+
+All four curve-fitting helpers take plain `{ x, y }` arrays, accept optional per-point `tolerances` (`0` locks a point), and support `'l2'`, `'l1'`, and `{ type: 'huber', k? }`. Each returns a `predict(x)` helper alongside `fitted` and `residuals` (`fitted - y`).
+
+### Straight lines with `fitLinear()` and `fitLinearL1()`
+
+`fitLinearL1(data, options?)` is a shorthand for `fitLinear(data, { ...options, loss: 'l1' })`.
+
+```js
+import { fitLinear, fitLinearL1 } from 'least-squares-plus';
+
+const clean = fitLinear({ x: [0, 1, 2, 3], y: [1, 3, 5, 7] });
+console.log(clean.slope, clean.intercept, clean.rSquared); // 2, 1, 1
+console.log(clean.predict(4));                             // 9
+
+// One bad reading pulls L2 off course, while L1 stays right on y = 2x:
+const withOutlier = fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] });
+console.log(withOutlier.slope, withOutlier.intercept); // ~2, ~0
+```
+
+### Polynomials with `fitPolynomial()`
+
+`fitPolynomial(data, { degree, ... })` returns `coefficients` in ascending power order `[c0, c1, c2, ...]` for `c0 + c1*x + c2*x² + ...`.
+
+```js
+import { fitPolynomial } from 'least-squares-plus';
+
+const quad = fitPolynomial({ x: [0, 1, 2, 3], y: [1, 2, 5, 10] }, { degree: 2 });
+console.log(quad.coefficients); // [1, 0, 1]  -> 1 + x²
+console.log(quad.predict(4));   // 17
+console.log(quad.rSquared);     // 1
+```
+
+### Custom curves with `fitNonlinear()`
+
+Pass any `model(x, params)` and a starting guess `initialParams`. If you omit `jacobian` (your model's exact slopes), the solver estimates those slopes automatically using central finite differences (tiny +/- nudges).
+
+```js
+import { fitNonlinear } from 'least-squares-plus';
+
+const expFit = fitNonlinear({
+  x: [0, 1, 2, 3],
+  y: [2, 2 * Math.exp(0.5), 2 * Math.exp(1), 2 * Math.exp(1.5)],
+  model: (x, [a, b]) => a * Math.exp(b * x),
+  initialParams: [1, 0.1],
+});
+
+console.log(expFit.params);     // [~2, ~0.5]
+console.log(expFit.predict(4)); // ~14.78
+```
+
+## Shared solver options and return fields
+
+Every adjustment and curve-fit function accepts these optional settings:
+
+| Option | Default | What it does |
+|---|---|---|
+| `loss` | `'l2'` | `'l2'` (least squares), `'l1'` (least absolute error), or `{ type: 'huber', k? }` (`k` defaults to `1.345`). |
+| `maxIterations` | `100` | Maximum optimization steps before stopping. |
+| `costTolerance` | `1e-12` | Stop when the relative cost change is at or below this value. |
+| `stepTolerance` | `1e-10` | Stop when the step size is at or below `stepTolerance * (1 + ‖params‖)`. |
+| `gradientTolerance` | `1e-10` | Stop when the largest gradient entry (remaining slope toward better answers) is at or below this value. |
+| `initialDamping` | `1e-3` | Starting Levenberg-Marquardt damping factor (controls how cautiously steps are taken). |
+
+Every function also returns these four diagnostic fields:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `converged` | `boolean` | `true` if the solver met a stopping threshold before `maxIterations`. |
+| `stopReason` | `StopReason` | `'cost-tolerance'`, `'step-tolerance'`, `'gradient-tolerance'`, or `'max-iterations'`. |
+| `iterations` | `number` | Number of iterations the solver ran. |
+| `cost` | `number` | Final weighted objective (total scaled mismatch score) over free **Measurements** (for **L2**, `Σ (residual / tolerance)²`; for **L1**, `Σ |residual / tolerance|`). |
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
