@@ -1,6 +1,6 @@
 # 07 — One-Pager Showcase Website (GitHub Pages)
 
-- **Status:** ready-for-review
+- **Status:** resolved
 - **Type:** feature
 - **Review:** gate
 - **Track:** showcase-site
