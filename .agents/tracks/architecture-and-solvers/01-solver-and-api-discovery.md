@@ -1,6 +1,6 @@
 # 01 — Solver Evaluation & Public API Discovery
 
-- **Status:** ready-for-review
+- **Status:** resolved
 - **Type:** research
 - **Review:** gate
 - **Track:** architecture-and-solvers
