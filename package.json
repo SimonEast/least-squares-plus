@@ -5,12 +5,31 @@
   "license": "MIT",
   "author": "",
   "type": "module",
-  "main": "main.js",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "test": "vitest",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --no-color",
+    "test:interactive": "vitest run",
+    "test:watch": "vitest",
     "list-issues": "list-issues"
   },
   "dependencies": {
     "ml-levenberg-marquardt": "^5.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
