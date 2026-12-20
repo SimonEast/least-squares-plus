@@ -20,7 +20,7 @@ const COLORS = {
 };
 
 const FONT_FAMILY =
-  'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
 // ---------------------------------------------------------------------------
 // Internal SVG & math helpers
@@ -34,6 +34,13 @@ function escapeXml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/** Build the escaped inline style string shared by wrapSvg() and renderEmptySvg(). */
+function rootSvgStyle() {
+  return escapeXml(
+    `width:100%;height:auto;display:block;font-family:${FONT_FAMILY};background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:10px`,
+  );
 }
 
 /** Format a finite SVG coordinate number cleanly with bounded precision. */
@@ -65,7 +72,7 @@ function renderEmptySvg(width, height, title, message) {
   const safeW = Number.isFinite(width) && width > 0 ? width : 480;
   const safeH = Number.isFinite(height) && height > 0 ? height : 280;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(safeW)} ${fmt(safeH)}" role="img" aria-label="${escapeXml(title)}" style="width:100%;height:auto;display:block;font-family:${FONT_FAMILY};background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:10px">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(safeW)} ${fmt(safeH)}" role="img" aria-label="${escapeXml(title)}" style="${rootSvgStyle()}">`,
     `<title>${escapeXml(title)}</title>`,
     `<text x="${fmt(safeW / 2)}" y="${fmt(safeH / 2)}" text-anchor="middle" dominant-baseline="middle" fill="${COLORS.muted}" font-size="14">${escapeXml(message)}</text>`,
     '</svg>',
@@ -75,7 +82,7 @@ function renderEmptySvg(width, height, title, message) {
 /** Wrap body elements in a standard responsive, accessible SVG root element. */
 function wrapSvg(width, height, title, bodyParts) {
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(width)} ${fmt(height)}" role="img" aria-label="${escapeXml(title)}" style="width:100%;height:auto;display:block;font-family:${FONT_FAMILY};background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:10px">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(width)} ${fmt(height)}" role="img" aria-label="${escapeXml(title)}" style="${rootSvgStyle()}">`,
     `<title>${escapeXml(title)}</title>`,
     ...bodyParts,
     '</svg>',

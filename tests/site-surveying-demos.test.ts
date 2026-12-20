@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, expect, test } from 'vitest';
 // @ts-expect-error — Pure browser JS module without TypeScript declaration file
 import {
@@ -8,6 +9,18 @@ import {
 } from '../docs/playground/surveying-demos.js';
 // @ts-expect-error — Pure browser JS module without TypeScript declaration file
 import { parseTablePaste } from '../docs/playground/table-paste.js';
+
+/** Verify strict XML 1.0 well-formedness using Python's stdlib ElementTree parser. */
+function expectWellFormedXml(svg: string): void {
+  execFileSync(
+    'python3',
+    ['-c', 'import sys, xml.etree.ElementTree as ET; ET.fromstring(sys.stdin.read())'],
+    { input: svg, encoding: 'utf8' },
+  );
+}
+
+const DMS_BEARING_REGEX = /^\d+° \d{2}’ \d{2}(?:\.\d)?”$/;
+const DMS_RESIDUAL_REGEX = /^(?:0° 00’ 00”|[+-]\d+° \d{2}’ \d{2}(?:\.\d)?”)$/;
 
 describe('TRAVERSE_PRESETS & runTraverseDemo()', () => {
   test('exports closed-square and open-two-fixed presets', () => {
@@ -32,13 +45,28 @@ describe('TRAVERSE_PRESETS & runTraverseDemo()', () => {
     expect(out.misclosureAfter.distance).toBeLessThan(1e-6);
     expect(out.svg).toContain('<svg');
     expect(out.svg).not.toMatch(/NaN|Infinity/);
+    expectWellFormedXml(out.svg);
 
-    // Verify TSV round-trips cleanly back through parseTablePaste
+    // Table display bearings & residuals render as D° MM’ SS” in DMS mode
+    for (const row of out.tableRows) {
+      expect(row.bearingObserved).toMatch(DMS_BEARING_REGEX);
+      expect(row.bearingAdjusted).toMatch(DMS_BEARING_REGEX);
+      expect(row.bearingResidual).toMatch(DMS_RESIDUAL_REGEX);
+    }
+    expect(out.tableRows[0].bearingObserved).toBe('0° 00’ 30”');
+    expect(out.tableRows[1].bearingObserved).toBe('89° 59’ 15”');
+
+    // Verify TSV remains numeric (D.MMSS) and round-trips cleanly back through parseTablePaste
     const lines = out.tsv.trim().split('\n');
     expect(lines.length).toBe(out.tableRows.length + 1);
     const headerCols = lines[0].split('\t');
     expect(headerCols).toContain('Leg');
     expect(headerCols.some((h: string) => h.includes('Residual'))).toBe(true);
+    const firstDataCols = lines[1].split('\t');
+    expect(firstDataCols[1]).toBe('0.0030');
+    expect(Number.isFinite(Number(firstDataCols[1]))).toBe(true);
+    expect(Number.isFinite(Number(firstDataCols[2]))).toBe(true);
+    expect(Number.isFinite(Number(firstDataCols[3]))).toBe(true);
   });
 
   test('open traverse preset closes between two Fixed Points', () => {
@@ -53,6 +81,7 @@ describe('TRAVERSE_PRESETS & runTraverseDemo()', () => {
     expect(out.ok).toBe(true);
     expect(out.result.converged).toBe(true);
     expect(out.misclosureAfter.distance).toBeLessThan(1e-6);
+    expectWellFormedXml(out.svg);
     const lastPt = out.result.points[out.result.points.length - 1];
     expect(lastPt.east).toBeCloseTo(preset.endPoint.east, 5);
     expect(lastPt.north).toBeCloseTo(preset.endPoint.north, 5);
@@ -85,6 +114,9 @@ describe('TRAVERSE_PRESETS & runTraverseDemo()', () => {
     for (const leg of out.result.legs) {
       expect(Math.abs(leg.bearing.residual)).toBeLessThan(1e-6);
     }
+    for (const row of out.tableRows) {
+      expect(row.bearingResidual).toBe('0° 00’ 00”');
+    }
   });
 
   test('distanceScaling toggle accepts absolute and proportional', () => {
@@ -116,8 +148,10 @@ describe('TRAVERSE_PRESETS & runTraverseDemo()', () => {
     }
     for (const row of out.tableRows) {
       expect(Math.abs(row.bearingResidualDeg)).toBeLessThan(180);
-      expect(Math.abs(Number(row.bearingResidual))).toBeLessThan(180);
+      expect(row.bearingResidual).toMatch(DMS_RESIDUAL_REGEX);
+      expect(Math.abs(Number(row.bearingResidualTsv))).toBeLessThan(180);
     }
+    expect(out.tableRows[0].bearingObserved).toBe('359° 54’ 00”');
   });
 
   test('handles decimal degree bearings crossing 0° / 360° cleanly', () => {
@@ -130,6 +164,7 @@ describe('TRAVERSE_PRESETS & runTraverseDemo()', () => {
     const out = runTraverseDemo(legs, { dmsMode: false, loss: 'l2' });
     expect(out.ok).toBe(true);
     expect(Math.abs(out.result.legs[0].bearing.residual)).toBeLessThan(5);
+    expect(out.tableRows[0].bearingObserved).toBe('0.10000');
   });
 
   test.each([
@@ -195,8 +230,15 @@ describe('NETWORK_PRESETS & runNetworkDemo()', () => {
     // SVG and TSV checks
     expect(l1.svg).toContain('<svg');
     expect(l1.svg).not.toMatch(/NaN|Infinity/);
+    expectWellFormedXml(l1.svg);
     expect(l1.tsv.trim().split('\n').length).toBe(l1.legRows.length + 1);
     expect(l1.stationsTsv.trim().split('\n').length).toBe(l1.stationRows.length + 1);
+    for (const row of l1.legRows) {
+      expect(row.bearingObserved).toMatch(DMS_BEARING_REGEX);
+      expect(row.bearingAdjusted).toMatch(DMS_BEARING_REGEX);
+      expect(row.bearingResidual).toMatch(DMS_RESIDUAL_REGEX);
+      expect(Number.isFinite(Number(row.bearingObservedTsv))).toBe(true);
+    }
 
     // Round-trip station TSV through parseTablePaste
     const reparsed = parseTablePaste(l1.stationsTsv, {

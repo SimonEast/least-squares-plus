@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -14,6 +15,15 @@ import {
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 const DOCS_DIR = resolve(REPO_ROOT, 'docs');
+
+/** Verify strict XML 1.0 well-formedness using Python's stdlib ElementTree parser. */
+function expectWellFormedXml(svg: string): void {
+  execFileSync(
+    'python3',
+    ['-c', 'import sys, xml.etree.ElementTree as ET; ET.fromstring(sys.stdin.read())'],
+    { input: svg, encoding: 'utf8' },
+  );
+}
 
 /** Recursively collect every `.js` file inside a directory. */
 function listJsFiles(dir: string): string[] {
@@ -49,6 +59,7 @@ describe('runPolygonFitDemo()', () => {
 
     expect(l1.svg).toContain('<svg');
     expect(l1.svg).toContain('</svg>');
+    expectWellFormedXml(l1.svg);
     expect(l1.tsv).toContain('Label\tMeasured East');
     expect(l1.tsv.split('\n')).toHaveLength(6); // header + 5 posts
   });
@@ -93,6 +104,7 @@ describe('runCurveFitDemo()', () => {
 
     expect(l1.svg).toContain('<svg');
     expect(l1.svg).toContain('<polyline');
+    expectWellFormedXml(l1.svg);
     expect(l1.tsv).toContain('x\ty\tTolerance\tFitted y\tResidual');
     expect(l1.equation).toMatch(/y\s*=/);
   });
@@ -105,6 +117,7 @@ describe('runCurveFitDemo()', () => {
       expect(fit.result.coefficients).toHaveLength(degree + 1);
       expect(fit.result.rSquared).toBeGreaterThan(0.95);
       expect(fit.svg).toContain('<svg');
+      expectWellFormedXml(fit.svg);
       expect(fit.tsv).toContain('Fitted y');
     }
   });
@@ -133,6 +146,7 @@ describe('runTriangleDemo()', () => {
     expect(res.closureError).toBeLessThan(1e-6);
     expect(res.svg).toContain('<svg');
     expect(res.svg).toContain('right-angle');
+    expectWellFormedXml(res.svg);
   });
 
   test('all sides locked (tolerance: 0) returns cleanly without crashing or NaN', () => {
@@ -150,6 +164,7 @@ describe('runTriangleDemo()', () => {
     expect(res.result.values.b).toBeCloseTo(4.1, 10);
     expect(res.result.values.c).toBeCloseTo(5.0, 10);
     expect(res.svg).toContain('<svg');
+    expectWellFormedXml(res.svg);
   });
 
   test('rejects zero or negative side lengths', () => {
@@ -209,5 +224,10 @@ describe('security hygiene and README playground link', () => {
   test('README.md links directly to https://simoneast.github.io/least-squares-plus/#playground', () => {
     const readme = readFileSync(resolve(REPO_ROOT, 'README.md'), 'utf8');
     expect(readme).toContain('https://simoneast.github.io/least-squares-plus/#playground');
+  });
+
+  test('docs/styles.css protects [hidden] against flex/inline-flex/grid overrides', () => {
+    const css = readFileSync(resolve(DOCS_DIR, 'styles.css'), 'utf8');
+    expect(css).toMatch(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important\s*;/);
   });
 });

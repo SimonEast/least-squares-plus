@@ -713,7 +713,7 @@ function mountSvg(container, svgString) {
   container.textContent = '';
   const parsed = new DOMParser().parseFromString(svgString, 'image/svg+xml');
   const root = parsed.documentElement;
-  if (root && root.nodeName.toLowerCase() === 'svg') {
+  if (!parsed.querySelector('parsererror') && root && root.nodeName.toLowerCase() === 'svg') {
     container.appendChild(document.importNode(root, true));
   }
 }
@@ -956,7 +956,7 @@ function mountPolygonPanel(panel) {
       'Paste measured and title/target coordinates from Excel or CSV. Switch between L2, L1, and Huber to see how a single knocked-over fence post pulls L2 off course.',
     ),
   );
-  const resetBtn = el('button', 'reset-btn', 'Reset 5-post preset');
+  const resetBtn = el('button', 'reset-btn', 'Reset 5-post example');
   resetBtn.type = 'button';
   header.append(titleWrap, resetBtn);
 
@@ -1063,9 +1063,9 @@ function mountCurvesPanel(panel) {
     ),
   );
   const presetBtnWrap = el('div', 'demo-preset-buttons');
-  const outlierBtn = el('button', 'reset-btn', 'Outlier line preset');
+  const outlierBtn = el('button', 'reset-btn', 'Outlier line example');
   outlierBtn.type = 'button';
-  const curvedBtn = el('button', 'reset-btn', 'Curved calibration preset');
+  const curvedBtn = el('button', 'reset-btn', 'Curved calibration example');
   curvedBtn.type = 'button';
   presetBtnWrap.append(outlierBtn, curvedBtn);
   header.append(titleWrap, presetBtnWrap);
@@ -1212,7 +1212,7 @@ function mountFormulaPresetsPanel(panel) {
 
   const header = el('div', 'playground-panel-header');
   const titleWrap = document.createElement('div');
-  titleWrap.appendChild(el('h3', '', 'Safe formula presets (adjust())'));
+  titleWrap.appendChild(el('h3', '', 'Formula examples (adjust())'));
   titleWrap.appendChild(
     el(
       'p',
@@ -1224,7 +1224,7 @@ function mountFormulaPresetsPanel(panel) {
 
   const controls = el('div', 'demo-toolbar');
   const presetWrap = el('div', 'demo-inline-field');
-  const presetLabel = el('label', 'demo-control-label', 'Preset:');
+  const presetLabel = el('label', 'demo-control-label', 'Example:');
   presetLabel.htmlFor = 'formula-preset-select';
   const presetSelect = document.createElement('select');
   presetSelect.id = 'formula-preset-select';

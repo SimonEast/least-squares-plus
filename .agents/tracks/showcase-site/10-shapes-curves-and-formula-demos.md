@@ -112,3 +112,22 @@ Complete the showcase site's interactive playground with live browser demos for 
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
 - [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
 - [x] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
+
+## Fixes (2026-12-20)
+
+### Issues identified
+1. **Copy polish:** Rename user-facing `"Presets"` / `"Preset"` labels, buttons, tab titles, and headings to `"Examples"` / `"Example"`.
+2. **Hardening:** Check `!parsed.querySelector('parsererror')` in `mountSvg()` alongside the Ticket 08 XML fix.
+3. **CSS `[hidden]` bug (Line & Curve Fit degree slider visible in Linear mode):** `.demo-inline-field { display: inline-flex; }` overrode `degreeWrap.hidden = model !== 'polynomial'`, leaving the **Degree** slider visible when a Linear model was selected.
+
+### Fix checklist
+- [x] Renamed `Formula Presets` → `Formula Examples` in `docs/index.html`.
+- [x] Renamed `'Reset 5-post preset'` → `'Reset 5-post example'`, `'Outlier line preset'` → `'Outlier line example'`, `'Curved calibration preset'` → `'Curved calibration example'`, `'Safe formula presets (adjust())'` → `'Formula examples (adjust())'`, and `'Preset:'` → `'Example:'` in `docs/playground/shapes-curves-demos.js` (keeping exported JS symbols `CURVE_PRESETS`, `FORMULA_PRESETS`, `runFormulaPresetDemo` unchanged).
+- [x] Added `!parsed.querySelector('parsererror')` guard to `mountSvg()`.
+- [x] Added strict XML 1.0 well-formedness validation (`expectWellFormedXml`) to Polygon, Curve, and Triangle tests in `tests/site-shapes-curves-demos.test.ts`.
+- [x] Added global `[hidden] { display: none !important; }` rule near the top of `docs/styles.css` and a test assertion in `tests/site-shapes-curves-demos.test.ts` verifying it.
+
+
+### Fix verification
+- [x] Fresh `/verify-simon` subagent audit (`c_e39676d31b1d4b9b`) on `947db2b..HEAD`: **PASS** (`13/13` test files, `194/194` tests passing; zero blocking findings).
+- *Non-blocking opportunity:* Update unreachable direct-call error message `'Unknown formula preset ...'` in `docs/playground/shapes-curves-demos.js` to `'example'` when next touching that file.

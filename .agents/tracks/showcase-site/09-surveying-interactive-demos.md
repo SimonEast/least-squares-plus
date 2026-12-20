@@ -122,3 +122,21 @@ Add live, paste-from-Excel **Traverse** (`adjustTraverse`) and **Multi-Loop Netw
 - [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
 - [x] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
 
+## Fixes (2026-12-20)
+
+### Issues identified
+1. **Result tables showed raw packed `D.MMSS` (`45.3015`) instead of human-readable `D° MM’ SS”` (`45° 30’ 15”`)**, including bearing residuals.
+2. **Copy polish:** Rename user-facing `"Presets"` / `"Preset"` labels to `"Examples"` / `"Example"` and replace `"Pre-loaded..."` with `"The following example..."`.
+3. **Hardening:** Check `!doc.querySelector('parsererror')` in `mountSvg()` alongside the Ticket 08 XML fix.
+
+### Fix checklist
+- [x] Added `formatDmsSeconds()`, `formatBearingDisplay()`, and `formatBearingResidualDisplay()` in `docs/playground/surveying-demos.js` (using `°`, `’`, `”`, whole seconds when exact or 1 decimal place for sub-second precision, and wrapping `0° / 360°` cleanly).
+- [x] Kept `formatBearing()` / `formatBearingResidual()` numeric `D.MMSS` output in `*Tsv` fields so `formatTsv()` stays numeric for Excel paste round-tripping.
+- [x] Updated `buildLegsTable()` header unit label from `D.MMSS` to `DMS` when `dmsMode` is enabled (decimal mode still shows `°` and decimal degrees).
+- [x] Renamed `'Presets:'` → `'Examples:'`, `'Pre-loaded with...'` → `'The following example is...'`, and `'Reset preset'` → `'Reset example'` (keeping exported JS symbols `TRAVERSE_PRESETS` / `NETWORK_PRESETS` unchanged).
+- [x] Added `!doc.querySelector('parsererror')` guard to `mountSvg()`.
+- [x] Updated `tests/site-surveying-demos.test.ts` to assert strict XML 1.0 well-formedness, `D° MM’ SS”` table formatting (including `0° / 360°` wrapping and signed/zero residuals), decimal mode, and numeric TSV round-trip values.
+
+### Fix verification
+- [x] Fresh `/verify-simon` subagent audit (`c_e39676d31b1d4b9b`) on `947db2b..HEAD`: **PASS** (`13/13` test files, `194/194` tests passing; zero blocking findings).
+- *Non-blocking opportunity:* Share the `totalTenths` → `(deg, min, sec)` decomposition helper between `formatBearingDisplay()` and `formatBearingResidualDisplay()`.

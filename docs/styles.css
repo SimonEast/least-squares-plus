@@ -35,6 +35,11 @@
   box-sizing: border-box;
 }
 
+/* Ensure HTML hidden always beats display: flex / inline-flex / grid rules (e.g. .demo-inline-field). */
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   color-scheme: light;

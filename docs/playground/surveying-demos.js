@@ -93,7 +93,7 @@ function wrapBearingDiff(differenceDegrees) {
   return (((differenceDegrees % 360) + 540) % 360) - 180;
 }
 
-/** Format a bearing value for display/TSV in either D.MMSS or decimal degrees. */
+/** Format a bearing value for numeric TSV export in either D.MMSS or decimal degrees. */
 function formatBearing(decimalDegrees, dmsMode) {
   const normalized = normalizeBearing(decimalDegrees);
   if (dmsMode) {
@@ -105,7 +105,7 @@ function formatBearing(decimalDegrees, dmsMode) {
   return normalized.toFixed(5);
 }
 
-/** Format a signed bearing residual for display/TSV, always wrapped into `[-180, 180)`. */
+/** Format a signed bearing residual for numeric TSV export, always wrapped into `[-180, 180)`. */
 function formatBearingResidual(residualDegrees, dmsMode) {
   const wrapped = wrapBearingDiff(residualDegrees);
   if (Math.abs(wrapped) < 1e-7) {
@@ -116,6 +116,55 @@ function formatBearingResidual(residualDegrees, dmsMode) {
     return `${packed > 0 ? '+' : ''}${packed.toFixed(4)}`;
   }
   return `${wrapped > 0 ? '+' : ''}${wrapped.toFixed(5)}`;
+}
+
+/** Format seconds cleanly as 2-digit whole seconds or 1-decimal seconds (trimming trailing `.0`). */
+function formatDmsSeconds(seconds) {
+  const rounded = Math.round(seconds * 10) / 10;
+  const whole = Math.floor(rounded);
+  const frac = Math.round((rounded - whole) * 10);
+  const wholeStr = String(whole).padStart(2, '0');
+  return frac === 0 ? wholeStr : `${wholeStr}.${frac}`;
+}
+
+/** Format a bearing for table display as `D° MM’ SS”` (DMS mode) or decimal degrees. */
+function formatBearingDisplay(decimalDegrees, dmsMode) {
+  const normalized = normalizeBearing(decimalDegrees);
+  if (!dmsMode) {
+    return normalized.toFixed(5);
+  }
+  // Round total seconds to 0.1" so carries ripple cleanly into minutes/degrees.
+  let totalTenths = Math.round(normalized * 36000);
+  if (totalTenths >= 360 * 36000) {
+    totalTenths = 0;
+  }
+  const totalSec = totalTenths / 10;
+  const deg = Math.floor(totalSec / 3600);
+  const rem = totalSec - deg * 3600;
+  const min = Math.floor(rem / 60);
+  const sec = rem - min * 60;
+  return `${deg}° ${String(min).padStart(2, '0')}’ ${formatDmsSeconds(sec)}”`;
+}
+
+/** Format a signed bearing residual for table display as `±D° MM’ SS”` (DMS) or decimal degrees. */
+function formatBearingResidualDisplay(residualDegrees, dmsMode) {
+  const wrapped = wrapBearingDiff(residualDegrees);
+  if (!dmsMode) {
+    if (Math.abs(wrapped) < 1e-7) return '0.00000';
+    return `${wrapped > 0 ? '+' : ''}${wrapped.toFixed(5)}`;
+  }
+  const absDeg = Math.abs(wrapped);
+  const totalTenths = Math.round(absDeg * 36000);
+  if (totalTenths === 0) {
+    return '0° 00’ 00”';
+  }
+  const totalSec = totalTenths / 10;
+  const deg = Math.floor(totalSec / 3600);
+  const rem = totalSec - deg * 3600;
+  const min = Math.floor(rem / 60);
+  const sec = rem - min * 60;
+  const sign = wrapped < 0 ? '-' : '+';
+  return `${sign}${deg}° ${String(min).padStart(2, '0')}’ ${formatDmsSeconds(sec)}”`;
 }
 
 /** Format a signed distance residual without `-0.0000` noise. */
@@ -320,16 +369,19 @@ export function runTraverseDemo(rawLegsText, options = {}) {
     },
   );
 
-  // Step 4: Format adjusted legs & residuals table rows + Excel-ready TSV.
+  // Step 4: Format adjusted legs & residuals table rows (human DMS) + numeric Excel-ready TSV.
   const tableRows = result.legs.map((leg, index) => {
     const fromLabel = `P${index + 1}`;
     const toLabel = isClosed && index === result.legs.length - 1 ? 'P1' : `P${index + 2}`;
     const wrappedResidualDeg = wrapBearingDiff(leg.bearing.residual);
     return {
       leg: `${fromLabel} → ${toLabel}`,
-      bearingObserved: formatBearing(leg.bearing.observed, dmsMode),
-      bearingAdjusted: formatBearing(leg.bearing.adjusted, dmsMode),
-      bearingResidual: formatBearingResidual(wrappedResidualDeg, dmsMode),
+      bearingObserved: formatBearingDisplay(leg.bearing.observed, dmsMode),
+      bearingAdjusted: formatBearingDisplay(leg.bearing.adjusted, dmsMode),
+      bearingResidual: formatBearingResidualDisplay(wrappedResidualDeg, dmsMode),
+      bearingObservedTsv: formatBearing(leg.bearing.observed, dmsMode),
+      bearingAdjustedTsv: formatBearing(leg.bearing.adjusted, dmsMode),
+      bearingResidualTsv: formatBearingResidual(wrappedResidualDeg, dmsMode),
       bearingResidualDeg: wrappedResidualDeg,
       distanceObserved: formatFixed(leg.distance.observed, 3),
       distanceAdjusted: formatFixed(leg.distance.adjusted, 3),
@@ -351,9 +403,9 @@ export function runTraverseDemo(rawLegsText, options = {}) {
     tsvHeaders,
     tableRows.map((row) => [
       row.leg,
-      row.bearingObserved,
-      row.bearingAdjusted,
-      row.bearingResidual,
+      row.bearingObservedTsv,
+      row.bearingAdjustedTsv,
+      row.bearingResidualTsv,
       row.distanceObserved,
       row.distanceAdjusted,
       row.distanceResidual,
@@ -552,9 +604,12 @@ export function runNetworkDemo(rawFixedText, rawLegsText, options = {}) {
     const wrappedBrgRes = hasBearing ? wrapBearingDiff(leg.bearing.residual) : 0;
     return {
       leg: `${leg.from} → ${leg.to}`,
-      bearingObserved: hasBearing ? formatBearing(leg.bearing.observed, dmsMode) : '—',
-      bearingAdjusted: hasBearing ? formatBearing(leg.bearing.adjusted, dmsMode) : '—',
-      bearingResidual: hasBearing ? formatBearingResidual(wrappedBrgRes, dmsMode) : '—',
+      bearingObserved: hasBearing ? formatBearingDisplay(leg.bearing.observed, dmsMode) : '—',
+      bearingAdjusted: hasBearing ? formatBearingDisplay(leg.bearing.adjusted, dmsMode) : '—',
+      bearingResidual: hasBearing ? formatBearingResidualDisplay(wrappedBrgRes, dmsMode) : '—',
+      bearingObservedTsv: hasBearing ? formatBearing(leg.bearing.observed, dmsMode) : '—',
+      bearingAdjustedTsv: hasBearing ? formatBearing(leg.bearing.adjusted, dmsMode) : '—',
+      bearingResidualTsv: hasBearing ? formatBearingResidual(wrappedBrgRes, dmsMode) : '—',
       bearingResidualDeg: wrappedBrgRes,
       distanceObserved: hasDistance ? formatFixed(leg.distance.observed, 3) : '—',
       distanceAdjusted: hasDistance ? formatFixed(leg.distance.adjusted, 3) : '—',
@@ -576,9 +631,9 @@ export function runNetworkDemo(rawFixedText, rawLegsText, options = {}) {
     ],
     legRows.map((row) => [
       row.leg,
-      row.bearingObserved,
-      row.bearingAdjusted,
-      row.bearingResidual,
+      row.bearingObservedTsv,
+      row.bearingAdjustedTsv,
+      row.bearingResidualTsv,
       row.distanceObserved,
       row.distanceAdjusted,
       row.distanceResidual,
@@ -615,7 +670,7 @@ function mountSvg(container, svgString) {
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgString, 'image/svg+xml');
   const svgEl = doc.documentElement;
-  if (svgEl && svgEl.nodeName.toLowerCase() === 'svg') {
+  if (!doc.querySelector('parsererror') && svgEl && svgEl.nodeName.toLowerCase() === 'svg') {
     container.replaceChildren(document.importNode(svgEl, true));
   } else {
     container.replaceChildren(el('p', 'demo-empty', 'Unable to render plan view.'));
@@ -695,7 +750,7 @@ function buildCheckboxControl(id, labelText, onChange) {
 
 /** Build an adjusted Legs & Residuals HTML table using textContent only. */
 function buildLegsTable(rows, dmsMode) {
-  const unit = dmsMode ? 'D.MMSS' : '°';
+  const unit = dmsMode ? 'DMS' : '°';
   const table = el('table', 'demo-table');
   const thead = document.createElement('thead');
   const headRow = document.createElement('tr');
@@ -790,7 +845,7 @@ function buildTraversePanel() {
 
   // Preset buttons
   const presetBar = el('div', 'demo-presets');
-  presetBar.appendChild(el('span', 'demo-presets-label', 'Presets:'));
+  presetBar.appendChild(el('span', 'demo-presets-label', 'Examples:'));
   for (const preset of TRAVERSE_PRESETS) {
     const btn = el('button', 'copy-btn', preset.label);
     btn.type = 'button';
@@ -946,7 +1001,7 @@ function buildNetworkPanel() {
     el(
       'p',
       null,
-      'Pre-loaded with a 4-sided block + 2 cross-ties and a +0.50 m blunder on diagonal A–C. Flip Method from L2 → L1 or Huber to watch it isolate the bad leg.',
+      'The following example is a 4-sided block + 2 cross-ties with a +0.50 m blunder on diagonal A–C. Flip Method from L2 → L1 or Huber to watch it isolate the bad leg.',
     ),
   );
   header.appendChild(headingWrap);
@@ -1006,7 +1061,7 @@ function buildNetworkPanel() {
     'lockBearings',
     () => update(),
   );
-  const resetBtn = el('button', 'reset-btn', 'Reset preset');
+  const resetBtn = el('button', 'reset-btn', 'Reset example');
   resetBtn.type = 'button';
   resetBtn.addEventListener('click', () => {
     fixedTextarea.value = activePreset.fixedText;

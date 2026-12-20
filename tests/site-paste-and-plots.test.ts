@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, expect, test } from 'vitest';
 
 // Import pure browser ES modules directly from docs/playground/
@@ -9,6 +10,15 @@ import {
   renderScatterPlot,
   renderTrianglePlot,
 } from '../docs/playground/svg-plots.js';
+
+/** Verify strict XML 1.0 well-formedness using Python's stdlib ElementTree parser. */
+function expectWellFormedXml(svg: string): void {
+  execFileSync(
+    'python3',
+    ['-c', 'import sys, xml.etree.ElementTree as ET; ET.fromstring(sys.stdin.read())'],
+    { input: svg, encoding: 'utf8' },
+  );
+}
 
 /** Extract every numeric value inside a `viewBox="..."` attribute. */
 function parseViewBox(svg: string): number[] {
@@ -26,7 +36,7 @@ function extractStationSvgCoords(svg: string, stationId: string): { x: number; y
   return { x: Number(match![1]), y: Number(match![2]) };
 }
 
-/** Assert an SVG string is structurally valid, has positive viewBox, and contains zero NaN/Infinity. */
+/** Assert an SVG string is valid XML 1.0, has positive viewBox, and contains zero NaN/Infinity. */
 function expectCleanSvg(svg: string): void {
   expect(svg).toContain('<svg');
   expect(svg).toContain('</svg>');
@@ -35,6 +45,7 @@ function expectCleanSvg(svg: string): void {
   const [, , width, height] = parseViewBox(svg);
   expect(width).toBeGreaterThan(0);
   expect(height).toBeGreaterThan(0);
+  expectWellFormedXml(svg);
 }
 
 describe('parseTablePaste()', () => {
