@@ -1,6 +1,6 @@
 # 08 — Shared Excel Paste/Copy & SVG Plot Engine (Interactive Demo Foundation)
 
-- **Status:** claimed
+- **Status:** ready-for-review
 - **Type:** feature
 - **Review:** batch
 - **Track:** showcase-site
@@ -64,10 +64,10 @@ Build the shared, framework-free client-side foundation that powers all interact
 5. Run `npm run typecheck`, `npm run build`, and `npx vitest run --no-color`.
 
 ## Acceptance Criteria
-- [ ] `parseTablePaste()` handles TSV, CSV, optional headers, CRLF, trailing blank lines, optional `D.MMSS` conversion, and returns clear row-level errors without throwing on messy input.
-- [ ] `formatTsv()` generates clean tab-separated text ready to paste back into Excel.
-- [ ] `renderPlanPlot()`, `renderScatterPlot()`, and `renderTrianglePlot()` render valid, XML-escaped, North-up SVG with zero `NaN`/`Infinity` even on degenerate inputs.
-- [ ] All new and existing Vitest tests pass (`npm run typecheck`, `npm run build`, `npx vitest run --no-color`).
+- [x] `parseTablePaste()` handles TSV, CSV, optional headers, CRLF, trailing blank lines, optional `D.MMSS` conversion, and returns clear row-level errors without throwing on messy input.
+- [x] `formatTsv()` generates clean tab-separated text ready to paste back into Excel.
+- [x] `renderPlanPlot()`, `renderScatterPlot()`, and `renderTrianglePlot()` render valid, XML-escaped, North-up SVG with zero `NaN`/`Infinity` even on degenerate inputs.
+- [x] All new and existing Vitest tests pass (`npm run typecheck`, `npm run build`, `npx vitest run --no-color`).
 
 ## Changes made (2026-12-20)
 - **Why:** Tickets 09 and 10 need a shared, zero-dependency browser paste/copy parser and SVG plot engine that handle messy Excel inputs and render safe North-up surveying/curve-fitting plots.
@@ -101,11 +101,13 @@ Build the shared, framework-free client-side foundation that powers all interact
 - Add an optional `showScaleBar` option to `renderPlanPlot()` once real-world traverse/network demos in Ticket 09 validate preferred bar intervals.
 - Consider adding a `formatNumber(value, decimals)` or optional `toDms()` export helper in `table-paste.js` if Tickets 09/10 need repeated DMS formatting on TSV copy-back.
 
+- (Low, from `/verify-simon`) Share `safeW`/`safeH` positive-dimension guards between `renderEmptySvg()` and `wrapSvg()` in `docs/playground/svg-plots.js`.
+
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+- [x] Fresh `/verify-simon` subagent audit (`c_13223d9dcc27dc55`) on `c9f5ffd..88a2d31`: **PASS** (`npm run typecheck`, `npm run build`, `npm run build:site`, `npx vitest run --no-color` — 11/11 files, 155/155 tests; `npm pack --dry-run` excludes `docs/` and `scripts/`; zero blocking findings).
 
 ## Completion checklist (do not skip)
 - [x] TDD failing tests first at agreed seam (`testing.md`)
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`batch` → `ready-for-review`) & commit
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`batch` → `ready-for-review`) & commit
