@@ -1,6 +1,6 @@
 # 12 — Playground UX Polish, Tab Order, Highest-Power Polynomials & Live "Show code"
 
-- **Status:** ready
+- **Status:** resolved
 - **Type:** feature
 - **Review:** auto
 - **Track:** showcase-site
@@ -49,15 +49,44 @@ Implement the CEO's post-launch polish batch across the showcase site playground
    - Update `tests/site-dom-integration.test.ts` (`happy-dom`): verify tab order starts with **Line & Curve Fit** (`aria-selected="true"`), mobile `.header-inner` does not reset horizontal padding to `0`, and every one of the 6 tabs has a working **Show code** button that reveals a non-empty `'least-squares-plus'` JS snippet updating when controls change.
 
 ## Acceptance Criteria
-- [ ] Mobile portrait `.header-inner` preserves `16px` left/right padding from `.container`.
-- [ ] Tabs appear in order: Line & Curve Fit, Traverse, Network, Fenceline Fit, Right Triangle, Formula Examples (with Line & Curve Fit active by default).
-- [ ] Polynomial degree slider ranges `2` to `6`, with friendly `distinctXCount` guard.
-- [ ] Displayed polynomial and linear equations render highest-power-first (`y = mx + b`, `ax³ + bx² + cx + d`).
-- [ ] All 6 tabs include a working **Show code** toggle + **Copy code** button generating live ES module JS reflecting current inputs and options.
-- [ ] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` all pass 100%.
+- [x] Mobile portrait `.header-inner` preserves `16px` left/right padding from `.container`.
+- [x] Tabs appear in order: Line & Curve Fit, Traverse, Network, Fenceline Fit, Right Triangle, Formula Examples (with Line & Curve Fit active by default).
+- [x] Polynomial degree slider ranges `2` to `6`, with friendly `distinctXCount` guard.
+- [x] Displayed polynomial and linear equations render highest-power-first (`y = mx + b`, `ax³ + bx² + cx + d`).
+- [x] All 6 tabs include a working **Show code** toggle + **Copy code** button generating live ES module JS reflecting current inputs and options.
+- [x] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` all pass 100%.
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first at agreed seam (`testing.md`)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] TDD failing tests first at agreed seam (`testing.md`)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
+
+## Changes made [2026-12-20]
+- **Why:** Fix mobile header padding, reorder playground tabs so **Line & Curve Fit** is first/default, raise polynomial degree cap from 4 to 6, display polynomial equations highest-power-first, and add a collapsible live **Show code** panel with **Copy code** to all 6 calculators.
+- **Special things to note:**
+  - The JS `coefficients` array returned by `fitPolynomial()` remains in ascending power order `[c0, c1, c2, ...]` (matching `README.md`); only the human-readable equation string was flipped to highest-power-first.
+  - `docs/playground/code-snippet.js` has zero external or Node dependencies and uses `document.createElement` + `textContent` only (zero `innerHTML`/`eval`/`new Function`).
+  - `docs/index.html` and `docs/api.html` header navigation and footer were left untouched and identical.
+  - `runTraverseDemo` and `runNetworkDemo` now return `inputLegs` (and `fixedPoints` for Network) so generated JS snippets reflect exact user-entered tolerances.
+- **Change outline:**
+  - `docs/styles.css` — Changed `@media (max-width: 600px) .header-inner` from `padding: 10px 0;` to `padding-block: 10px;`; added `.show-code-*` styles using `--code-bg` and `--code-text`.
+  - `docs/index.html` — Reordered tabs and panels to Line & Curve Fit (active), Traverse, Network, Fenceline Fit, Right Triangle (`hidden`), Formula Examples.
+  - `docs/playground/code-snippet.js` — New zero-dep shared module exporting `createShowCodeWidget(getSnippet)` and pure ES module snippet builders for all 6 calculators.
+  - `docs/playground/shapes-curves-demos.js` — Raised `#curve-degree-slider` `max` to `'6'`, updated degree copy/validation to `2–6`, flipped `formatPolynomialEquation()` to highest-power-first, and wired live **Show code** widgets into Right Triangle, Fenceline Fit, Line & Curve Fit, and Formula Examples.
+  - `docs/playground/surveying-demos.js` — Returned `inputLegs` (and `fixedPoints` in Network) and wired live **Show code** widgets into Traverse and Network reflecting `dms()` vs decimal degrees, `loss`, `lockBearings`, and `distanceScaling`.
+  - `tests/site-shapes-curves-demos.test.ts` & `tests/site-dom-integration.test.ts` — Added TDD assertions for highest-power-first equations, degree 2–6 & guard message, tab order, mobile header padding, and **Show code** toggle/live-update behavior on all 6 tabs.
+
+## Steps to verify
+1. Open the showcase site (`npm run serve`, then visit `http://localhost:4173/docs/`).
+2. On desktop, confirm the playground tabs appear in order: **Line & Curve Fit** (active by default), **Traverse**, **Network**, **Fenceline Fit**, **Right Triangle**, **Formula Examples**.
+3. Resize the browser below `600px` wide and confirm the header brand/nav keeps `16px` left and right padding (not flush against the viewport edge).
+4. On **Line & Curve Fit**, switch Model to **Polynomial curve**, confirm the Degree slider ranges `2` to `6`, select degree `3` on the curved calibration preset and confirm the equation displays highest-power-first (e.g. `y = −0.026x³ + 0.360x² + 0.787x + 1.199`), then try degree `6` on fewer than 7 distinct `x` points to confirm the friendly error prompt appears.
+5. On each of the 6 tabs, click **Show code** (collapsed by default), verify a dark ES module code block importing from `'least-squares-plus'` expands with a **Copy code** button, edit inputs/toggles (e.g., `loss`, `dms` vs decimal degrees, `lockBearings`, `distanceScaling`, polynomial degree, formula values), and confirm the snippet updates live. Click **Copy code** and verify the button briefly confirms `Copied`.
+
+## Verification brake
+- **2026-12-20 — PASS** (`Subagent ID: c_efc45eaa1af53242`): Fresh `/verify-simon` read-only audit against `a112be5..HEAD` confirmed all acceptance criteria, zero `innerHTML`/`eval`/`new Function`/Node imports across `docs/`, `14/14` Vitest files / `221/221` tests passing, `npm pack --dry-run` (30 files / `53.5 kB`, `docs/` and `scripts/` excluded), and all 12 generated ES module JS snippets executed cleanly in Node 22.
+
+## Code improvement opportunities
+- Add a dedicated unit test matrix in `tests/` directly calling each pure snippet generator in `docs/playground/code-snippet.js` (e.g. string-escaping station names containing quotes in `buildNetworkSnippet`).
+- Consider exposing a `loss` selector on **Line & Curve Fit** polynomial mode so users can compare L2/L1/Huber polynomials directly from the UI.

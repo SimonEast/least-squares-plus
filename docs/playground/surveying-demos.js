@@ -9,6 +9,11 @@
 import { adjustNetwork, adjustTraverse, toDms } from '../lib/index.js';
 import { renderPlanPlot } from './svg-plots.js';
 import { formatTsv, parseTablePaste } from './table-paste.js';
+import {
+  buildNetworkSnippet,
+  buildTraverseSnippet,
+  createShowCodeWidget,
+} from './code-snippet.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const DEFAULT_BEARING_TOLERANCE = 0.01;
@@ -415,6 +420,7 @@ export function runTraverseDemo(rawLegsText, options = {}) {
   return {
     ok: true,
     result,
+    inputLegs: parsed.rows,
     svg,
     tsv,
     tableRows,
@@ -643,6 +649,8 @@ export function runNetworkDemo(rawFixedText, rawLegsText, options = {}) {
   return {
     ok: true,
     result,
+    fixedPoints,
+    inputLegs: parsedLegs.rows,
     svg,
     tsv,
     stationsTsv,
@@ -943,9 +951,15 @@ function buildTraversePanel() {
   const tableWrap = el('div', 'table-wrap demo-table-wrap');
   panel.appendChild(tableWrap);
 
+  let latestLegs = [];
+  let latestOptions = {};
+  const showCode = createShowCodeWidget(() => buildTraverseSnippet(latestLegs, latestOptions));
+  panel.appendChild(showCode.element);
+
   function update() {
-    const out = runTraverseDemo(legsTextarea.value, {
-      dmsMode: dmsSelect.value === 'dms',
+    const dmsMode = dmsSelect.value === 'dms';
+    const options = {
+      dmsMode,
       loss: lossSelect.value,
       lockBearings: lockInput.checked,
       distanceScaling: scaleSelect.value,
@@ -953,7 +967,8 @@ function buildTraversePanel() {
       defaultDistanceTolerance: distTolInput.value,
       startPoint: activePreset.startPoint,
       endPoint: activePreset.endPoint ?? undefined,
-    });
+    };
+    const out = runTraverseDemo(legsTextarea.value, options);
 
     if (!out.ok) {
       renderErrorBanner(errorBanner, out.errors);
@@ -961,6 +976,13 @@ function buildTraversePanel() {
       copyBtn.disabled = true;
       return;
     }
+
+    latestLegs = out.inputLegs;
+    latestOptions = {
+      ...options,
+      formatDms: (deg) => formatBearing(deg, true),
+    };
+    showCode.refresh();
 
     renderErrorBanner(errorBanner, []);
     latestTsv = out.tsv;
@@ -1125,8 +1147,16 @@ function buildNetworkPanel() {
   const legsTableWrap = el('div', 'table-wrap demo-table-wrap');
   panel.append(stationsHeading, stationsTableWrap, legsHeading, legsTableWrap);
 
+  let latestFixedPoints = {};
+  let latestLegs = [];
+  let latestOptions = {};
+  const showCode = createShowCodeWidget(() =>
+    buildNetworkSnippet(latestFixedPoints, latestLegs, latestOptions),
+  );
+  panel.appendChild(showCode.element);
+
   function update() {
-    const out = runNetworkDemo(fixedTextarea.value, legsTextarea.value, {
+    const options = {
       dmsMode: dmsSelect.value === 'dms',
       loss: lossSelect.value,
       lockBearings: lockInput.checked,
@@ -1134,7 +1164,8 @@ function buildNetworkPanel() {
       defaultBearingTolerance: brgTolInput.value,
       defaultDistanceTolerance: distTolInput.value,
       maxIterations: DEFAULT_MAX_ITERATIONS,
-    });
+    };
+    const out = runNetworkDemo(fixedTextarea.value, legsTextarea.value, options);
 
     if (!out.ok) {
       renderErrorBanner(errorBanner, out.errors);
@@ -1142,6 +1173,14 @@ function buildNetworkPanel() {
       copyBtn.disabled = true;
       return;
     }
+
+    latestFixedPoints = out.fixedPoints;
+    latestLegs = out.inputLegs;
+    latestOptions = {
+      ...options,
+      formatDms: (deg) => formatBearing(deg, true),
+    };
+    showCode.refresh();
 
     renderErrorBanner(errorBanner, []);
     latestTsv = out.tsv;

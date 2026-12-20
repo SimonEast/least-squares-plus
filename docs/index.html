@@ -61,12 +61,12 @@
                 type="button"
                 class="tab-btn"
                 role="tab"
-                id="calc-tab-triangle"
+                id="calc-tab-curves"
                 aria-selected="true"
-                aria-controls="calc-panel-triangle"
-                data-tab-target="calc-panel-triangle"
+                aria-controls="calc-panel-curves"
+                data-tab-target="calc-panel-curves"
               >
-                Right Triangle
+                Line &amp; Curve Fit
               </button>
               <button
                 type="button"
@@ -105,12 +105,12 @@
                 type="button"
                 class="tab-btn"
                 role="tab"
-                id="calc-tab-curves"
+                id="calc-tab-triangle"
                 aria-selected="false"
-                aria-controls="calc-panel-curves"
-                data-tab-target="calc-panel-curves"
+                aria-controls="calc-panel-triangle"
+                data-tab-target="calc-panel-triangle"
               >
-                Line &amp; Curve Fit
+                Right Triangle
               </button>
               <button
                 type="button"
@@ -126,10 +126,26 @@
             </div>
 
             <div
+              id="calc-panel-curves"
+              class="playground-panel"
+              role="tabpanel"
+              aria-labelledby="calc-tab-curves"
+            ></div>
+
+            <div
+              id="calc-panel-polygon"
+              class="playground-panel"
+              role="tabpanel"
+              aria-labelledby="calc-tab-polygon"
+              hidden
+            ></div>
+
+            <div
               id="calc-panel-triangle"
               class="playground-panel"
               role="tabpanel"
               aria-labelledby="calc-tab-triangle"
+              hidden
             >
               <div class="playground-panel-header">
                 <div>
@@ -264,22 +280,6 @@
                 Ready to solve right in your browser.
               </div>
             </div>
-
-            <div
-              id="calc-panel-polygon"
-              class="playground-panel"
-              role="tabpanel"
-              aria-labelledby="calc-tab-polygon"
-              hidden
-            ></div>
-
-            <div
-              id="calc-panel-curves"
-              class="playground-panel"
-              role="tabpanel"
-              aria-labelledby="calc-tab-curves"
-              hidden
-            ></div>
 
             <div
               id="calc-panel-formulas"
