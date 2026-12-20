@@ -1,9 +1,20 @@
 /**
- * Placeholder entry point for `least-squares-adjust`.
+ * Public entry point for `least-squares-plus`.
  *
- * This module will export the public solver and adjustment APIs as they are
- * migrated out of the prototype scripts (`main.js`, `closure-adjust.js`,
- * `test2.js`). For now it exposes the package version so build, typecheck,
- * and consumer import paths can be verified end to end.
+ * Pure ES2022 TypeScript with zero runtime dependencies and zero Node-only
+ * imports, running identically in Node.js and modern browsers.
  */
+
 export const VERSION = '1.0.0';
+
+export { adjust } from './adjust.js';
+export type { AdjustInput, AdjustInputEntry, AdjustResult } from './adjust.js';
+
+export { dms, toDms } from './dms.js';
+
+export type {
+  CoreDiagnostics,
+  LossFunction,
+  SolverOptions,
+  StopReason,
+} from './core/solver.js';
