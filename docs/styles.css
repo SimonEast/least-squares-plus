@@ -539,6 +539,158 @@ input:focus-visible {
   border: 1px solid rgba(180, 35, 24, 0.25);
 }
 
+/* ---------- Extended Playground Demo Controls ---------- */
+
+.demo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.demo-preset-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-loss-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.demo-control-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 6px;
+}
+
+.demo-seg-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.demo-seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.demo-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.demo-select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+}
+
+.demo-mono-badge {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 18px;
+  text-align: center;
+}
+
+.demo-split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.demo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.demo-field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.demo-textarea {
+  width: 100%;
+  min-height: 220px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  resize: vertical;
+  tab-size: 12;
+}
+
+.demo-plot-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 8px;
+}
+
+.demo-table-wrap {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.is-outlier-row td {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.demo-error-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.demo-snippet-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.demo-snippet-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.demo-snippet-code {
+  border-radius: var(--radius-md);
+}
+
 /* ---------- Four Core Ideas (2x2 Grid) ---------- */
 
 .concepts-grid {
@@ -739,6 +891,7 @@ input:focus-visible {
 
 @media (max-width: 960px) {
   .tri-layout,
+  .demo-split-layout,
   .dev-grid,
   .examples-grid,
   .ref-grid {
