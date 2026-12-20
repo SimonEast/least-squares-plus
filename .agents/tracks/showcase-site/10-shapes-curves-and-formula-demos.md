@@ -1,0 +1,83 @@
+# 10 — Interactive Demos: Fenceline Fit, Curves, Right Triangle & Formula Presets
+
+- **Status:** open
+- **Type:** feature
+- **Review:** gate
+- **Track:** showcase-site
+- **Blocked by:** 8
+- **Created:** 2026-12-20
+
+## Goal
+Complete the showcase site's interactive playground with live browser demos for the remaining adjustment families — **Fenceline / Polygon Fit** (`fitPolygon`), **Line & Curve Fit** (`fitLinear`, `fitLinearL1`, `fitPolynomial`), **Right Triangle** (`adjustRightTriangle`), and **Safe Formula Presets** (`adjust()` with built-in presets and zero `eval()`) — all sharing Ticket `08`'s paste/copy and SVG plot engine.
+
+## Global Constraints
+- **100% Client-Side & Zero `eval()` / `new Function`:** Formula presets use pre-written, static TypeScript/JS functions only — never evaluate arbitrary user strings.
+- **Canonical Vocabulary:** Follow root `GLOSSARY.md` strictly (**Measurement**, **Tolerance**, **Residual**, **L2**, **L1**, **Convergence**).
+- **Consistent UX with Ticket `09`:** Same paste-from-Excel UX, inline row-error banners, live SVG preview, residuals table, and one-click **Copy Results for Excel (TSV)** button.
+- **TDD First:** Test each demo's controller function in Vitest before wiring DOM controls.
+
+## Interfaces
+- **Consumes:**
+  - `fitPolygon`, `fitLinear`, `fitLinearL1`, `fitPolynomial`, `adjustRightTriangle`, `adjust` from `least-squares-plus`
+  - `parseTablePaste`, `formatTsv`, `renderPlanPlot`, `renderScatterPlot`, `renderTrianglePlot` from Ticket `08`
+- **Produces:**
+  - `runPolygonFitDemo(rawPointsText, options)` -> `{ ok, result?, svg?, tsv?, errors? }`
+  - `runCurveFitDemo(rawXYText, options)` -> `{ ok, result?, svg?, tsv?, errors? }`
+  - `runTriangleDemo(inputs, options)` -> `{ ok, result?, svg?, errors? }`
+  - `runFormulaPresetDemo(presetId, values, tolerances, options)` -> `{ ok, result?, errors? }`
+  - Four interactive tabs mounted alongside Ticket `09`'s Traverse & Network tabs.
+
+## What to Build
+1. **Tab 3 — Fenceline / Polygon Best-Fit (`fitPolygon`):**
+   - Paste box for paired coordinates (`Label`, `Measured East`, `Measured North`, `Title/Target East`, `Title/Target North`, optional `Tolerance`).
+   - Built-in preset: *5-post boundary fence with 1 knocked-over post* — toggling **L2** vs **L1** immediately shows L1 snapping the 4 good posts onto the title boundary and flagging the bent post!
+   - Outputs: shift (`deltaEast`, `deltaNorth`), rotation (`rotationDegrees`), live 2D SVG overlay (`renderPlanPlot`), per-point residuals table, and **Copy for Excel (TSV)**.
+2. **Tab 4 — Line & Curve Fit (`fitLinear`, `fitLinearL1`, `fitPolynomial`):**
+   - Paste box for two columns (`x`, `y`, optional `Tolerance`).
+   - Built-in presets: *Noisy line with one outlier* (L2 vs L1 showcase) and *Curved sensor calibration* (Polynomial degree 2–4).
+   - Controls: Model selector (`Linear L2`, `Linear L1`, `Polynomial` with degree slider `2..4`).
+   - Outputs: Equation summary (`slope`, `intercept`, or polynomial coefficients), `R²` / cost, live SVG scatter + fitted curve (`renderScatterPlot`), residuals table, and **Copy for Excel (TSV)**.
+3. **Tab 5 — Right Triangle Playground (`adjustRightTriangle`):**
+   - Simple 3-row input card (`Side a`, `Side b`, `Hypotenuse c`) with individual **Tolerance** inputs (set `0` to lock a side) and **L2** / **L1** toggle.
+   - Pre-loaded with the classic `3.0, 4.1, 5.0` example from the README.
+   - Outputs: Live SVG triangle sketch (`renderTrianglePlot`) + adjusted values and **Residuals** table.
+4. **Tab 6 — Custom Formula Presets (`adjust()` — No `eval()`):**
+   - Dropdown of 3 safe, pre-built formulas showing how Layer 1 `adjust(inputs, formula)` works without executing arbitrary user text:
+     1. **Right Triangle (`a² + b² = c²`)** — matches the README intro.
+     2. **Rectangle Area & Perimeter** — adjust measured `width`, `height`, `area`, and `perimeter` together.
+     3. **Simple Elevation Loop (`dh1 + dh2 + dh3 = 0`)** — leveling loop closure with individual leg tolerances.
+   - Displays the read-only JS formula snippet next to editable **Measurement** & **Tolerance** inputs + **L2** / **L1** toggle, so developers immediately see how to write their own `adjust()` call in code.
+
+## In Scope / Out of Scope
+- **In scope:** All 4 tabs, built-in presets, live SVG plots, TSV copy-back (for tabular demos), read-only formula display, and Vitest controller tests.
+- **Out of scope:** Free-text user-typed JS formula execution (`eval()` / `new Function` — intentionally excluded for security and simplicity); nonlinear custom equation parser (`fitNonlinear` stays documented as a code example).
+
+## Review Focus (#1 Failure Mode & Edge Cases)
+- **#1 Failure Mode:** Polynomial degree exceeding available distinct `x` points (e.g., user selects degree 4 with only 3 pasted rows) or fewer than 2 points pasted into `fitPolygon`, causing solver/matrix errors.
+  - *Mitigated by:* Validating minimum row counts (`>= 2` for polygon/linear, `>= degree + 1` for polynomial) in the controller before calling the library, returning a clear everyday-English hint.
+- **Implied Failure Modes Pinned to Tests:**
+  1. **Outlier preset (`fitPolygon` & `fitLinearL1`):** Verify `L1` achieves tighter residuals on the clean points than `L2` on both built-in outlier presets.
+  2. **Polynomial degree guard:** Passing 3 points with `degree: 4` returns `{ ok: false, errors: [...] }` cleanly without throwing.
+  3. **All sides locked in Right Triangle:** Passing `tolerance: 0` on all 3 sides returns cleanly without crashing or `NaN`.
+  4. **Zero `eval` / `new Function` check:** Static scan test confirming no `eval(` or `new Function` exists anywhere in the site scripts.
+
+## Implementation Plan
+1. Write failing Vitest tests in `tests/site-shapes-curves-demos.test.ts` covering all 4 controllers (`runPolygonFitDemo`, `runCurveFitDemo`, `runTriangleDemo`, `runFormulaPresetDemo`) and all edge cases above.
+2. Implement the pure controller module and safe presets.
+3. Mount Tabs 3–6 into the showcase site's playground alongside Ticket `09`'s tabs.
+4. Run `npm run typecheck`, `npm run build`, and `npx vitest run --no-color`.
+
+## Acceptance Criteria
+- [ ] Fenceline Fit, Line & Curve Fit, Right Triangle, and Safe Formula Presets tabs all run 100% client-side with instant recalculation and live SVG plots.
+- [ ] Zero `eval()` or `new Function` anywhere in the codebase.
+- [ ] Copy-back-to-Excel (TSV) works cleanly on Fenceline Fit and Line & Curve Fit.
+- [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
+
+## Verification brake
+- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+
+## Completion checklist (do not skip)
+- [ ] TDD failing tests first at agreed seam (`testing.md`)
+- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [ ] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit

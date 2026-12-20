@@ -1,16 +1,79 @@
-# 08 — Live Paste-from-Excel Interactive Browser Demos
+# 08 — Shared Excel Paste/Copy & SVG Plot Engine (Interactive Demo Foundation)
 
 - **Status:** open
 - **Type:** feature
-- **Review:** gate
+- **Review:** batch
 - **Track:** showcase-site
 - **Blocked by:** 7
 - **Created:** 2026-12-20
 
 ## Goal
-Add live, interactive calculators to the showcase website where surveyors and developers can paste tabular data directly from Excel (TSV/CSV — e.g., bearings in `D.MMSS`, distances, tolerances, or fenceline coordinates) and see the least-squares / L1 adjustments, residuals, and misclosure computed instantly right on the page in the browser.
+Build the shared, framework-free client-side foundation that powers all interactive browser calculators on the showcase site: a resilient **Excel/spreadsheet paste & copy-back engine** (`parseTablePaste`, `formatTsv`) and a lightweight **SVG Plot Engine** (`renderPlanPlot`, `renderScatterPlot`, `renderTrianglePlot`) with zero runtime dependencies and full Vitest unit coverage.
 
-## Notes
-- Logged from CEO idea on 2026-12-20.
-- Runs 100% client-side in the browser using `least-squares-plus` (no backend required).
-- Include copy-back-to-Excel output (TSV) and a quick toggle for `L2` vs `L1`, `lockBearings`, and `absolute` vs `proportional` distance scaling.
+## Global Constraints
+- **100% Client-Side & Zero External Dependencies:** Pure ES2022 browser JavaScript/TypeScript; no backend, no CDN charting libraries, no `eval()` or `new Function`.
+- **Canonical Vocabulary:** Follow root `GLOSSARY.md` strictly (**Measurement**, **Tolerance**, **Residual**, **Bearing**, **D.MMSS**, **Station**, **Fixed Point**, **Leg**, **Traverse**, **Misclosure**, **Network**).
+- **Safe SVG Rendering:** Build SVG elements/strings with escaped text and validated finite numbers (never inject raw user strings into `innerHTML`).
+- **TDD First:** Write failing Vitest unit tests for the paste parser, TSV formatter, and SVG geometry/viewport projections before implementing the modules.
+
+## Interfaces
+- **Consumes:**
+  - `dms`, `toDms` from `least-squares-plus` (for optional `D.MMSS` column parsing/formatting)
+  - Site layout/CSS tokens established in Ticket `07` (`docs/` or `site/` — align to the exact folder Ticket `07` creates)
+- **Produces:**
+  - `parseTablePaste(rawText, schema) -> { rows: ParsedRow[], errors: RowParseError[], delimiter: 'tab' | 'comma' | 'whitespace', skippedHeader: boolean }`
+  - `formatTsv(headers, rows) -> string` (Excel-ready tab-separated text with CRLF/LF clean rows)
+  - `renderPlanPlot(data, options?) -> string` (responsive SVG string for 2D Easting/Northing traverses, networks, and fenceline overlays — before vs after, station labels, fixed-point markers, misclosure vector, legend)
+  - `renderScatterPlot(data, options?) -> string` (responsive SVG string for `(x, y)` scatter points, fitted line/curve polyline, and residual drop-lines)
+  - `renderTrianglePlot(data, options?) -> string` (responsive SVG string for observed vs adjusted right triangle with side labels and right-angle square)
+
+## What to Build
+1. **Excel Paste & Copy Engine (`site/lib/table-paste.ts` or `js` matching Ticket 07's structure):**
+   - Auto-detects tab (Excel/Google Sheets default), comma (CSV), or multi-space delimiters.
+   - Detects and skips an optional header row (when the first non-empty row contains non-numeric text labels in numeric columns).
+   - Ignores trailing blank lines and trims whitespace; handles Windows `\r\n` and macOS/Linux `\n`.
+   - Supports optional unit/symbol stripping on numeric fields (e.g., `100.2m` → `100.2`, `45°` → `45`) and optional `D.MMSS` bearing mode (`dms()`).
+   - Returns structured per-row errors (`{ rowNumber, column, rawValue, message }`) in everyday English instead of throwing on the first bad cell so the UI can highlight exact broken rows.
+   - `formatTsv(headers, rows)` produces clean tab-separated output that pastes straight back into Excel without mangling numbers.
+2. **Lightweight SVG Plot Engine (`site/lib/svg-plots.ts`):**
+   - Pure-function SVG builders returning clean, accessible `<svg viewBox="...">` markup (easy to unit-test in Node/Vitest without a headless browser!).
+   - **`renderPlanPlot`**: Equal-aspect 2D Easting (X-right) / Northing (Y-up!) projection with automatic padding, optional grid/scale bar, before-adjustment dashed lines, after-adjustment solid lines, distinct markers for **Fixed Points** (triangle/square) vs free **Stations** (circle), optional highlighted **Misclosure** gap or blunder leg, and clean non-overlapping labels.
+   - **`renderScatterPlot`**: Auto-scaled `(x, y)` axes with tick labels, observed data dots, smooth fitted curve polyline, and subtle vertical **Residual** bars.
+   - **`renderTrianglePlot`**: Proportional right-triangle diagram showing observed (dashed) vs adjusted (solid) sides `a`, `b`, `c` and the `90°` corner marker.
+   - **Degenerate-input guard**: Never emits `NaN`, `Infinity`, or zero-width `viewBox` when all points are identical, collinear, or empty (falls back to a polite empty-state SVG message).
+
+## In Scope / Out of Scope
+- **In scope:** Reusable parser, TSV formatter, pure-function SVG plotters, clipboard copy helper wrapper, and comprehensive Vitest unit tests.
+- **Out of scope:** Wiring the individual calculator tabs and HTML forms (handled in Ticket `09` and Ticket `10`); interactive pan/zoom/drag inside SVG plots (keep plots crisp, responsive, and lightweight for v0.1).
+
+## Review Focus (#1 Failure Mode & Edge Cases)
+- **#1 Failure Mode:** Messy real-world Excel pastes (header rows, trailing blank lines, mixed commas/tabs, `D.MMSS` bearings like `45.3015` vs decimal degrees, or accidental text in a numeric cell) causing silent `NaN`s or cryptic errors.
+  - *Mitigated by:* Dedicated `parseTablePaste()` with strict finite-number checks and row-indexed errors.
+- **Implied Failure Modes Pinned to Tests:**
+  1. **Inverted Northing axis in SVG:** SVG Y grows downward while surveying **North** grows upward — pin a unit test verifying a point with larger `north` gets a *smaller* SVG `y` coordinate.
+  2. **Zero-span bounding box (`NaN` in `viewBox`):** All points at the exact same `(east, north)` or identical `x` values — pin a test asserting zero `NaN`/`Infinity` in returned SVG.
+  3. **XSS / HTML injection via pasted station names:** A station named `<script>alert(1)</script>` — pin a test verifying `<`, `>`, `&`, `"` are XML-escaped in SVG output.
+  4. **Mixed delimiters & trailing blanks from Excel:** CRLF lines with trailing empty tabs (`100\t200\t\r\n\r\n`) — pin a test verifying clean row count and zero phantom errors.
+  5. **`D.MMSS` vs decimal toggle:** Verify `45.3015` parses as `45.504166...°` when `dmsMode: true` and `45.3015°` when `dmsMode: false`.
+
+## Implementation Plan
+1. Align output folder/build setup with Ticket `07`'s showcase site layout.
+2. Write failing Vitest tests in `tests/site-paste-and-plots.test.ts` covering all 5 failure modes above plus happy paths for `parseTablePaste`, `formatTsv`, `renderPlanPlot`, `renderScatterPlot`, and `renderTrianglePlot`.
+3. Implement `parseTablePaste` + `formatTsv` and confirm parser tests pass.
+4. Implement `renderPlanPlot`, `renderScatterPlot`, and `renderTrianglePlot` and confirm all SVG tests pass.
+5. Run `npm run typecheck`, `npm run build`, and `npx vitest run --no-color`.
+
+## Acceptance Criteria
+- [ ] `parseTablePaste()` handles TSV, CSV, optional headers, CRLF, trailing blank lines, optional `D.MMSS` conversion, and returns clear row-level errors without throwing on messy input.
+- [ ] `formatTsv()` generates clean tab-separated text ready to paste back into Excel.
+- [ ] `renderPlanPlot()`, `renderScatterPlot()`, and `renderTrianglePlot()` render valid, XML-escaped, North-up SVG with zero `NaN`/`Infinity` even on degenerate inputs.
+- [ ] All new and existing Vitest tests pass (`npm run typecheck`, `npm run build`, `npx vitest run --no-color`).
+
+## Verification brake
+- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+
+## Completion checklist (do not skip)
+- [ ] TDD failing tests first at agreed seam (`testing.md`)
+- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [ ] Set status per `Review:` tier (`batch` → `ready-for-review`) & commit
