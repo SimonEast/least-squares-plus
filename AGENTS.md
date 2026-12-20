@@ -36,6 +36,12 @@ Additional agent skills are located in the parent folder at `../.agents/skills` 
 - `docs/`: human-readable design/planning notes (e.g. `closure plan.md`)
 - `.agents/`: local agent workflow docs and issue tracker (`.agents/tracks/`)
 
+## Git & Push Policy
+- **`Review: auto` and `Review: batch` tickets:** After passing fresh `/verify-simon` verification (and post-merge tests), merge to `main` and push directly to `main`.
+- **`Review: gate` tickets:** Work on an `agent/<slug>` branch and push that branch for review; merge to `main` and push only after explicit CEO `"Approved"`.
+- **Never force-push `main`** unless explicitly and directly authorized by the CEO.
+- **No squashing tickets onto `main`:** Keep each ticket as its own commit/merge on `main` for a clear audit trail.
+
 ## Issue tracking & tracks
 Read [issue-tracker.md](../.agents/issue-tracker.md) for the full issue tracker conventions, ticket statuses (`Status:`), and review tiers (`Review:`).
 - **Location & Layout**: Prefer `.agents/tracks/` in a flat layout (`.agents/tracks/<track-slug>/<NN>-<slug>.md`, `map.md`, `spec.md`; standalone tasks in `.agents/tracks/general/`). *However, check if this repo still uses a legacy folder structure (such as `.scratch/` or `.agents/issues/`) and respect that existing root until migrated.*
