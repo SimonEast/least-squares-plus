@@ -1,6 +1,6 @@
 # 09 — Interactive Surveying Calculators (Traverse & Multi-Loop Network)
 
-- **Status:** ready
+- **Status:** ready-for-review
 - **Type:** feature
 - **Review:** gate
 - **Track:** showcase-site
@@ -71,16 +71,72 @@ Add live, paste-from-Excel **Traverse** (`adjustTraverse`) and **Multi-Loop Netw
 4. Run `npm run typecheck`, `npm run build`, and `npx vitest run --no-color`, plus smoke-test the built HTML/JS bundle.
 
 ## Acceptance Criteria
-- [ ] Both **Traverse** and **Multi-Loop Network** tabs run 100% client-side in the browser with instant recalculation on paste or toggle change.
-- [ ] Built-in presets load cleanly and visually demonstrate symmetric traverse closure and `L1` vs `L2` blunder isolation.
-- [ ] Copy-back-to-Excel (TSV) works cleanly for both tabs.
-- [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
+- [x] Both **Traverse** and **Multi-Loop Network** tabs run 100% client-side in the browser with instant recalculation on paste or toggle change.
+- [x] Built-in presets load cleanly and visually demonstrate symmetric traverse closure and `L1` vs `L2` blunder isolation.
+- [x] Copy-back-to-Excel (TSV) works cleanly for both tabs.
+- [x] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
+
+## Changes made 2026-12-20
+**Why:** Add live, paste-from-Excel Traverse and Multi-Loop Network calculators to the showcase site plus 2 new Key Ideas cards (`Locking measurements` and `Distance scaling`).
+
+**Special things to note:**
+- Built `docs/playground/surveying-demos.js` with zero `innerHTML`, zero `eval()`, and zero Node imports: SVG strings from `svg-plots.js` are parsed via `DOMParser` (`image/svg+xml`) and imported with `document.importNode`, and all tables/controls use `document.createElement` + `textContent`.
+- Kept `docs/index.html` and `docs/api.html` header/footer identical; `docs/styles.css` keeps `.concepts-grid` as `repeat(2, minmax(0, 1fr))` so the 6 Key Ideas cards form an even 2×3 grid.
+- Flagship Network preset (`block-blunder`) demonstrates clean blunder isolation under `L1` (`A-C: -0.4922 m`, perimeter legs `0.0000 m`) and `Huber` (`A-C: -0.4808 m`, perimeter legs `≤ 0.007 m`) versus smearing under `L2` (`A-C: -0.2394 m`, `B-C: +0.1437 m`).
+
+**Change outline:**
+- `docs/playground/surveying-demos.js` — pure controllers `runTraverseDemo(rawLegsText, options)` and `runNetworkDemo(rawFixedText, rawLegsText, options)`, `TRAVERSE_PRESETS`, `NETWORK_PRESETS`, and `mountSurveyingTabs(panelsContainer)`.
+- `docs/index.html` — enabled **Traverse** and **Network** tabs in `#playground` and expanded **Four ideas** → **Key ideas to know before you start** (6 cards in 2×3 grid).
+- `docs/main.js` — imports and calls `mountSurveyingTabs(playgroundCard)` before binding tab-switching listeners.
+- `docs/styles.css` — added responsive styles for `.demo-presets`, `.demo-controls`, `.demo-split`, `.demo-textarea`, `.demo-error`, `.demo-metrics`, and `.demo-table`.
+- `tests/site-surveying-demos.test.ts` — 19 TDD unit tests covering presets, `L2`/`L1`/`Huber`, `lockBearings`, `distanceScaling`, `0° / 360°` wrapping in `D.MMSS` mode, error handling, and TSV round-tripping.
+
+## Steps to verify
+1. Run `npm run serve` (or serve `docs/`) and open `index.html`.
+2. Verify the **Key ideas to know before you start** section shows 6 cards in a 2×3 grid (including **Locking measurements** and **Distance scaling**).
+3. Click the **Traverse** tab in `#playground`:
+   - Confirm the *Closed 4-leg square* preset renders a North-up SVG plan (dashed observed + solid adjusted + red misclosure gap), Misclosure cards, and adjusted legs/residuals table.
+   - Switch to *Open between 2 Fixed Points* and verify it closes onto `(1200, 2100)`.
+   - Toggle `D.MMSS` ↔ `Decimal degrees`, `L2` / `L1` / `Huber`, `lockBearings`, and `Distance scaling`, then click **Copy Results for Excel (TSV)**.
+   - Paste bad input (e.g., `abc\t100` or `45.7500\t100`) and confirm an inline error banner appears without erasing your pasted text.
+4. Click the **Network** tab:
+   - Observe the flagship 4-sided block + 2 cross-ties with `+0.50 m` blunder on `A–C`.
+   - Switch **Method** from `L2` → `L1` → `Huber` and confirm `A–C` absorbs almost the entire blunder under `L1` (highlighted in red) while perimeter legs drop near `0.0000 m`.
+   - Paste a disconnected station (e.g., `X\tY\t0\t50`) and confirm a friendly inline error banner displays without crashing the tab.
+5. Check `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` passes.
+
+## Overseer note [2026-12-20]
+- Strategic review (`Review: gate`): Clean, modular Traverse & Multi-Loop Network calculators with `L2`/`L1`/`Huber`, `D.MMSS`, `lockBearings`, `distanceScaling`, live 2D North-up SVG plans, and the 6 Key Ideas cards (2×3 grid). Flagship blunder preset cleanly demonstrates L1 blunder isolation vs L2 smearing. Combined with Ticket 10 on preview branch `agent/09-10-interactive-demos` for single-command CEO review via `npm run serve`.
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+- [x] Fresh `/verify-simon` subagent audit (`c_45d88e8f9793ca6c`) on `ae20c2d..294faba`: **PASS** (`npm run typecheck`, `npm run build`, `npm run build:site`, `npx vitest run --no-color` — 12/12 files, 174/174 tests; `npm pack --dry-run` excludes `docs/` and `scripts/`; zero blocking findings).
+
+## Code improvement opportunities
+- Add a separate **Copy Stations TSV** button on the Network tab alongside the legs TSV button (`stationsTsv` is already returned by `runNetworkDemo`).
+- Add editable `startPoint` / `endPoint` coordinate inputs on the Traverse tab for users pasting custom open traverses.
+- Ticket 11 can extract shared header/footer partials across `docs/index.html` and `docs/api.html`.
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first at agreed seam (`testing.md`)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
+- [x] TDD failing tests first at agreed seam (`testing.md`)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
+
+## Fixes (2026-12-20)
+
+### Issues identified
+1. **Result tables showed raw packed `D.MMSS` (`45.3015`) instead of human-readable `D° MM’ SS”` (`45° 30’ 15”`)**, including bearing residuals.
+2. **Copy polish:** Rename user-facing `"Presets"` / `"Preset"` labels to `"Examples"` / `"Example"` and replace `"Pre-loaded..."` with `"The following example..."`.
+3. **Hardening:** Check `!doc.querySelector('parsererror')` in `mountSvg()` alongside the Ticket 08 XML fix.
+
+### Fix checklist
+- [x] Added `formatDmsSeconds()`, `formatBearingDisplay()`, and `formatBearingResidualDisplay()` in `docs/playground/surveying-demos.js` (using `°`, `’`, `”`, whole seconds when exact or 1 decimal place for sub-second precision, and wrapping `0° / 360°` cleanly).
+- [x] Kept `formatBearing()` / `formatBearingResidual()` numeric `D.MMSS` output in `*Tsv` fields so `formatTsv()` stays numeric for Excel paste round-tripping.
+- [x] Updated `buildLegsTable()` header unit label from `D.MMSS` to `DMS` when `dmsMode` is enabled (decimal mode still shows `°` and decimal degrees).
+- [x] Renamed `'Presets:'` → `'Examples:'`, `'Pre-loaded with...'` → `'The following example is...'`, and `'Reset preset'` → `'Reset example'` (keeping exported JS symbols `TRAVERSE_PRESETS` / `NETWORK_PRESETS` unchanged).
+- [x] Added `!doc.querySelector('parsererror')` guard to `mountSvg()`.
+- [x] Updated `tests/site-surveying-demos.test.ts` to assert strict XML 1.0 well-formedness, `D° MM’ SS”` table formatting (including `0° / 360°` wrapping and signed/zero residuals), decimal mode, and numeric TSV round-trip values.
+
+### Fix verification
+- [x] Fresh `/verify-simon` subagent audit (`c_e39676d31b1d4b9b`) on `947db2b..HEAD`: **PASS** (`13/13` test files, `194/194` tests passing; zero blocking findings).
+- *Non-blocking opportunity:* Share the `totalTenths` → `(deg, min, sec)` decomposition helper between `formatBearingDisplay()` and `formatBearingResidualDisplay()`.

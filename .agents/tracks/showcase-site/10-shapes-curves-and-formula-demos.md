@@ -1,6 +1,6 @@
 # 10 — Interactive Demos: Fenceline Fit, Curves, Right Triangle & Formula Presets
 
-- **Status:** ready
+- **Status:** ready-for-review
 - **Type:** feature
 - **Review:** gate
 - **Track:** showcase-site
@@ -70,17 +70,64 @@ Complete the showcase site's interactive playground with live browser demos for 
 4. Run `npm run typecheck`, `npm run build`, and `npx vitest run --no-color`.
 
 ## Acceptance Criteria
-- [ ] Fenceline Fit, Line & Curve Fit, Right Triangle, and Safe Formula Presets tabs all run 100% client-side with instant recalculation and live SVG plots.
-- [ ] Zero `eval()` or `new Function` anywhere in the codebase.
-- [ ] Copy-back-to-Excel (TSV) works cleanly on Fenceline Fit and Line & Curve Fit.
-- [ ] `README.md` updated to link directly to the live interactive demos (`https://simoneast.github.io/least-squares-plus/#playground`).
-- [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
+- [x] Fenceline Fit, Line & Curve Fit, Right Triangle, and Safe Formula Presets tabs all run 100% client-side with instant recalculation and live SVG plots.
+- [x] Zero `eval()` or `new Function` anywhere in the codebase.
+- [x] Copy-back-to-Excel (TSV) works cleanly on Fenceline Fit and Line & Curve Fit.
+- [x] `README.md` updated to link directly to the live interactive demos (`https://simoneast.github.io/least-squares-plus/#playground`).
+- [x] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
+
+## Changes made 2026-12-20
+- **Why:** Complete the showcase site's interactive playground with live client-side demos for Fenceline Fit, Line & Curve Fit, Right Triangle (L2/L1/Huber + dynamic SVG), and Safe Formula Presets, plus a direct `#playground` link in `README.md`.
+- **Special things to note:**
+  - Zero dynamic code execution (`eval` / `new Function`), zero `innerHTML` / `outerHTML`, and zero Node imports across `docs/`. SVG markup from `svg-plots.js` is parsed via `DOMParser` and imported via `document.importNode`.
+  - When all three sides of the Right Triangle are locked (`tolerance: 0`), `runTriangleDemo()` short-circuits cleanly without calling into the solver, returning the unchanged sides, zero residuals, closure error, and SVG diagram (`stopReason: 'all-locked'`).
+  - `docs/index.html` and `docs/api.html` header navigation and footer remain identical.
+- **Change outline:**
+  - `docs/playground/shapes-curves-demos.js`: pure controllers (`runPolygonFitDemo`, `runCurveFitDemo`, `runTriangleDemo`, `runFormulaPresetDemo`), presets (`TRIANGLE_DEFAULT`, `POLYGON_PRESET_TEXT`, `CURVE_PRESETS`, `FORMULA_PRESETS`), and DOM mounters (`mountShapesCurvesTabs`).
+  - `docs/index.html`: enabled Fenceline Fit, Line & Curve Fit, and Formula Presets tabs alongside Right Triangle, added `#tri-loss-host` and `#tri-figure`, and added matching tabpanel containers.
+  - `docs/main.js`: replaced inline triangle solver with `mountShapesCurvesTabs(playgroundEl)` while preserving strict empty-input guard (`readRequiredNumber`).
+  - `docs/styles.css`: added toolbar, segmented loss toggle, split layout, textarea, select, outlier highlight, and responsive breakpoint styles.
+  - `README.md`: added direct link to `https://simoneast.github.io/least-squares-plus/#playground` near the top.
+  - `tests/site-shapes-curves-demos.test.ts`: 19 Vitest tests covering all 4 controllers, L1 vs L2 vs Huber presets, polynomial degree & duplicate-`x` guards, all-sides-locked triangle, static security scan, and README link.
+
+## Steps to verify
+1. Run `npm run serve` and open `docs/index.html#playground` in a browser.
+2. **Right Triangle tab:** Toggle `L2`, `L1`, and `Huber` on the default `3.0 / 4.1 / 5.0` triangle and confirm the SVG diagram and residuals update live. Set all three tolerances to `0` and verify it displays `All 3 sides locked` with no error or `NaN`.
+3. **Fenceline Fit tab:** Confirm the 5-post preset loads with P5 highlighted as an outlier under `L1`. Switch between `L2`, `L1`, and `Huber` to compare the shift/rotation and residual distances, then click **Copy results for Excel (TSV)**.
+4. **Line & Curve Fit tab:** Confirm the outlier line preset snaps to `y = 2x + 1` under `Linear L1` vs getting pulled under `Linear L2`. Click **Curved calibration preset**, switch model to **Polynomial curve**, drag the degree slider `2..4`, and test pasting only 3 rows with degree 4 to verify the friendly error banner.
+5. **Formula Presets tab:** Switch between all three static presets (`Right Triangle`, `Rectangle Area & Perimeter`, `Simple Elevation Loop`), toggle `L2`/`L1`/`Huber`, and edit values/tolerances to verify live updates beside the read-only JS snippet.
+
+## Code improvement opportunities
+- Once Ticket `09` (Traverse & Network tabs) merges, verify tab bar wrapping on narrow mobile screens and extract the shared `createLossToggle` and `mountSvg` DOM helpers into a tiny shared UI module under `docs/playground/`.
+- Consider handling the `all-locked` (`tolerance: 0` on every input) case directly inside `src/adjust.ts` so both library callers and browser demos get identical behavior without a wrapper guard.
+
+## Overseer note [2026-12-20]
+- Strategic review (`Review: gate`): Completes all 6 interactive browser calculators (Fenceline Fit, Line & Curve Fit, Right Triangle with `L2`/`L1`/`Huber` + dynamic SVG, and Safe Formula Presets with zero `eval()`) plus the `README.md` `#playground` link. Combined with Ticket 09 on preview branch `agent/09-10-interactive-demos` for single-command CEO review via `npm run serve`.
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+- [x] Fresh `/verify-simon` subagent audit (`c_c57a8b4e47ea21d3`) on `ae20c2d..6555fb2`: **PASS** (`npm run typecheck`, `npm run build`, `npm run build:site`, `npx vitest run --no-color` — 12/12 files, 174/174 tests; `npm pack --dry-run` excludes `docs/` and `scripts/`; zero blocking findings).
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first at agreed seam (`testing.md`)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
+- [x] TDD failing tests first at agreed seam (`testing.md`)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
+
+## Fixes (2026-12-20)
+
+### Issues identified
+1. **Copy polish:** Rename user-facing `"Presets"` / `"Preset"` labels, buttons, tab titles, and headings to `"Examples"` / `"Example"`.
+2. **Hardening:** Check `!parsed.querySelector('parsererror')` in `mountSvg()` alongside the Ticket 08 XML fix.
+3. **CSS `[hidden]` bug (Line & Curve Fit degree slider visible in Linear mode):** `.demo-inline-field { display: inline-flex; }` overrode `degreeWrap.hidden = model !== 'polynomial'`, leaving the **Degree** slider visible when a Linear model was selected.
+
+### Fix checklist
+- [x] Renamed `Formula Presets` → `Formula Examples` in `docs/index.html`.
+- [x] Renamed `'Reset 5-post preset'` → `'Reset 5-post example'`, `'Outlier line preset'` → `'Outlier line example'`, `'Curved calibration preset'` → `'Curved calibration example'`, `'Safe formula presets (adjust())'` → `'Formula examples (adjust())'`, and `'Preset:'` → `'Example:'` in `docs/playground/shapes-curves-demos.js` (keeping exported JS symbols `CURVE_PRESETS`, `FORMULA_PRESETS`, `runFormulaPresetDemo` unchanged).
+- [x] Added `!parsed.querySelector('parsererror')` guard to `mountSvg()`.
+- [x] Added strict XML 1.0 well-formedness validation (`expectWellFormedXml`) to Polygon, Curve, and Triangle tests in `tests/site-shapes-curves-demos.test.ts`.
+- [x] Added global `[hidden] { display: none !important; }` rule near the top of `docs/styles.css` and a test assertion in `tests/site-shapes-curves-demos.test.ts` verifying it.
+
+
+### Fix verification
+- [x] Fresh `/verify-simon` subagent audit (`c_e39676d31b1d4b9b`) on `947db2b..HEAD`: **PASS** (`13/13` test files, `194/194` tests passing; zero blocking findings).
+- *Non-blocking opportunity:* Update unreachable direct-call error message `'Unknown formula preset ...'` in `docs/playground/shapes-curves-demos.js` to `'example'` when next touching that file.

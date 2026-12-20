@@ -111,3 +111,29 @@ Build the shared, framework-free client-side foundation that powers all interact
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
 - [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
 - [x] Set status per `Review:` tier (`batch` → `ready-for-review`) & commit
+
+## Fixes (2026-12-20)
+
+### Issue identified
+- **SVG diagrams broken across all tabs (critical bug):** Every generated SVG failed `DOMParser().parseFromString(svgString, 'image/svg+xml')` with a `<parsererror>` (`not well-formed (invalid token)`).
+
+### Reproduction & root cause
+- **Repro:** Call `renderTrianglePlot({ adjusted: { a: 3, b: 4, c: 5 } })` and inspect the opening `<svg>` tag:
+  `style="width:100%;height:auto;display:block;font-family:system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;background:#ffffff;..."`
+- **Root cause:** `FONT_FAMILY` in `docs/playground/svg-plots.js` contained unescaped double quotes (`"Segoe UI"`) and was interpolated raw into double-quoted XML `style="..."` attributes in both `wrapSvg()` and `renderEmptySvg()`.
+- **Why it crept in undetected:** `tests/site-paste-and-plots.test.ts` checked `<svg` / `</svg>`, `viewBox`, and `NaN`/`Infinity` with regexes instead of parsing generated SVG strings with a strict XML parser.
+
+### Fix checklist
+- [x] Replace `"Segoe UI"` with `'Segoe UI'` in `FONT_FAMILY` in `docs/playground/svg-plots.js`.
+- [x] Escape the full `style` attribute value via `escapeXml()` via a shared `rootSvgStyle()` helper in both `wrapSvg()` and `renderEmptySvg()`.
+- [x] Audit the rest of `docs/playground/svg-plots.js` (all dynamic text/attributes go through `escapeXml()`, all numbers through `fmt()`, all colors from `COLORS`).
+- [x] Harden `mountSvg()` in both `docs/playground/surveying-demos.js` and `docs/playground/shapes-curves-demos.js` to check `!doc.querySelector('parsererror')` before importing the SVG node.
+- [x] Add strict XML 1.0 well-formedness validation (`xml.etree.ElementTree.fromstring` via `execFileSync('python3', ...)`) across `tests/site-paste-and-plots.test.ts`, `tests/site-surveying-demos.test.ts`, and `tests/site-shapes-curves-demos.test.ts`.
+
+### Process reflection
+- String-based SVG/XML tests that only use `.toContain('<svg')` miss attribute-quoting errors that break real browsers' strict `image/svg+xml` parser. Always validate generated XML/SVG markup with a real XML parser in unit tests (zero-dep `python3` `ET.fromstring` works reliably in Node CI).
+
+
+### Fix verification
+- [x] Fresh `/verify-simon` subagent audit (`c_e39676d31b1d4b9b`) on `947db2b..HEAD`: **PASS** (`13/13` test files, `194/194` tests passing; strict XML 1.0 verified; zero blocking findings).
+- *Non-blocking opportunity:* Extract duplicated `expectWellFormedXml()` test helper into a shared test utility.
