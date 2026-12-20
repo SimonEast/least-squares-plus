@@ -173,4 +173,42 @@ describe('/perfect-docs automated checks (Ticket 15)', () => {
 
     expect(missingLearnLinks).toEqual([]);
   });
+
+  test('docs/*.html contains no redundant boilerplate ("What this assumes: nothing" or "What this unlocks")', () => {
+    const files = listDocsHtmlFiles();
+    const hits: string[] = [];
+
+    for (const file of files) {
+      const html = readFileSync(resolve(DOCS_DIR, file), 'utf8');
+      const plain = html.replace(/<[^>]+>/g, '');
+      if (/what this assumes:\s*nothing/i.test(plain)) {
+        hits.push(`${file}: contains "What this assumes: nothing"`);
+      }
+      if (/what this unlocks/i.test(plain)) {
+        hits.push(`${file}: contains "What this unlocks"`);
+      }
+    }
+
+    expect(hits).toEqual([]);
+  });
+
+  test('using-least-squares-in-surveying.html exists with expected data-page and links', () => {
+    const pagePath = resolve(DOCS_DIR, 'using-least-squares-in-surveying.html');
+    expect(existsSync(pagePath)).toBe(true);
+    const html = readFileSync(pagePath, 'utf8');
+    expect(html).toContain('data-page="using-least-squares-in-surveying"');
+    expect(html).toContain('Using Least Squares in Surveying');
+    for (const target of [
+      './index.html#playground',
+      './learn-why.html',
+      './learn-core.html',
+      './learn-loss.html',
+      './learn-surveying.html',
+      './learn-shapes.html',
+      './guide-excel.html',
+      './guide-cases.html#case-traverse',
+    ]) {
+      expect(html, `Missing link to ${target}`).toContain(target);
+    }
+  });
 });

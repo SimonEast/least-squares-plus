@@ -54,6 +54,7 @@
               <div class="docs-nav-heading">Guides</div>
               <a href="./guide-excel.html">Excel to Code</a>
               <a href="./guide-cases.html">Real-World Case Studies</a>
+              <a href="./using-least-squares-in-surveying.html">Using Least Squares in Surveying</a>
             </div>
             <div class="docs-nav-group">
               <div class="docs-nav-heading">Reference</div>
@@ -80,6 +81,7 @@
             <div class="docs-nav-heading">Guides</div>
             <a href="./guide-excel.html">Excel to Code</a>
             <a href="./guide-cases.html">Real-World Case Studies</a>
+            <a href="./using-least-squares-in-surveying.html">Using Least Squares in Surveying</a>
           </div>
           <div class="docs-nav-group">
             <div class="docs-nav-heading">Reference</div>
@@ -207,6 +209,17 @@ console.log({
               </tbody>
             </table>
           </div>
+
+          <figure class="docs-figure-wrap">
+            <div class="docs-figure" data-visual="traverse-closure"></div>
+            <figcaption>
+              <strong>Before vs after:</strong> The dashed loop shows where the raw Legs land if
+              plotted end-to-end; the solid loop shows the adjusted closed Traverse from
+              <a href="./api.html#adjustTraverse"><code>adjustTraverse</code></a>. The tiny
+              <code>0.0901 m</code> Misclosure gap is magnified <code>180&times;</code> on the
+              drawing so you can see the direction of the adjustment clearly.
+            </figcaption>
+          </figure>
 
           <h2 id="lock-bearings">Holding Bearings fixed with <code>lockBearings</code></h2>
           <p>
@@ -399,5 +412,6 @@ const prop = adjustTraverse(openLegs, {
     <!-- partial:footer:end -->
 
     <script type="module" src="./main.js"></script>
+    <script type="module" src="./playground/docs-visuals.js"></script>
   </body>
 </html>

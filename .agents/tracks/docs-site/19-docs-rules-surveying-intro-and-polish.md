@@ -1,6 +1,6 @@
 # 19 — Docs Rules, Surveying Intro Page, Core Concept Polish & Mobile Paste Flexibility
 
-- **Status:** ready
+- **Status:** resolved
 - **Type:** docs
 - **Review:** auto
 - **Track:** docs-site
@@ -37,15 +37,47 @@ Apply CEO's docs review feedback cleanly across the site: wire `.agents/docs-rul
 - Verify all worked JS examples against `dist/index.js` in Node 22.
 
 ## Acceptance Criteria
-- [ ] `AGENTS.md` references `.agents/docs-rules.md`.
-- [ ] Zero occurrences of `"What this assumes: nothing"` or `"What this unlocks"` in `docs/*.html`.
-- [ ] `docs/using-least-squares-in-surveying.html` exists, is in `DOCS_NAV` + sidebar, and links cleanly to calculators, Learn, Excel guide, and Case Studies.
-- [ ] `learn-loss.html`, `learn-core.html`, `learn-shapes.html`, and `guide-excel.html` cover L2≈mean/L1≈median, why L2 beats L1 on clean data, `cost`/score, textbook synonyms, why right triangles are non-linear, duplicate measurements, and comma/space input tips.
-- [ ] `docs/playground/table-paste.js` handles mixed tab + comma/space rows cleanly with unit tests in `tests/site-paste-and-plots.test.ts`.
-- [ ] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` all pass 100%.
+- [x] `AGENTS.md` references `.agents/docs-rules.md`.
+- [x] Zero occurrences of `"What this assumes: nothing"` or `"What this unlocks"` in `docs/*.html`.
+- [x] `docs/using-least-squares-in-surveying.html` exists, is in `DOCS_NAV` + sidebar, and links cleanly to calculators, Learn, Excel guide, and Case Studies.
+- [x] `learn-loss.html`, `learn-core.html`, `learn-shapes.html`, and `guide-excel.html` cover L2≈mean/L1≈median, why L2 beats L1 on clean data, `cost`/score, textbook synonyms, why right triangles are non-linear, duplicate measurements, and comma/space input tips.
+- [x] `docs/playground/table-paste.js` handles mixed tab + comma/space rows cleanly with unit tests in `tests/site-paste-and-plots.test.ts`.
+- [x] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` all pass 100%.
+
+## Changes made [2026-12-21]
+**Why:** Apply CEO's docs review feedback across the documentation site and harden pasted input handling for mobile and desktop users.
+
+**Special things to note:**
+- No `src/` math or public APIs were modified.
+- `tests/docs-perfect.test.ts` strips HTML tags before checking for `"What this assumes: nothing"` so tag-wrapped variants like `<strong>What this assumes:</strong> nothing.` are caught.
+- `parseTablePaste()` keeps returning overall `delimiter` metadata while falling back to per-line delimiter detection (`detectLineDelimiter`) when `schema.delimiter` is not forced, so tab-separated Excel lines preserve thousands commas (e.g. `1,234.5m`) even when mixed with typed comma or space rows.
+
+**Change outline:**
+- `AGENTS.md` — linked `.agents/docs-rules.md` under `## Documentation & Website Sync Mandate`.
+- `scripts/build-site.mjs`, `site-partials/docs-sidebar.html`, `README.md` — registered and linked `using-least-squares-in-surveying.html` under **Guides**.
+- `docs/using-least-squares-in-surveying.html` (new) — search-friendly low-maths overview for surveyors linking to playground, Learn chapters, Excel guide, and traverse case study.
+- `docs/start-web.html`, `docs/start-code.html`, `docs/learn-why.html`, `docs/learn-core.html` — removed `"What this assumes: nothing."` and `"What this unlocks"` boilerplate.
+- `docs/learn-core.html`, `docs/learn-shapes.html`, `docs/learn-loss.html`, `docs/guide-excel.html`, `docs/start-web.html` — added textbook synonyms aside (*observation*, *azimuth*, *control point*), `cost`/score definition, `#non-linear` right-triangle aside, `#duplicates` table, L2≈mean / L1≈median note, `#why-l2-beats-l1` section, and comma/space paste tips.
+- `docs/playground/table-paste.js` — added `detectLineDelimiter()` and applied per-line splitting when `schema.delimiter` is unset.
+- `tests/site-paste-and-plots.test.ts`, `tests/docs-perfect.test.ts` — added TDD unit tests for mixed-delimiter pastes, thousands commas in mixed pastes, boilerplate absence, and `using-least-squares-in-surveying.html` existence/links.
+- Rebuilt `docs/` partials and `docs/urls.txt` via `npm run build:site`.
+
+## Steps to verify
+1. Open `docs/using-least-squares-in-surveying.html` and check navigation (sidebar + prev/next) and all outbound links (Playground, Learn, Excel guide, Traverse case study).
+2. Check `docs/start-web.html`, `docs/start-code.html`, `docs/learn-why.html`, and `docs/learn-core.html` to confirm no `"What this assumes: nothing"` or `"What this unlocks"` boxes remain.
+3. Check `docs/learn-loss.html` (`#why-l2-beats-l1`), `docs/learn-core.html` (`#duplicates`, `#non-linear`, `cost` definition, synonyms aside), and `docs/learn-shapes.html` (non-linear triangle aside).
+4. In the browser playground, paste tab-separated rows from Excel, add a comma- or space-separated row at the bottom, and confirm all rows parse cleanly.
+5. Run `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` (all 17 test files / 283 tests pass).
+
+## Code improvement opportunities
+- Consider adding a brief comma/space hint directly inside the playground textarea placeholder text in `docs/playground/surveying-demos.js` and `docs/playground/shapes-curves-demos.js` if user testing shows people still look for a Tab key on mobile.
+- Consider extracting the duplicated mobile/desktop nav markup in `site-partials/docs-sidebar.html` into a generated fragment inside `scripts/build-site.mjs` so adding a page only edits `DOCS_NAV` in one place.
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first (`table-paste.js` mixed delimiters + docs rules assertions)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] TDD failing tests first (`table-paste.js` mixed delimiters + docs rules assertions)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
+
+## Verification brake
+- **2026-12-21 — PASS (Batched Tickets 19, 20 & 23)** (`Subagent ID: c_92488c345b025ae9`): Independent `/verify-simon` audit against `c3b0c14..HEAD` confirmed all Acceptance Criteria across Tickets 19, 20, and 23, zero `src/` edits, zero `innerHTML`/`eval`/Node imports in `docs/`, zero boilerplate/leaked placeholders, strict XML 1.0 SVG parsing + live slider interactivity, cleanly scoped `docs/api.html` CSS, `18/18` Vitest files / `296/296` tests passing, and `npm pack --dry-run` clean (30 files / `53.5 kB`).

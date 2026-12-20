@@ -54,6 +54,7 @@
               <div class="docs-nav-heading">Guides</div>
               <a href="./guide-excel.html">Excel to Code</a>
               <a href="./guide-cases.html">Real-World Case Studies</a>
+              <a href="./using-least-squares-in-surveying.html">Using Least Squares in Surveying</a>
             </div>
             <div class="docs-nav-group">
               <div class="docs-nav-heading">Reference</div>
@@ -80,6 +81,7 @@
             <div class="docs-nav-heading">Guides</div>
             <a href="./guide-excel.html">Excel to Code</a>
             <a href="./guide-cases.html">Real-World Case Studies</a>
+            <a href="./using-least-squares-in-surveying.html">Using Least Squares in Surveying</a>
           </div>
           <div class="docs-nav-group">
             <div class="docs-nav-heading">Reference</div>
@@ -262,6 +264,15 @@ console.log({
             the typo actually lives. Huber sits safely between the two.
           </p>
 
+          <figure class="docs-figure-wrap">
+            <div class="docs-figure" data-visual="loss-slider"></div>
+            <figcaption>
+              <strong>Try it:</strong> Drag the outlier reading at <code>x = 4</code> up and down.
+              Watch <strong>L2</strong> swing hard toward the spike while <strong>L1</strong> stays
+              locked on the clean points and <strong>Huber</strong> bends only slightly.
+            </figcaption>
+          </figure>
+
           <h2 id="when-to-pick">Which loss mode should I pick?</h2>
           <div class="table-wrap">
             <table class="ref-table">
@@ -287,6 +298,36 @@ console.log({
               </tbody>
             </table>
           </div>
+          <p>
+            On a single repeated measurement like this room width, <strong>L2</strong> literally
+            equals the <strong>mean</strong> (ordinary average), and <strong>L1</strong> literally
+            equals the <strong>median</strong> (middle value). On multi-variable problems like lines
+            or surveying loops, the same tug-of-war idea carries straight over: L2 acts like a
+            weighted average, and L1 acts like a weighted median.
+          </p>
+
+          <h2 id="why-l2-beats-l1">Why L2 beats L1 once blunders are removed</h2>
+          <p>
+            If L1 shrugs off typos, why not leave L1 turned on all the time? On clean data with
+            normal random wobble, <strong>L2 is the better final fit</strong> for three reasons:
+          </p>
+          <ul>
+            <li>
+              <strong>Uses every reading smoothly:</strong> L2 balances information from every
+              Measurement in your table. L1 mainly leans on the middle readings and ignores exact
+              small differences among the rest.
+            </li>
+            <li>
+              <strong>Lowest scatter:</strong> When readings have typical bell-curve noise, L2
+              produces the tightest, most repeatable estimate across repeated surveys or lab runs.
+            </li>
+            <li>
+              <strong>One unique, smooth answer:</strong> L2 has a single smooth valley floor, so
+              tiny nudges in your data produce tiny nudges in the answer. With L1, an even number
+              of readings can create a flat tie between two middle values, where a tiny nudge jumps
+              the answer from one reading to another.
+            </li>
+          </ul>
           <p>
             A practical habit is to run <strong>L1</strong> first to spot any giant Residuals, fix
             or check those suspect readings against your field notes, and then run
@@ -349,5 +390,6 @@ console.log({
     <!-- partial:footer:end -->
 
     <script type="module" src="./main.js"></script>
+    <script type="module" src="./playground/docs-visuals.js"></script>
   </body>
 </html>
