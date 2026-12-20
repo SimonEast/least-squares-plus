@@ -1,6 +1,6 @@
 # 10 — Interactive Demos: Fenceline Fit, Curves, Right Triangle & Formula Presets
 
-- **Status:** open
+- **Status:** ready
 - **Type:** feature
 - **Review:** gate
 - **Track:** showcase-site

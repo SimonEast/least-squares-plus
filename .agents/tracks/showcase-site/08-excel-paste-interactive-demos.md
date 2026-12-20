@@ -1,6 +1,6 @@
 # 08 — Shared Excel Paste/Copy & SVG Plot Engine (Interactive Demo Foundation)
 
-- **Status:** open
+- **Status:** ready
 - **Type:** feature
 - **Review:** batch
 - **Track:** showcase-site
