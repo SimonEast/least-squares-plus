@@ -39,6 +39,7 @@ learn-core.html#locking
 learn-core.html#measurement
 learn-core.html#redundancy
 learn-core.html#residual
+learn-core.html#standardized-residual
 learn-core.html#stopping-options
 learn-core.html#tolerance
 learn-curves.html

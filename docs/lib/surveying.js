@@ -9,7 +9,7 @@
  *
  * Residual sign convention (`GLOSSARY.md`): `residual = adjusted - observed`.
  */
-import { computeReportedCost, normalizeOptions, solveLeastSquares } from './core/solver.js';
+import { computeReportedCost, computeStandardizedResidual, normalizeOptions, solveLeastSquares, } from './core/solver.js';
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const DEFAULT_BEARING_TOLERANCE_DEG = 0.01;
@@ -467,6 +467,7 @@ export function adjustNetwork(input, options = {}) {
             observed: desc.observed,
             adjusted: predicted[i],
             residual: residuals[i],
+            standardizedResidual: computeStandardizedResidual(residuals[i], desc.tolerance),
         };
         if (desc.kind === 'bearing') {
             targetLeg.bearing = adjustment;

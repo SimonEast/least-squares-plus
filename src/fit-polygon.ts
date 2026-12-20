@@ -17,7 +17,12 @@
  * **Residual** sign convention (`GLOSSARY.md`): `residual = fitted - target`.
  */
 
-import { solveLeastSquares, type CoreDiagnostics, type SolverOptions } from './core/solver.js';
+import {
+  computeStandardizedResidual,
+  solveLeastSquares,
+  type CoreDiagnostics,
+  type SolverOptions,
+} from './core/solver.js';
 
 /** A 2D planar point in `(east, north)` coordinates. */
 export interface Point2D {
@@ -49,6 +54,8 @@ export interface FitPolygonResidual {
   north: number;
   /** Straight-line distance between fitted and target points: `hypot(east, north)`. */
   distance: number;
+  /** Unitless straight-line miss (`distance / tolerance`, or `0` when locked with `tolerance === 0`). */
+  standardizedResidual: number;
 }
 
 /** Result returned by `fitPolygon()`. */
@@ -324,12 +331,15 @@ export function fitPolygon(
     const fitted = transformPoint(measured[i]!, shiftEast, shiftNorth, cosTheta, sinTheta);
     const resEast = fitted.east - target[i]!.east;
     const resNorth = fitted.north - target[i]!.north;
+    const distance = Math.hypot(resEast, resNorth);
+    const tol = measured[i]!.tolerance ?? 1;
 
     fittedPoints.push(fitted);
     residuals.push({
       east: resEast,
       north: resNorth,
-      distance: Math.hypot(resEast, resNorth),
+      distance,
+      standardizedResidual: computeStandardizedResidual(distance, tol),
     });
   }
 

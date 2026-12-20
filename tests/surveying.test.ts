@@ -323,6 +323,52 @@ describe('adjustNetwork()', () => {
   ])('throws clear validation error for %s', (_label, input, expectedMessage) => {
     expect(() => adjustNetwork(input)).toThrow(expectedMessage);
   });
+
+  test('reports standardizedResidual using effective tolerance (absolute, proportional, and lockBearings)', () => {
+    const legs = [
+      { bearing: 0, distance: 50, bearingTolerance: 0.05, distanceTolerance: 0.02 },
+      { bearing: 90, distance: 150, bearingTolerance: 0.05, distanceTolerance: 0.02 },
+      { bearing: 180, distance: 50.06, bearingTolerance: 0.05, distanceTolerance: 0.02 },
+      { bearing: 270, distance: 150.12, bearingTolerance: 0.05, distanceTolerance: 0.02 },
+    ];
+
+    const absResult = adjustTraverse(legs, { distanceScaling: 'absolute' });
+    for (let i = 0; i < legs.length; i += 1) {
+      expect(absResult.legs[i]!.bearing.standardizedResidual).toBeCloseTo(
+        absResult.legs[i]!.bearing.residual / 0.05,
+        12,
+      );
+      expect(absResult.legs[i]!.distance.standardizedResidual).toBeCloseTo(
+        absResult.legs[i]!.distance.residual / 0.02,
+        12,
+      );
+    }
+
+    const propResult = adjustTraverse(legs, { distanceScaling: 'proportional', lockBearings: true });
+    const meanDist = legs.reduce((sum, l) => sum + l.distance, 0) / legs.length;
+    for (let i = 0; i < legs.length; i += 1) {
+      const effectiveDistTol = 0.02 * (legs[i]!.distance / meanDist);
+      expect(propResult.legs[i]!.bearing.standardizedResidual).toBe(0);
+      expect(Object.is(propResult.legs[i]!.bearing.standardizedResidual, -0)).toBe(false);
+      expect(propResult.legs[i]!.distance.standardizedResidual).toBeCloseTo(
+        propResult.legs[i]!.distance.residual / effectiveDistTol,
+        12,
+      );
+    }
+
+    // Degenerate all-fixed-points network with a locked leg
+    const fixedOnly = adjustNetwork({
+      fixedPoints: {
+        A: { east: 0, north: 0 },
+        B: { east: 0, north: 100 },
+      },
+      legs: [
+        { from: 'A', to: 'B', bearing: 0, distance: 100.2, bearingTolerance: 0, distanceTolerance: 0.1 },
+      ],
+    });
+    expect(fixedOnly.legs[0]!.bearing!.standardizedResidual).toBe(0);
+    expect(fixedOnly.legs[0]!.distance!.standardizedResidual).toBeCloseTo(-2, 12);
+  });
 });
 
 describe('package ergonomics & universal runtime', () => {

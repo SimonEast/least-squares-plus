@@ -218,7 +218,7 @@
                 </li>
                 <li class="api-meta-row">
                   <span class="api-meta-term">Returns</span>
-                  <span class="api-meta-detail"><code>{ adjusted: number[], residuals: number[], ...diagnostics }</code> (<a href="#diagnostics"><code>CoreDiagnostics</code></a>). Each residual is <code>adjusted[i] - observed[i]</code>.</span>
+                  <span class="api-meta-detail"><code>{ adjusted: number[], residuals: number[], standardizedResiduals: number[], ...diagnostics }</code> (<a href="#diagnostics"><code>CoreDiagnostics</code></a>). Each residual is <code>adjusted[i] - observed[i]</code>; each <a href="./learn-core.html#standardized-residual">standardized residual</a> is <code>residuals[i] / tolerance[i]</code> (or <code>0</code> when locked).</span>
                 </li>
                 <li class="api-meta-row is-errors">
                   <span class="api-meta-term">Errors</span>
@@ -346,7 +346,7 @@
                 </li>
                 <li class="api-meta-row">
                   <span class="api-meta-term">Returns</span>
-                  <span class="api-meta-detail"><code>{ legs, points, misclosureBefore, misclosureAfter, ...diagnostics }</code>. Each leg has <code>{ bearing: { observed, adjusted, residual }, distance: { observed, adjusted, residual } }</code>. Each <strong>Misclosure</strong> has <code>{ east, north, distance }</code>.</span>
+                  <span class="api-meta-detail"><code>{ legs, points, misclosureBefore, misclosureAfter, ...diagnostics }</code>. Each leg has <code>{ bearing: { observed, adjusted, residual, standardizedResidual }, distance: { ... } }</code> using the effective <strong>Tolerance</strong> (including <code>distanceScaling: 'proportional'</code> and <code>lockBearings</code>; <code>0</code> when locked). Each <strong>Misclosure</strong> has <code>{ east, north, distance }</code>.</span>
                 </li>
                 <li class="api-meta-row is-errors">
                   <span class="api-meta-term">Errors</span>
@@ -404,7 +404,7 @@
                 </li>
                 <li class="api-meta-row">
                   <span class="api-meta-term">Returns</span>
-                  <span class="api-meta-detail"><code>{ points: Record&lt;string, Point2D&gt;, legs: NetworkLegResult[], ...diagnostics }</code>.</span>
+                  <span class="api-meta-detail"><code>{ points: Record&lt;string, Point2D&gt;, legs: NetworkLegResult[], ...diagnostics }</code>. Each leg&rsquo;s <code>bearing</code>/<code>distance</code> includes <code>{ observed, adjusted, residual, standardizedResidual }</code> using the effective <strong>Tolerance</strong>.</span>
                 </li>
                 <li class="api-meta-row is-errors">
                   <span class="api-meta-term">Errors</span>
@@ -446,7 +446,7 @@
                 </li>
                 <li class="api-meta-row">
                   <span class="api-meta-term">Returns</span>
-                  <span class="api-meta-detail"><code>{ values: { a, b, c }, residuals: { a, b, c }, ...diagnostics }</code>. Each residual is <code>adjusted - observed</code>.</span>
+                  <span class="api-meta-detail"><code>{ values: { a, b, c }, residuals: { a, b, c }, standardizedResiduals: { a, b, c }, ...diagnostics }</code>. Each residual is <code>adjusted - observed</code>; each <a href="./learn-core.html#standardized-residual">standardized residual</a> is <code>residual / tolerance</code> (or <code>0</code> when locked).</span>
                 </li>
                 <li class="api-meta-row is-errors">
                   <span class="api-meta-term">Errors</span>
@@ -490,7 +490,7 @@
                 </li>
                 <li class="api-meta-row">
                   <span class="api-meta-term">Returns</span>
-                  <span class="api-meta-detail"><code>{ shiftEast, shiftNorth, rotationDeg, fittedPoints, residuals, ...diagnostics }</code>. Each residual is <code>{ east, north, distance }</code> using <code>fitted - target</code>.</span>
+                  <span class="api-meta-detail"><code>{ shiftEast, shiftNorth, rotationDeg, fittedPoints, residuals, ...diagnostics }</code>. Each residual is <code>{ east, north, distance, standardizedResidual }</code> using <code>fitted - target</code> and <code>distance / tolerance</code> (or <code>0</code> when locked).</span>
                 </li>
                 <li class="api-meta-row is-errors">
                   <span class="api-meta-term">Errors</span>
@@ -537,7 +537,7 @@
                 </li>
                 <li class="api-meta-row">
                   <span class="api-meta-term">Returns</span>
-                  <span class="api-meta-detail"><code>{ slope, intercept, predict(x), fitted, residuals, rSquared, ...diagnostics }</code>. Residuals are <code>fitted - y</code>.</span>
+                  <span class="api-meta-detail"><code>{ slope, intercept, predict(x), fitted, residuals, standardizedResiduals, rSquared, ...diagnostics }</code>. Residuals are <code>fitted - y</code>; each <a href="./learn-core.html#standardized-residual">standardized residual</a> is <code>residual / tolerance</code> (or <code>0</code> when locked).</span>
                 </li>
                 <li class="api-meta-row is-errors">
                   <span class="api-meta-term">Errors</span>
@@ -625,7 +625,7 @@
                 </li>
                 <li class="api-meta-row">
                   <span class="api-meta-term">Returns</span>
-                  <span class="api-meta-detail"><code>{ coefficients, predict(x), fitted, residuals, rSquared, ...diagnostics }</code>.</span>
+                  <span class="api-meta-detail"><code>{ coefficients, predict(x), fitted, residuals, standardizedResiduals, rSquared, ...diagnostics }</code>.</span>
                 </li>
                 <li class="api-meta-row is-errors">
                   <span class="api-meta-term">Errors</span>
@@ -687,7 +687,7 @@
                 </li>
                 <li class="api-meta-row">
                   <span class="api-meta-term">Returns</span>
-                  <span class="api-meta-detail"><code>{ params, predict(x), fitted, residuals, ...diagnostics }</code>.</span>
+                  <span class="api-meta-detail"><code>{ params, predict(x), fitted, residuals, standardizedResiduals, ...diagnostics }</code>.</span>
                 </li>
                 <li class="api-meta-row is-errors">
                   <span class="api-meta-term">Errors</span>

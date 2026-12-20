@@ -69,9 +69,11 @@ export function adjustRightTriangle(sides, options) {
     }, options);
     const [adjA, adjB, adjC] = result.adjusted;
     const [resA, resB, resC] = result.residuals;
+    const [stdA, stdB, stdC] = result.standardizedResiduals;
     return {
         values: { a: adjA, b: adjB, c: adjC },
         residuals: { a: resA, b: resB, c: resC },
+        standardizedResiduals: { a: stdA, b: stdB, c: stdC },
         cost: result.cost,
         converged: result.converged,
         stopReason: result.stopReason,

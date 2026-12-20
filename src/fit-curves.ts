@@ -9,7 +9,12 @@
  * **Residual** sign convention (`GLOSSARY.md`): `residual = fitted - observed`.
  */
 
-import { solveLeastSquares, type CoreDiagnostics, type SolverOptions } from './core/solver.js';
+import {
+  computeStandardizedResidual,
+  solveLeastSquares,
+  type CoreDiagnostics,
+  type SolverOptions,
+} from './core/solver.js';
 
 /** Input x/y data series for linear and polynomial curve fitting. */
 export interface XYData {
@@ -43,6 +48,8 @@ export interface LinearFitResult extends CoreDiagnostics {
   fitted: number[];
   /** **Residuals** at each data point (`fitted - y`). */
   residuals: number[];
+  /** Unitless corrections (`residuals[i] / tolerances[i]`, or `0` when locked with `tolerance === 0`). */
+  standardizedResiduals: number[];
   /** Coefficient of determination `R²` (`1 - SS_res / SS_tot`). */
   rSquared: number;
 }
@@ -57,6 +64,8 @@ export interface PolynomialFitResult extends CoreDiagnostics {
   fitted: number[];
   /** **Residuals** at each data point (`fitted - y`). */
   residuals: number[];
+  /** Unitless corrections (`residuals[i] / tolerances[i]`, or `0` when locked with `tolerance === 0`). */
+  standardizedResiduals: number[];
   /** Coefficient of determination `R²` (`1 - SS_res / SS_tot`). */
   rSquared: number;
 }
@@ -85,6 +94,8 @@ export interface NonlinearFitResult extends CoreDiagnostics {
   fitted: number[];
   /** **Residuals** at each data point (`fitted - y`). */
   residuals: number[];
+  /** Unitless corrections (`residuals[i] / tolerances[i]`, or `0` when locked with `tolerance === 0`). */
+  standardizedResiduals: number[];
 }
 
 /**
@@ -253,6 +264,9 @@ export function fitLinear(data: XYData, options?: CurveFitOptions): LinearFitRes
   const slope = solveResult.params[0]!;
   const intercept = solveResult.params[1]!;
   const rSquared = computeRSquared(y, solveResult.residuals);
+  const standardizedResiduals = solveResult.residuals.map((res, i) =>
+    computeStandardizedResidual(res, normalizedTolerances[i]!),
+  );
 
   return {
     slope,
@@ -260,6 +274,7 @@ export function fitLinear(data: XYData, options?: CurveFitOptions): LinearFitRes
     predict: (xValue: number) => slope * xValue + intercept,
     fitted: solveResult.predicted,
     residuals: solveResult.residuals,
+    standardizedResiduals,
     rSquared,
     cost: solveResult.cost,
     converged: solveResult.converged,
@@ -341,12 +356,16 @@ export function fitPolynomial(
 
   const coefficients = solveResult.params;
   const rSquared = computeRSquared(y, solveResult.residuals);
+  const standardizedResiduals = solveResult.residuals.map((res, i) =>
+    computeStandardizedResidual(res, normalizedTolerances[i]!),
+  );
 
   return {
     coefficients,
     predict: (xValue: number) => evaluatePolynomial(coefficients, xValue),
     fitted: solveResult.predicted,
     residuals: solveResult.residuals,
+    standardizedResiduals,
     rSquared,
     cost: solveResult.cost,
     converged: solveResult.converged,
@@ -414,12 +433,16 @@ export function fitNonlinear(input: NonlinearFitInput): NonlinearFitResult {
   });
 
   const params = solveResult.params;
+  const standardizedResiduals = solveResult.residuals.map((res, i) =>
+    computeStandardizedResidual(res, normalizedTolerances[i]!),
+  );
 
   return {
     params,
     predict: (xValue: number) => model(xValue, params),
     fitted: solveResult.predicted,
     residuals: solveResult.residuals,
+    standardizedResiduals,
     cost: solveResult.cost,
     converged: solveResult.converged,
     stopReason: solveResult.stopReason,

@@ -159,9 +159,14 @@
             <code>k = 1.345</code>, passed as <code>loss: { type: 'huber', k: 1.345 }</code>):
           </p>
           <ul>
-            <li><strong>Inside the cutoff</strong> (<code>|residual / tolerance| &le; k</code>): it behaves like <strong>L2</strong>, smoothing small random noise gently.</li>
-            <li><strong>Past the cutoff</strong> (<code>|residual / tolerance| &gt; k</code>): it caps the pull like <strong>L1</strong>, so a big typo cannot take over.</li>
+            <li><strong>Inside the cutoff</strong> (<code>|standardizedResidual| &le; k</code>): it behaves like <strong>L2</strong>, smoothing small random noise gently.</li>
+            <li><strong>Past the cutoff</strong> (<code>|standardizedResidual| &gt; k</code>): it caps the pull like <strong>L1</strong>, so a big typo cannot take over.</li>
           </ul>
+          <p>
+            Here <code>standardizedResidual</code> is <code>residual / tolerance</code> — how many
+            Tolerances away a Measurement moved (see
+            <a href="./learn-core.html#standardized-residual">Standardized Residual</a>).
+          </p>
           <p>
             On the room-width example above (with <code>tolerance: 0.02</code> on every reading),
             the cutoff sits at <code>1.345 &times; 0.02 = 0.0269 m</code>. Here is what each mode

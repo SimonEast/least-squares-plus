@@ -24,9 +24,10 @@ const tri = adjustRightTriangle({
   c: { value: 5.0, tolerance: 0 }, // 0 locks this measurement in place
 });
 
-console.log(tri.values);    // { a: ~2.953, b: ~4.035, c: 5 }
-console.log(tri.residuals); // { a: ~-0.047, b: ~-0.065, c: 0 }
-console.log(tri.converged); // true
+console.log(tri.values);                // { a: ~2.953, b: ~4.035, c: 5 }
+console.log(tri.residuals);             // { a: ~-0.047, b: ~-0.065, c: 0 }
+console.log(tri.standardizedResiduals); // { a: ~-0.475, b: ~-0.648, c: 0 }
+console.log(tri.converged);             // true
 ```
 
 ## Install and import
@@ -80,7 +81,7 @@ You can also load the library straight from [jsDelivr](https://www.jsdelivr.com/
 Every library function and browser calculator shares these same six concepts, so once you know them here you can read any result:
 
 1. **Measurement & tolerance:** A **measurement** is a raw field value you give the solver, such as a distance or a bearing. Its **tolerance** is how much wiggle room it has in those same units. Bigger means more stretch; `0` locks it in place.
-2. **Residual (`adjusted − observed`):** Every **residual** is the correction added to a measurement to reach its final value. Measure `10.0`, adjust to `9.95`, and the residual is `-0.05`. For shape and curve fits, it is `fitted − target` (or `fitted − observed`).
+2. **Residual (`adjusted − observed`) & standardized residual (`residual / tolerance`):** Every **residual** is the correction added to a measurement to reach its final value. Measure `10.0`, adjust to `9.95`, and the residual is `-0.05`. For shape and curve fits, it is `fitted − target` (or `fitted − observed`). Dividing by tolerance gives the **standardized residual** (`standardizedResidual` / `standardizedResiduals`), which tells you how many tolerances away a measurement moved — anything past `±2` or `±3` is worth checking for a blunder. Locked measurements (`tolerance: 0`) always report `0`.
 3. **L2 vs L1 vs Huber:** **L2** (least squares, the default) spreads small random errors smoothly across all measurements. **L1** (least absolute error, `loss: 'l1'`) stops one bad blunder from pulling the answer off course. **Huber** (`loss: { type: 'huber', k: 1.345 }`) blends the two: it treats small normal errors like **L2** (smooth averaging) and caps the pull of big outliers like **L1** once they pass the cutoff `k` (default `1.345`).
 4. **Convergence:** The solver stops as soon as further steps stop making a meaningful difference (`costTolerance`, `stepTolerance`, or `gradientTolerance`), instead of always running to `maxIterations`. Check `converged` and `stopReason` on every result.
 5. **Locking measurements:** Set `tolerance: 0` on any single measurement to hold it completely fixed while the rest adjust around it. In traverses and networks, turn on `lockBearings: true` to keep every bearing fixed so only distances move.
@@ -107,9 +108,10 @@ const result = adjust(
   ([a, b]) => Math.sqrt(a * a + b * b),
 );
 
-console.log(result.adjusted);   // [~2.953, ~4.035, 5]
-console.log(result.residuals);  // [~-0.047, ~-0.065, 0]
-console.log(result.stopReason); // 'step-tolerance' | 'cost-tolerance' | 'gradient-tolerance' | 'max-iterations'
+console.log(result.adjusted);              // [~2.953, ~4.035, 5]
+console.log(result.residuals);             // [~-0.047, ~-0.065, 0]
+console.log(result.standardizedResiduals); // [~-0.475, ~-0.648, 0]
+console.log(result.stopReason);            // 'step-tolerance' | 'cost-tolerance' | 'gradient-tolerance' | 'max-iterations'
 ```
 
 ### TypeScript example
@@ -201,7 +203,7 @@ const traverse = adjustTraverse(
 console.log(traverse.misclosureBefore); // { east: ~0.01, north: ~0.03, distance: ~0.0316 }
 console.log(traverse.misclosureAfter);  // { east: ~0, north: ~0, distance: ~0 }
 console.log(traverse.points);           // adjusted (east, north) points for P1..P4
-console.log(traverse.legs);             // [{ bearing: { observed, adjusted, residual }, distance: { ... } }, ...]
+console.log(traverse.legs);             // [{ bearing: { observed, adjusted, residual, standardizedResidual }, distance: { ... } }, ...]
 ```
 
 ### TypeScript example
@@ -297,8 +299,9 @@ const tri = adjustRightTriangle(
   { loss: 'l2' },
 );
 
-console.log(tri.values);    // { a, b, c } where a² + b² === c²
-console.log(tri.residuals); // { a: adjustedA - 3.0, b: adjustedB - 4.0, c: adjustedC - 5.2 }
+console.log(tri.values);                // { a, b, c } where a² + b² === c²
+console.log(tri.residuals);             // { a: adjustedA - 3.0, b: adjustedB - 4.0, c: adjustedC - 5.2 }
+console.log(tri.standardizedResiduals); // { a, b, c } where each is residual / tolerance (0 if locked)
 ```
 
 ## Fit a rigid polygon or fenceline with `fitPolygon()`
@@ -307,7 +310,7 @@ console.log(tri.residuals); // { a: adjustedA - 3.0, b: adjustedB - 4.0, c: adju
 
 - `rotationDeg` is measured **clockwise from North** (matching surveying bearing convention) and kept inside `(-180, 180]`.
 - Each measured point accepts an optional `tolerance` (default `1`; use `0` to lock a corner).
-- Residuals use `fitted − target`, and each entry also gives the straight-line `distance` between the two points.
+- Residuals use `fitted − target`, and each entry also gives the straight-line `distance` and `standardizedResidual` (`distance / tolerance`, `0` if locked).
 
 ```js
 import { fitPolygon } from 'least-squares-plus';
@@ -329,12 +332,12 @@ console.log(fit.rotationDeg);  // 90
 console.log(fit.shiftEast);    // 5
 console.log(fit.shiftNorth);   // 2
 console.log(fit.fittedPoints); // transformed measured points
-console.log(fit.residuals);    // [{ east, north, distance }, ...]
+console.log(fit.residuals);    // [{ east, north, distance, standardizedResidual }, ...]
 ```
 
 ## Fit lines, polynomials, and custom curves
 
-All four curve-fitting helpers take plain `{ x, y }` arrays, accept optional per-point `tolerances` (`0` locks a point), and support `'l2'`, `'l1'`, and `{ type: 'huber', k? }`. Each returns a `predict(x)` helper alongside `fitted` and `residuals` (`fitted − y`).
+All four curve-fitting helpers take plain `{ x, y }` arrays, accept optional per-point `tolerances` (`0` locks a point), and support `'l2'`, `'l1'`, and `{ type: 'huber', k? }`. Each returns a `predict(x)` helper alongside `fitted`, `residuals` (`fitted − y`), and `standardizedResiduals` (`residual / tolerance`, `0` if locked).
 
 ### Straight lines with `fitLinear()` and `fitLinearL1()`
 
