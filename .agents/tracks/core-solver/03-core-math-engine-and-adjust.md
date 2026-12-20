@@ -1,6 +1,6 @@
 # 03 — Core Math Engine, `adjust()`, and `dms()` / `toDms()`
 
-- **Status:** ready-for-review
+- **Status:** resolved
 - **Type:** feature
 - **Review:** batch
 - **Track:** core-solver

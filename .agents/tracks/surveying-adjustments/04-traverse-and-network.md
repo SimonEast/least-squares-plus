@@ -1,6 +1,6 @@
 # 04 — Surveying Adjustments (`adjustTraverse` & `adjustNetwork`)
 
-- **Status:** ready-for-review
+- **Status:** resolved
 - **Type:** feature
 - **Review:** batch
 - **Track:** surveying-adjustments

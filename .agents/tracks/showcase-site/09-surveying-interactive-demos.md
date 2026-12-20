@@ -1,6 +1,6 @@
 # 09 — Interactive Surveying Calculators (Traverse & Multi-Loop Network)
 
-- **Status:** ready-for-review
+- **Status:** resolved
 - **Type:** feature
 - **Review:** gate
 - **Track:** showcase-site

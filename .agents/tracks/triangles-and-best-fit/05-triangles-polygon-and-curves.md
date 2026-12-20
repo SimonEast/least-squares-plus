@@ -1,6 +1,6 @@
 # 05 — Triangles, Polygon Best-Fit (`fitPolygon`), and Curve Fitting
 
-- **Status:** ready-for-review
+- **Status:** resolved
 - **Type:** feature
 - **Review:** batch
 - **Track:** triangles-and-best-fit

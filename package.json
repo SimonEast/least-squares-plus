@@ -14,7 +14,7 @@
     "dms",
     "browser"
   ],
-  "homepage": "https://github.com/SimonEast/least-squares-plus#readme",
+  "homepage": "https://simoneast.github.io/least-squares-plus/",
   "bugs": {
     "url": "https://github.com/SimonEast/least-squares-plus/issues"
   },
@@ -47,6 +47,7 @@
     "test": "vitest run --no-color",
     "test:interactive": "vitest run",
     "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test",
     "list-issues": "list-issues"
   },
   "devDependencies": {
