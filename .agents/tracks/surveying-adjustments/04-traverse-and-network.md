@@ -59,7 +59,7 @@ Implement 2D planar Easting/Northing surveying adjustments (`adjustTraverse` for
 - **Special things to note:**
   - Residual sign convention strictly follows `GLOSSARY.md`: `residual = adjusted - observed` (with bearing differences wrapped into `[-180, 180)` across `0° / 360°`).
   - Default `maxIterations` (`100`) may be tight for multi-loop `l1` IRLS networks with large gross blunders; passing `maxIterations: 250` allows IRLS to reach full convergence.
-  - All-fixed Networks (0 free Stations) bypass the iterative solver and compute residuals/cost directly.
+  - All-fixed Networks (0 free Stations) bypass the iterative solver while reusing `normalizeOptions()` and `computeReportedCost()` from `src/core/solver.ts` so `options` validation (including `loss` and Huber `k`) and `'l2'` / `'l1'` / `'huber'` cost reporting match the main solver path exactly.
   - Distance-only Networks with only 1 Fixed Point and no Bearing Measurements are rejected with a clear rotational under-constraint message.
 - **Change outline:**
   - Added `src/surveying.ts` (`adjustNetwork`, `adjustTraverse`, exact analytic bearing/distance Jacobian, BFS dead-reckoning for unknown Stations, `lockBearings`, `distanceScaling: 'absolute' | 'proportional'`, runtime validation, and surveying types).

@@ -125,7 +125,7 @@ function defaultResidualFn(predicted: number[], observed: number[]): number[] {
 /**
  * Normalize and validate `SolverOptions` with everyday-English error messages.
  */
-function normalizeOptions(options: SolverOptions = {}): NormalizedOptions {
+export function normalizeOptions(options: SolverOptions = {}): NormalizedOptions {
   const rawLoss = options.loss ?? 'l2';
   let lossType: 'l2' | 'l1' | 'huber';
   let huberK = DEFAULT_HUBER_K;
@@ -306,7 +306,7 @@ function buildEffectiveScaleInv(
  * - L1: `Σ |r_i / tol_i|`
  * - Huber: `Σ u_i²` for `u_i <= k`, `Σ (2 k u_i - k²)` for `u_i > k`
  */
-function computeReportedCost(
+export function computeReportedCost(
   residuals: number[],
   tolerances: number[],
   isLocked: boolean[],

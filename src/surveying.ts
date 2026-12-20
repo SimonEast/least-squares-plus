@@ -10,7 +10,7 @@
  * Residual sign convention (`GLOSSARY.md`): `residual = adjusted - observed`.
  */
 
-import { solveLeastSquares } from './core/solver.js';
+import { computeReportedCost, normalizeOptions, solveLeastSquares } from './core/solver.js';
 import type { CoreDiagnostics, SolverOptions } from './core/solver.js';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -649,14 +649,18 @@ export function adjustNetwork(
   let iterations: number;
 
   if (freeStationNames.length === 0) {
+    // Validate solver options (including loss and Huber k) even when no iterations run
+    const normalized = normalizeOptions(options);
     predicted = predict([]);
     residuals = residualFn(predicted, measurements);
-    cost = 0;
-    for (let i = 0; i < descriptors.length; i += 1) {
-      if (tolerances[i]! === 0) continue;
-      const standardized = Math.abs(residuals[i]! / tolerances[i]!);
-      cost += options.loss === 'l1' ? standardized : standardized * standardized;
-    }
+    const isLocked = tolerances.map((tol) => tol === 0);
+    cost = computeReportedCost(
+      residuals,
+      tolerances,
+      isLocked,
+      normalized.lossType,
+      normalized.huberK,
+    );
     converged = true;
     stopReason = 'gradient-tolerance';
     iterations = 0;

@@ -237,19 +237,34 @@ describe('adjustNetwork()', () => {
     expect(l1Result.legs[4]!.distance!.residual).toBeCloseTo(-0.5, 1);
   });
 
-  test('handles all-fixed network without invoking the iterative solver', () => {
-    const result = adjustNetwork({
+  test('handles all-fixed network without invoking the iterative solver (and validates loss + Huber cost)', () => {
+    const allFixedInput = {
       fixedPoints: {
         A: { east: 0, north: 0 },
         B: { east: 100, north: 0 },
       },
-      legs: [{ from: 'A', to: 'B', bearing: 90, distance: 100.05 }],
-    });
+      legs: [{ from: 'A', to: 'B', bearing: 90, distance: 100.05, distanceTolerance: 0.01 }],
+    };
 
-    expect(result.converged).toBe(true);
-    expect(result.iterations).toBe(0);
-    expect(result.legs[0]!.distance!.residual).toBeCloseTo(-0.05, 10);
-    expect(result.legs[0]!.bearing!.residual).toBeCloseTo(0, 10);
+    const l2Result = adjustNetwork(allFixedInput);
+    expect(l2Result.converged).toBe(true);
+    expect(l2Result.iterations).toBe(0);
+    expect(l2Result.legs[0]!.distance!.residual).toBeCloseTo(-0.05, 10);
+    expect(l2Result.legs[0]!.bearing!.residual).toBeCloseTo(0, 10);
+    expect(l2Result.cost).toBeCloseTo(25, 10);
+
+    const l1Result = adjustNetwork(allFixedInput, { loss: 'l1' });
+    expect(l1Result.cost).toBeCloseTo(5, 10);
+
+    const huberResult = adjustNetwork(allFixedInput, { loss: { type: 'huber', k: 1.345 } });
+    expect(huberResult.cost).toBeCloseTo(2 * 1.345 * 5 - 1.345 * 1.345, 10);
+
+    expect(() =>
+      adjustNetwork(allFixedInput, { loss: 'invalid_loss' as unknown as 'l2' }),
+    ).toThrow('Invalid loss option');
+    expect(() =>
+      adjustNetwork(allFixedInput, { loss: { type: 'huber', k: -1 } }),
+    ).toThrow('Huber tuning parameter k');
   });
 
   test.each([
