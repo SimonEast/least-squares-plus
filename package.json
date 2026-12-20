@@ -7,7 +7,8 @@
   "type": "module",
   "main": "main.js",
   "scripts": {
-    "test": "vitest"
+    "test": "vitest",
+    "list-issues": "list-issues"
   },
   "dependencies": {
     "ml-levenberg-marquardt": "^5.0.1"
