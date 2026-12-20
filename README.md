@@ -4,6 +4,8 @@
 
 It has **zero runtime dependencies**, runs identically in **Node.js and modern browsers**, and works just as comfortably in plain **JavaScript** as it does in **TypeScript**.
 
+**Live site & examples:** [https://simoneast.github.io/least-squares-plus/](https://simoneast.github.io/least-squares-plus/)
+
 ```js
 import { adjustRightTriangle } from 'least-squares-plus';
 

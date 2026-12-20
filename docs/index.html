@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Least Squares Plus — Free Calculators &amp; JavaScript Library</title>
+    <meta
+      name="description"
+      content="Free in-browser calculators and a zero-dependency JavaScript and TypeScript library for weighted least-squares (L2) and least-absolute-error (L1) adjustments."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span>Least Squares Plus</span>
+          <span class="version-pill" id="version-badge">v0.1.0</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="./index.html#playground" class="is-active">Calculators</a>
+          <a href="./api.html">JavaScript Library &amp; API</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container">
+          <div class="eyebrow">
+            <span class="badge">Free browser calculators</span>
+            <span class="badge">JavaScript &amp; TypeScript library</span>
+            <span class="badge">Zero runtime dependencies</span>
+          </div>
+          <h1>Least Squares Plus</h1>
+          <p class="hero-lead">
+            A <strong>JavaScript &amp; TypeScript library</strong> paired with
+            <strong>free in-browser calculators</strong> for adjusting noisy measurements so they
+            fit the geometry or formula you expect. Use the calculators right here to close a
+            traverse, balance a network, square up a right-angle triangle, align a fenceline, or fit
+            a curve — or drop the library into Node.js or any web app for custom formulas, batch
+            scripts, and custom tolerances.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#playground">Try the calculators</a>
+            <a class="btn-secondary" href="./api.html">Explore the JavaScript &amp; TypeScript API →</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Full-Width Interactive Calculator Playground -->
+      <section class="section-playground" id="playground" aria-label="Interactive calculators">
+        <div class="container">
+          <div class="playground-card" data-tab-widget>
+            <div class="playground-tablist" role="tablist" aria-label="Calculator tools">
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="calc-tab-triangle"
+                aria-selected="true"
+                aria-controls="calc-panel-triangle"
+                data-tab-target="calc-panel-triangle"
+              >
+                Right Triangle
+              </button>
+              <button type="button" class="tab-btn" disabled>
+                Traverse <span class="tab-soon">Soon</span>
+              </button>
+              <button type="button" class="tab-btn" disabled>
+                Network <span class="tab-soon">Soon</span>
+              </button>
+              <button type="button" class="tab-btn" disabled>
+                Fenceline Fit <span class="tab-soon">Soon</span>
+              </button>
+              <button type="button" class="tab-btn" disabled>
+                Curves <span class="tab-soon">Soon</span>
+              </button>
+              <button type="button" class="tab-btn" disabled>
+                Formula Presets <span class="tab-soon">Soon</span>
+              </button>
+            </div>
+
+            <div
+              id="calc-panel-triangle"
+              class="playground-panel"
+              role="tabpanel"
+              aria-labelledby="calc-tab-triangle"
+            >
+              <div class="playground-panel-header">
+                <div>
+                  <h3>Right-angle triangle calculator</h3>
+                  <p>
+                    Enter your three measured side lengths and a tolerance for each side. Set a
+                    tolerance to <code>0</code> to lock that measurement in place.
+                  </p>
+                </div>
+                <button type="button" class="reset-btn" id="tri-reset">Reset</button>
+              </div>
+
+              <div class="tri-layout">
+                <div class="tri-figure">
+                  <svg
+                    class="tri-svg"
+                    viewBox="0 0 280 170"
+                    role="img"
+                    aria-label="Right triangle diagram showing sides a, b, and hypotenuse c"
+                  >
+                    <polygon
+                      id="tri-poly"
+                      points="50,138 220,138 50,36"
+                      fill="#e3f2ed"
+                      stroke="#0f6b53"
+                      stroke-width="2.5"
+                      stroke-linejoin="round"
+                    />
+                    <polyline
+                      points="50,124 64,124 64,138"
+                      fill="none"
+                      stroke="#0f6b53"
+                      stroke-width="1.5"
+                    />
+                    <text
+                      id="tri-label-a"
+                      x="135"
+                      y="156"
+                      text-anchor="middle"
+                      fill="#18201c"
+                      font-size="12"
+                      font-family="ui-monospace, monospace"
+                    >
+                      a = 2.953
+                    </text>
+                    <text
+                      id="tri-label-b"
+                      x="42"
+                      y="90"
+                      text-anchor="end"
+                      fill="#18201c"
+                      font-size="12"
+                      font-family="ui-monospace, monospace"
+                    >
+                      b = 4.035
+                    </text>
+                    <text
+                      id="tri-label-c"
+                      x="150"
+                      y="74"
+                      text-anchor="start"
+                      fill="#0f6b53"
+                      font-weight="700"
+                      font-size="12"
+                      font-family="ui-monospace, monospace"
+                    >
+                      c = 5.000
+                    </text>
+                  </svg>
+                </div>
+
+                <div class="tri-table-wrap">
+                  <table class="tri-table">
+                    <thead>
+                      <tr>
+                        <th>Side</th>
+                        <th>Measured</th>
+                        <th>Tolerance</th>
+                        <th class="num">Adjusted</th>
+                        <th class="num">Residual</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="tri-side-label">a</td>
+                        <td>
+                          <label class="sr-only" for="tri-a-val">Side a measured value</label>
+                          <input id="tri-a-val" type="number" step="0.05" min="0.01" value="3.0" />
+                        </td>
+                        <td>
+                          <label class="sr-only" for="tri-a-tol">Side a tolerance</label>
+                          <input id="tri-a-tol" type="number" step="0.01" min="0" value="0.1" />
+                        </td>
+                        <td class="num" id="tri-a-adj">2.953</td>
+                        <td class="num tri-residual nonzero" id="tri-a-res">-0.0475</td>
+                      </tr>
+                      <tr>
+                        <td class="tri-side-label">b</td>
+                        <td>
+                          <label class="sr-only" for="tri-b-val">Side b measured value</label>
+                          <input id="tri-b-val" type="number" step="0.05" min="0.01" value="4.1" />
+                        </td>
+                        <td>
+                          <label class="sr-only" for="tri-b-tol">Side b tolerance</label>
+                          <input id="tri-b-tol" type="number" step="0.01" min="0" value="0.1" />
+                        </td>
+                        <td class="num" id="tri-b-adj">4.035</td>
+                        <td class="num tri-residual nonzero" id="tri-b-res">-0.0648</td>
+                      </tr>
+                      <tr>
+                        <td class="tri-side-label">c</td>
+                        <td>
+                          <label class="sr-only" for="tri-c-val">Side c measured value</label>
+                          <input id="tri-c-val" type="number" step="0.05" min="0.01" value="5.0" />
+                        </td>
+                        <td>
+                          <label class="sr-only" for="tri-c-tol">Side c tolerance</label>
+                          <input id="tri-c-tol" type="number" step="0.01" min="0" value="0" />
+                        </td>
+                        <td class="num tri-locked" id="tri-c-adj">5.000</td>
+                        <td class="num tri-residual" id="tri-c-res">0.0000</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="tri-status" id="tri-status" aria-live="polite">
+                Ready to solve right in your browser.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Four Core Ideas (2x2 Grid) -->
+      <section class="section" id="concepts">
+        <div class="container">
+          <div class="section-heading">
+            <h2>Four ideas to know before you start</h2>
+            <p>
+              Every calculator and library function shares these same four terms, so once you know
+              them here you can read any result.
+            </p>
+          </div>
+
+          <div class="concepts-grid">
+            <article class="concept-card">
+              <div class="concept-kicker">01 · Input</div>
+              <h3>Measurement &amp; tolerance</h3>
+              <p>
+                A <strong>measurement</strong> is a raw field value you give the solver, such as a
+                distance or a bearing. Its <strong>tolerance</strong> is how much wiggle room it has
+                in those same units. Bigger means more stretch; <code>0</code> locks it in place.
+              </p>
+              <div class="concept-formula">{ value: 5.0, tolerance: 0 }</div>
+            </article>
+
+            <article class="concept-card">
+              <div class="concept-kicker">02 · Output</div>
+              <h3>Residual (adjusted − observed)</h3>
+              <p>
+                Every <strong>residual</strong> is the correction added to a measurement to reach
+                its final value. Measure <code>10.0</code>, adjust to <code>9.95</code>, and the
+                residual is <code>-0.05</code>.
+              </p>
+              <div class="concept-formula">residual = adjusted − observed</div>
+            </article>
+
+            <article class="concept-card">
+              <div class="concept-kicker">03 · Loss mode</div>
+              <h3>L2 vs L1 vs Huber</h3>
+              <p>
+                <strong>L2</strong> (least squares) spreads small random errors smoothly across all
+                measurements. <strong>L1</strong> (least absolute error) stops one bad blunder from
+                pulling the answer off course. <strong>Huber</strong> blends the two.
+              </p>
+              <div class="concept-formula">loss: 'l2' | 'l1' | { type: 'huber' }</div>
+            </article>
+
+            <article class="concept-card">
+              <div class="concept-kicker">04 · Stopping</div>
+              <h3>Convergence</h3>
+              <p>
+                The solver stops as soon as further steps stop making a meaningful difference,
+                instead of always running to <code>maxIterations</code>. Check
+                <code>converged</code> and <code>stopReason</code> on every result.
+              </p>
+              <div class="concept-formula">stopReason: 'step-tolerance'</div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact Developer Install Section -->
+      <section class="section" id="developers">
+        <div class="container">
+          <div class="section-heading">
+            <h2>For developers</h2>
+            <p>
+              Everything powering these calculators ships as a lightweight, zero-dependency ES
+              module for Node.js and modern browsers, with built-in TypeScript types.
+            </p>
+          </div>
+
+          <div class="dev-grid">
+            <div class="dev-copy">
+              <p>
+                Use <code>least-squares-plus</code> in scripts, spreadsheets-to-code pipelines, or
+                your own web apps whenever you want custom formulas, batch processing, or full
+                control over tolerances and stopping limits.
+              </p>
+              <div class="hero-actions">
+                <a class="btn-primary" href="./api.html">Explore the JavaScript &amp; TypeScript API →</a>
+              </div>
+            </div>
+
+            <div class="install-panel" data-tab-widget>
+              <div class="tab-bar">
+                <div class="tab-group" role="tablist" aria-label="Install method">
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    id="install-tab-npm"
+                    aria-selected="true"
+                    aria-controls="install-panel-npm"
+                    data-tab-target="install-panel-npm"
+                  >
+                    npm
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    id="install-tab-cdn"
+                    aria-selected="false"
+                    aria-controls="install-panel-cdn"
+                    data-tab-target="install-panel-cdn"
+                  >
+                    Browser &lt;script type="module"&gt;
+                  </button>
+                </div>
+                <button type="button" class="copy-btn" data-copy-active>Copy</button>
+              </div>
+              <pre
+                id="install-panel-npm"
+                class="code-block"
+                role="tabpanel"
+                aria-labelledby="install-tab-npm"
+              ><code>npm install least-squares-plus</code></pre>
+              <pre
+                id="install-panel-cdn"
+                class="code-block"
+                role="tabpanel"
+                aria-labelledby="install-tab-cdn"
+                hidden
+              ><code>&lt;script type="module"&gt;
+  import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@0.1/+esm';
+
+  const tri = adjustRightTriangle({
+    a: { value: 3.0, tolerance: 0.1 },
+    b: { value: 4.1, tolerance: 0.1 },
+    c: { value: 5.0, tolerance: 0 },
+  });
+  console.log(tri.values);
+&lt;/script&gt;</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Least Squares Plus</strong> <span id="footer-version">v0.1.0</span> · MIT License
+          · Zero runtime dependencies
+        </div>
+        <div class="footer-links">
+          <a href="./api.html">JavaScript Library &amp; API</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">Source on GitHub</a>
+          <a href="https://github.com/SimonEast/least-squares-plus#readme">README</a>
+          <a href="https://www.npmjs.com/package/least-squares-plus">npm</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

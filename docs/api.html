@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JavaScript Library &amp; API — Least Squares Plus</title>
+    <meta
+      name="description"
+      content="JavaScript and TypeScript API guide for least-squares-plus: adjust formulas, right triangles, traverses, networks, rigid polygons, curves, and D.MMSS bearings."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span>Least Squares Plus</span>
+          <span class="version-pill" id="version-badge">v0.1.0</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="./api.html" class="is-active">JavaScript Library &amp; API</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero hero-compact">
+        <div class="container">
+          <div class="eyebrow">
+            <span class="badge">Zero runtime dependencies</span>
+            <span class="badge">Node.js + Browser ESM</span>
+            <span class="badge">Plain JS &amp; TypeScript</span>
+          </div>
+          <h1>JavaScript Library &amp; API</h1>
+          <p class="hero-lead">
+            Install <code>least-squares-plus</code> via npm or import it directly from a browser
+            script tag. Every helper takes plain objects and arrays with runtime validation, so
+            JavaScript and TypeScript feel equally comfortable.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-secondary" href="./index.html#playground">← Back to the calculators</a>
+            <a class="btn-primary" href="#examples">Browse API examples</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabbed JS / TS API Tour -->
+      <section class="section" id="examples">
+        <div class="container">
+          <div class="examples-toolbar">
+            <div class="section-heading" style="margin-bottom: 0">
+              <h2>API tour in JavaScript and TypeScript</h2>
+              <p>
+                Copy any snippet below to adjust formulas, triangles, traverses, networks, rigid
+                polygons, curves, or surveyor bearings.
+              </p>
+            </div>
+            <div class="tab-group" role="tablist" aria-label="Switch all example cards">
+              <button
+                type="button"
+                class="tab-btn"
+                id="global-lang-js"
+                aria-selected="true"
+                data-global-lang="js"
+              >
+                All JS
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                id="global-lang-ts"
+                aria-selected="false"
+                data-global-lang="ts"
+              >
+                All TS
+              </button>
+            </div>
+          </div>
+
+          <div class="examples-grid">
+            <!-- 1. adjust() -->
+            <article class="example-card" data-tab-widget data-lang-card>
+              <div class="example-meta">
+                <h3><code>adjust()</code> — any formula</h3>
+                <p>
+                  Connect leading measurements to trailing derived targets. Return a single number
+                  or an array of numbers from your formula.
+                </p>
+              </div>
+              <div class="tab-bar">
+                <div class="tab-group" role="tablist" aria-label="adjust language">
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="js"
+                    aria-selected="true"
+                    aria-controls="ex-adjust-js"
+                    data-tab-target="ex-adjust-js"
+                  >
+                    JS
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="ts"
+                    aria-selected="false"
+                    aria-controls="ex-adjust-ts"
+                    data-tab-target="ex-adjust-ts"
+                  >
+                    TS
+                  </button>
+                </div>
+                <button type="button" class="copy-btn" data-copy-active>Copy</button>
+              </div>
+              <pre id="ex-adjust-js" class="code-block" role="tabpanel"><code>import { adjust } from 'least-squares-plus';
+
+// Two measured sides and a measured (locked) hypotenuse:
+const result = adjust(
+  [
+    { value: 3.0, tolerance: 0.1 },
+    { value: 4.1, tolerance: 0.1 },
+    { value: 5.0, tolerance: 0 },
+  ],
+  ([a, b]) =&gt; Math.sqrt(a * a + b * b),
+);
+
+console.log(result.adjusted);   // [~2.95, ~4.04, 5]
+console.log(result.residuals);  // [~-0.05, ~-0.06, 0]
+console.log(result.stopReason); // 'step-tolerance'</code></pre>
+              <pre id="ex-adjust-ts" class="code-block" role="tabpanel" hidden><code>import { adjust, type AdjustInputEntry, type AdjustResult } from 'least-squares-plus';
+
+const inputs: AdjustInputEntry[] = [
+  { value: 3.0, tolerance: 0.1 },
+  { value: 4.1, tolerance: 0.1 },
+  { value: 5.0, tolerance: 0 },
+];
+
+const result: AdjustResult = adjust(
+  inputs,
+  ([a, b]: number[]): number =&gt; Math.sqrt(a * a + b * b),
+  { loss: 'l2' },
+);
+
+console.log(result.adjusted, result.residuals, result.converged);</code></pre>
+            </article>
+
+            <!-- 2. adjustRightTriangle() -->
+            <article class="example-card" data-tab-widget data-lang-card>
+              <div class="example-meta">
+                <h3><code>adjustRightTriangle()</code> — triangles</h3>
+                <p>
+                  Adjusts the three side measurements of a right-angle triangle so
+                  <code>a² + b² = c²</code>. Plain numbers default to <code>tolerance: 1</code>.
+                </p>
+              </div>
+              <div class="tab-bar">
+                <div class="tab-group" role="tablist" aria-label="adjustRightTriangle language">
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="js"
+                    aria-selected="true"
+                    aria-controls="ex-tri-js"
+                    data-tab-target="ex-tri-js"
+                  >
+                    JS
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="ts"
+                    aria-selected="false"
+                    aria-controls="ex-tri-ts"
+                    data-tab-target="ex-tri-ts"
+                  >
+                    TS
+                  </button>
+                </div>
+                <button type="button" class="copy-btn" data-copy-active>Copy</button>
+              </div>
+              <pre id="ex-tri-js" class="code-block" role="tabpanel"><code>import { adjustRightTriangle } from 'least-squares-plus';
+
+const tri = adjustRightTriangle(
+  {
+    a: { value: 3.0, tolerance: 0.05 },
+    b: { value: 4.0, tolerance: 0.05 },
+    c: { value: 5.2, tolerance: 0.05 },
+  },
+  { loss: 'l2' },
+);
+
+console.log(tri.values);    // { a, b, c } where a² + b² === c²
+console.log(tri.residuals); // { a: adjustedA - 3.0, ... }</code></pre>
+              <pre id="ex-tri-ts" class="code-block" role="tabpanel" hidden><code>import {
+  adjustRightTriangle,
+  type RightTriangleInput,
+  type RightTriangleResult,
+} from 'least-squares-plus';
+
+const sides: RightTriangleInput = {
+  a: { value: 3.0, tolerance: 0.05 },
+  b: { value: 4.0, tolerance: 0.05 },
+  c: { value: 5.2, tolerance: 0.05 },
+};
+
+const tri: RightTriangleResult = adjustRightTriangle(sides, { loss: 'l2' });
+console.log(tri.values, tri.residuals, tri.converged);</code></pre>
+            </article>
+
+            <!-- 3. adjustTraverse() -->
+            <article class="example-card" data-tab-widget data-lang-card>
+              <div class="example-meta">
+                <h3><code>adjustTraverse()</code> — closed &amp; open loops</h3>
+                <p>
+                  Calculates the misclosure of a traverse and adjusts its legs to close cleanly onto
+                  a fixed point.
+                </p>
+              </div>
+              <div class="tab-bar">
+                <div class="tab-group" role="tablist" aria-label="adjustTraverse language">
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="js"
+                    aria-selected="true"
+                    aria-controls="ex-trav-js"
+                    data-tab-target="ex-trav-js"
+                  >
+                    JS
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="ts"
+                    aria-selected="false"
+                    aria-controls="ex-trav-ts"
+                    data-tab-target="ex-trav-ts"
+                  >
+                    TS
+                  </button>
+                </div>
+                <button type="button" class="copy-btn" data-copy-active>Copy</button>
+              </div>
+              <pre id="ex-trav-js" class="code-block" role="tabpanel"><code>import { adjustTraverse, dms } from 'least-squares-plus';
+
+const traverse = adjustTraverse(
+  [
+    { bearing: dms(0.0000), distance: 100.02 },
+    { bearing: dms(90.0000), distance: 100.01 },
+    { bearing: dms(180.0000), distance: 99.99 },
+    { bearing: dms(270.0000), distance: 100.00 },
+  ],
+  {
+    startPoint: { east: 1000, north: 2000 },
+    lockBearings: false,
+    distanceScaling: 'proportional',
+  },
+);
+
+console.log(traverse.misclosureBefore);
+console.log(traverse.misclosureAfter);</code></pre>
+              <pre id="ex-trav-ts" class="code-block" role="tabpanel" hidden><code>import {
+  adjustTraverse,
+  dms,
+  type TraverseLegInput,
+  type TraverseOptions,
+  type TraverseResult,
+} from 'least-squares-plus';
+
+const legs: TraverseLegInput[] = [
+  { bearing: dms(0), distance: 100.02, bearingTolerance: 0.005, distanceTolerance: 0.02 },
+  { bearing: dms(90), distance: 100.01 },
+  { bearing: dms(180), distance: 99.99 },
+];
+
+const options: TraverseOptions = {
+  startPoint: { east: 0, north: 0 },
+  endPoint: { east: 0, north: 0 },
+  lockBearings: true,
+};
+
+const result: TraverseResult = adjustTraverse(legs, options);
+console.log(result.misclosureAfter.distance);</code></pre>
+            </article>
+
+            <!-- 4. adjustNetwork() -->
+            <article class="example-card" data-tab-widget data-lang-card>
+              <div class="example-meta">
+                <h3><code>adjustNetwork()</code> — multi-loop networks</h3>
+                <p>
+                  Balances any set of stations and legs, including cross-ties and bearing-only or
+                  distance-only measurements.
+                </p>
+              </div>
+              <div class="tab-bar">
+                <div class="tab-group" role="tablist" aria-label="adjustNetwork language">
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="js"
+                    aria-selected="true"
+                    aria-controls="ex-net-js"
+                    data-tab-target="ex-net-js"
+                  >
+                    JS
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="ts"
+                    aria-selected="false"
+                    aria-controls="ex-net-ts"
+                    data-tab-target="ex-net-ts"
+                  >
+                    TS
+                  </button>
+                </div>
+                <button type="button" class="copy-btn" data-copy-active>Copy</button>
+              </div>
+              <pre id="ex-net-js" class="code-block" role="tabpanel"><code>import { adjustNetwork } from 'least-squares-plus';
+
+const net = adjustNetwork(
+  {
+    fixedPoints: { A: { east: 0, north: 0 } },
+    legs: [
+      { from: 'A', to: 'B', bearing: 0, distance: 100 },
+      { from: 'B', to: 'C', bearing: 90, distance: 100 },
+      { from: 'C', to: 'A', bearing: 225, distance: 141.45 },
+      { from: 'B', to: 'D', bearing: 90, distance: 50 },
+      { from: 'D', to: 'C', bearing: 90, distance: 50.02 },
+    ],
+  },
+  { loss: 'l2', distanceScaling: 'absolute' },
+);
+
+console.log(net.points);</code></pre>
+              <pre id="ex-net-ts" class="code-block" role="tabpanel" hidden><code>import { adjustNetwork, type NetworkInput, type NetworkResult } from 'least-squares-plus';
+
+const input: NetworkInput = {
+  fixedPoints: { A: { east: 0, north: 0 }, D: { east: 100, north: 0 } },
+  legs: [
+    { from: 'A', to: 'B', distance: 60, distanceTolerance: 0.02 },
+    { from: 'B', to: 'D', distance: 80, distanceTolerance: 0.02 },
+  ],
+  initialPoints: { B: { east: 36, north: 48 } },
+};
+
+const result: NetworkResult = adjustNetwork(input, { loss: { type: 'huber', k: 1.345 } });
+console.log(result.points.B);</code></pre>
+            </article>
+
+            <!-- 5. fitPolygon() -->
+            <article class="example-card" data-tab-widget data-lang-card>
+              <div class="example-meta">
+                <h3><code>fitPolygon()</code> — rigid fenceline fit</h3>
+                <p>
+                  Finds the best 2D shift and clockwise rotation to align measured corners onto
+                  target corners without stretching or scaling.
+                </p>
+              </div>
+              <div class="tab-bar">
+                <div class="tab-group" role="tablist" aria-label="fitPolygon language">
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="js"
+                    aria-selected="true"
+                    aria-controls="ex-poly-js"
+                    data-tab-target="ex-poly-js"
+                  >
+                    JS
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="ts"
+                    aria-selected="false"
+                    aria-controls="ex-poly-ts"
+                    data-tab-target="ex-poly-ts"
+                  >
+                    TS
+                  </button>
+                </div>
+                <button type="button" class="copy-btn" data-copy-active>Copy</button>
+              </div>
+              <pre id="ex-poly-js" class="code-block" role="tabpanel"><code>import { fitPolygon } from 'least-squares-plus';
+
+const fit = fitPolygon({
+  measured: [
+    { east: 0, north: 0 },
+    { east: 10, north: 0 },
+    { east: 10, north: 5 },
+  ],
+  target: [
+    { east: 5, north: 2 },
+    { east: 5, north: -8 },
+    { east: 10, north: -8 },
+  ],
+});
+
+console.log(fit.rotationDeg, fit.shiftEast, fit.shiftNorth); // 90, 5, 2</code></pre>
+              <pre id="ex-poly-ts" class="code-block" role="tabpanel" hidden><code>import { fitPolygon, type FitPolygonInput, type FitPolygonResult } from 'least-squares-plus';
+
+const input: FitPolygonInput = {
+  measured: [
+    { east: 0, north: 0, tolerance: 0.05 },
+    { east: 10, north: 0, tolerance: 0.05 },
+    { east: 10, north: 5, tolerance: 0.05 },
+  ],
+  target: [
+    { east: 5, north: 2 },
+    { east: 5, north: -8 },
+    { east: 10, north: -8 },
+  ],
+};
+
+const fit: FitPolygonResult = fitPolygon(input, { loss: 'l2' });
+console.log(fit.rotationDeg, fit.residuals);</code></pre>
+            </article>
+
+            <!-- 6. dms() / toDms() -->
+            <article class="example-card" data-tab-widget data-lang-card>
+              <div class="example-meta">
+                <h3><code>dms()</code> &amp; <code>toDms()</code> — surveyor bearings</h3>
+                <p>
+                  Convert compact D.MMSS angles (<code>45.3015</code> for
+                  <code>45° 30' 15"</code>) into decimal bearings and back again.
+                </p>
+              </div>
+              <div class="tab-bar">
+                <div class="tab-group" role="tablist" aria-label="dms language">
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="js"
+                    aria-selected="true"
+                    aria-controls="ex-dms-js"
+                    data-tab-target="ex-dms-js"
+                  >
+                    JS
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="ts"
+                    aria-selected="false"
+                    aria-controls="ex-dms-ts"
+                    data-tab-target="ex-dms-ts"
+                  >
+                    TS
+                  </button>
+                </div>
+                <button type="button" class="copy-btn" data-copy-active>Copy</button>
+              </div>
+              <pre id="ex-dms-js" class="code-block" role="tabpanel"><code>import { dms, toDms } from 'least-squares-plus';
+
+const decimal = dms(45.3015);              // 45.50416666666667
+const back = toDms(decimal);               // 45.3015
+const rounded = toDms(dms(45.3015467), 2); // 45.301547
+
+console.log(decimal, back, rounded);</code></pre>
+              <pre id="ex-dms-ts" class="code-block" role="tabpanel" hidden><code>import { dms, toDms } from 'least-squares-plus';
+
+const bearingDeg: number = dms(45.3015);
+const compact: number = toDms(bearingDeg);
+const rounded: number = toDms(dms(45.3015467), 2);
+
+console.log(bearingDeg, compact, rounded);</code></pre>
+            </article>
+
+            <!-- 7. Curve fitting (wide card) -->
+            <article class="example-card is-wide" data-tab-widget data-lang-card>
+              <div class="example-meta">
+                <h3>Curve fitting — <code>fitLinear</code>, <code>fitLinearL1</code>, <code>fitPolynomial</code>, <code>fitNonlinear</code></h3>
+                <p>
+                  All four helpers take plain <code>{ x, y }</code> arrays, accept optional
+                  per-point tolerances, support L2, L1, and Huber, and return a
+                  <code>predict(x)</code> helper alongside <code>fitted</code> and
+                  <code>residuals</code>.
+                </p>
+              </div>
+              <div class="tab-bar">
+                <div class="tab-group" role="tablist" aria-label="curve fitting language">
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="js"
+                    aria-selected="true"
+                    aria-controls="ex-curves-js"
+                    data-tab-target="ex-curves-js"
+                  >
+                    JS
+                  </button>
+                  <button
+                    type="button"
+                    class="tab-btn"
+                    role="tab"
+                    data-lang="ts"
+                    aria-selected="false"
+                    aria-controls="ex-curves-ts"
+                    data-tab-target="ex-curves-ts"
+                  >
+                    TS
+                  </button>
+                </div>
+                <button type="button" class="copy-btn" data-copy-active>Copy</button>
+              </div>
+              <pre id="ex-curves-js" class="code-block" role="tabpanel"><code>import { fitLinear, fitLinearL1, fitPolynomial, fitNonlinear } from 'least-squares-plus';
+
+const clean = fitLinear({ x: [0, 1, 2, 3], y: [1, 3, 5, 7] });
+const robust = fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] }); // stays on y = 2x
+const quad = fitPolynomial({ x: [0, 1, 2, 3], y: [1, 2, 5, 10] }, { degree: 2 });
+const expFit = fitNonlinear({
+  x: [0, 1, 2, 3],
+  y: [2, 2 * Math.exp(0.5), 2 * Math.exp(1), 2 * Math.exp(1.5)],
+  model: (x, [a, b]) =&gt; a * Math.exp(b * x),
+  initialParams: [1, 0.1],
+});
+
+console.log(clean.predict(4), robust.slope, quad.coefficients, expFit.params);</code></pre>
+              <pre id="ex-curves-ts" class="code-block" role="tabpanel" hidden><code>import {
+  fitLinear,
+  fitLinearL1,
+  fitPolynomial,
+  fitNonlinear,
+  type LinearFitResult,
+  type PolynomialFitResult,
+  type NonlinearFitResult,
+} from 'least-squares-plus';
+
+const clean: LinearFitResult = fitLinear({ x: [0, 1, 2, 3], y: [1, 3, 5, 7] });
+const robust: LinearFitResult = fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] });
+const quad: PolynomialFitResult = fitPolynomial(
+  { x: [0, 1, 2, 3], y: [1, 2, 5, 10] },
+  { degree: 2 },
+);
+const expFit: NonlinearFitResult = fitNonlinear({
+  x: [0, 1, 2, 3],
+  y: [2, 2 * Math.exp(0.5), 2 * Math.exp(1), 2 * Math.exp(1.5)],
+  model: (x: number, [a, b]: number[]): number =&gt; a * Math.exp(b * x),
+  initialParams: [1, 0.1],
+});
+
+console.log(clean.rSquared, robust.intercept, quad.predict(4), expFit.predict(4));</code></pre>
+            </article>
+          </div>
+
+          <!-- Shared options & diagnostic fields -->
+          <div class="ref-grid">
+            <div>
+              <h3 class="ref-subheading">Shared solver options</h3>
+              <div class="table-wrap">
+                <table class="ref-table">
+                  <thead>
+                    <tr>
+                      <th>Option</th>
+                      <th>Default</th>
+                      <th>What it does</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>loss</code></td>
+                      <td><code>'l2'</code></td>
+                      <td><code>'l2'</code>, <code>'l1'</code>, or <code>{ type: 'huber', k? }</code> (<code>k = 1.345</code>).</td>
+                    </tr>
+                    <tr>
+                      <td><code>maxIterations</code></td>
+                      <td><code>100</code></td>
+                      <td>Maximum solver steps before stopping.</td>
+                    </tr>
+                    <tr>
+                      <td><code>costTolerance</code></td>
+                      <td><code>1e-12</code></td>
+                      <td>Stop when relative cost change is at or below this value.</td>
+                    </tr>
+                    <tr>
+                      <td><code>stepTolerance</code></td>
+                      <td><code>1e-10</code></td>
+                      <td>Stop when the step size shrinks past this relative limit.</td>
+                    </tr>
+                    <tr>
+                      <td><code>gradientTolerance</code></td>
+                      <td><code>1e-10</code></td>
+                      <td>Stop when the largest remaining slope is at or below this value.</td>
+                    </tr>
+                    <tr>
+                      <td><code>initialDamping</code></td>
+                      <td><code>1e-3</code></td>
+                      <td>Starting Levenberg-Marquardt damping factor.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="ref-subheading">Diagnostic fields on every result</h3>
+              <div class="table-wrap">
+                <table class="ref-table">
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Type</th>
+                      <th>Meaning</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>converged</code></td>
+                      <td><code>boolean</code></td>
+                      <td><code>true</code> if a stopping threshold was met before <code>maxIterations</code>.</td>
+                    </tr>
+                    <tr>
+                      <td><code>stopReason</code></td>
+                      <td><code>StopReason</code></td>
+                      <td><code>'cost-tolerance'</code>, <code>'step-tolerance'</code>, <code>'gradient-tolerance'</code>, or <code>'max-iterations'</code>.</td>
+                    </tr>
+                    <tr>
+                      <td><code>iterations</code></td>
+                      <td><code>number</code></td>
+                      <td>How many steps the solver ran.</td>
+                    </tr>
+                    <tr>
+                      <td><code>cost</code></td>
+                      <td><code>number</code></td>
+                      <td>Final weighted mismatch score over free measurements.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Least Squares Plus</strong> <span id="footer-version">v0.1.0</span> · MIT License
+          · Zero runtime dependencies
+        </div>
+        <div class="footer-links">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">Source on GitHub</a>
+          <a href="https://github.com/SimonEast/least-squares-plus#readme">README</a>
+          <a href="https://www.npmjs.com/package/least-squares-plus">npm</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
