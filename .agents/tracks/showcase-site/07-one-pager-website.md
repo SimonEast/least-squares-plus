@@ -1,6 +1,6 @@
 # 07 — One-Pager Showcase Website (GitHub Pages)
 
-- **Status:** ready
+- **Status:** claimed
 - **Type:** feature
 - **Review:** gate
 - **Track:** showcase-site
@@ -67,11 +67,39 @@ Build a clean, fast, friendly one-pager showcase website in `docs/` (ready for G
 - [ ] `README.md` includes a link to `https://simoneast.github.io/least-squares-plus/` and `npm pack --dry-run` excludes `docs/`.
 - [ ] `npm run typecheck`, `npm run build`, `npm run build:site`, and `npx vitest run --no-color` all pass 100%.
 
+## Changes made 2026-12-20
+- **Why:** Ship a zero-dependency, subpath-safe one-pager showcase website in `docs/` powered directly by the compiled browser library (`docs/lib/index.js`) so visitors can understand `least-squares-plus`, copy npm/jsDelivr snippets, try a live right-triangle preview, and provide a clean `#playground` host shell for Tickets `08`–`10`.
+- **Special things to note:**
+  - `npm run build:site` stages compiled `dist/**/*.js` into `docs/lib/` (never `docs/vendor/`) and strips trailing `//# sourceMappingURL=` comments so browser DevTools and Vite do not hit missing `.js.map` 404s.
+  - All HTML/JS references use `./` relative URLs (`./styles.css`, `./main.js`, `./lib/index.js`) so GitHub Pages subpath hosting (`/least-squares-plus/`) and local preview servers behave identically.
+  - Existing `docs/closure plan.md` was left untouched; `docs/` remains excluded from `package.json` `files` (`npm pack --dry-run` is `53.2 kB`).
+  - `Status:` remains `claimed` pending fresh `/verify-simon` verification by the parent Overseer (`invoke_subagent` is unavailable in this subagent environment).
+- **Change outline:**
+  - `package.json`: added `build:site` script using cross-platform inline Node copy into `docs/lib/`.
+  - `docs/index.html`, `docs/styles.css`, `docs/main.js`: static responsive one-pager with shared CSS custom properties (`--bg`, `--surface`, `--text`, `--muted`, `--accent`, `--border`, `--danger`), install tabs (npm + jsDelivr), live right-triangle preview via `./lib/index.js`, 4 concept cards, tabbed JS/TS API tour cards with copy buttons, solver reference tables, and `<section id="playground">` host shell (`#playground-root`).
+  - `docs/lib/`: staged compiled ES2022 browser bundle (`VERSION === '0.1.0'`).
+  - `README.md`: added live website link (`https://simoneast.github.io/least-squares-plus/`) near the top.
+  - `tests/site-smoke.test.ts`: 12 smoke tests covering file presence, subpath safety, relative reference resolution, `docs/lib/index.js` import + `VERSION` match, zero Node-only imports/`eval()`, semantic landmarks/viewport meta, CSS tokens, README link, and `npm pack --dry-run` exclusion.
+
+## Steps to verify
+1. Run `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` — expect 10/10 test files (131/131 tests) passing with zero source-map warnings.
+2. Run `npm pack --dry-run` — verify `docs/` is absent and packed size stays under `60 kB` (`53.2 kB`).
+3. Serve `docs/` locally under a subpath (or open `http://localhost:<port>/docs/`), confirm:
+   - Hero right-triangle preview solves live on load and updates immediately when editing `a`, `b`, `c` or setting tolerances to `0` (locked value turns accent-colored).
+   - Entering an invalid value (e.g. `0` or negative side length) shows a clean error banner instead of throwing uncaught errors.
+   - Install tabs (`npm` / `Browser <script type="module">`) and JS/TS API tour tabs (both per-card and `All JS` / `All TS`) switch cleanly and Copy buttons work.
+   - Layout adapts cleanly on desktop and mobile widths (`<= 600px`).
+
+## Code improvement opportunities
+- Consider adding a small Node script file (`scripts/build-site.mjs`) if `build:site` grows beyond copying `.js` files (e.g., asset hashing or playground checks).
+- Consider checking in a tiny GitHub Pages workflow or `.nojekyll` file in a follow-up ticket if Pages ever tries to run Jekyll on `docs/`.
+- Ticket `08`–`10`: dynamically scale the hero SVG triangle polygon vertices if desired when users enter extreme aspect ratios (currently static visual schematic with live numeric labels).
+
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` (handed back to parent Overseer — `invoke_subagent` unavailable here).
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first at agreed seam (`testing.md`)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] TDD failing tests first at agreed seam (`testing.md`)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
 - [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
 - [ ] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
