@@ -1,6 +1,6 @@
 # 10 — Interactive Demos: Fenceline Fit, Curves, Right Triangle & Formula Presets
 
-- **Status:** claimed
+- **Status:** ready-for-review
 - **Type:** feature
 - **Review:** gate
 - **Track:** showcase-site
@@ -70,11 +70,11 @@ Complete the showcase site's interactive playground with live browser demos for 
 4. Run `npm run typecheck`, `npm run build`, and `npx vitest run --no-color`.
 
 ## Acceptance Criteria
-- [ ] Fenceline Fit, Line & Curve Fit, Right Triangle, and Safe Formula Presets tabs all run 100% client-side with instant recalculation and live SVG plots.
-- [ ] Zero `eval()` or `new Function` anywhere in the codebase.
-- [ ] Copy-back-to-Excel (TSV) works cleanly on Fenceline Fit and Line & Curve Fit.
-- [ ] `README.md` updated to link directly to the live interactive demos (`https://simoneast.github.io/least-squares-plus/#playground`).
-- [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
+- [x] Fenceline Fit, Line & Curve Fit, Right Triangle, and Safe Formula Presets tabs all run 100% client-side with instant recalculation and live SVG plots.
+- [x] Zero `eval()` or `new Function` anywhere in the codebase.
+- [x] Copy-back-to-Excel (TSV) works cleanly on Fenceline Fit and Line & Curve Fit.
+- [x] `README.md` updated to link directly to the live interactive demos (`https://simoneast.github.io/least-squares-plus/#playground`).
+- [x] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
 
 ## Changes made 2026-12-20
 - **Why:** Complete the showcase site's interactive playground with live client-side demos for Fenceline Fit, Line & Curve Fit, Right Triangle (L2/L1/Huber + dynamic SVG), and Safe Formula Presets, plus a direct `#playground` link in `README.md`.
@@ -101,11 +101,14 @@ Complete the showcase site's interactive playground with live browser demos for 
 - Once Ticket `09` (Traverse & Network tabs) merges, verify tab bar wrapping on narrow mobile screens and extract the shared `createLossToggle` and `mountSvg` DOM helpers into a tiny shared UI module under `docs/playground/`.
 - Consider handling the `all-locked` (`tolerance: 0` on every input) case directly inside `src/adjust.ts` so both library callers and browser demos get identical behavior without a wrapper guard.
 
+## Overseer note [2026-12-20]
+- Strategic review (`Review: gate`): Completes all 6 interactive browser calculators (Fenceline Fit, Line & Curve Fit, Right Triangle with `L2`/`L1`/`Huber` + dynamic SVG, and Safe Formula Presets with zero `eval()`) plus the `README.md` `#playground` link. Combined with Ticket 09 on preview branch `agent/09-10-interactive-demos` for single-command CEO review via `npm run serve`.
+
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` (handed back to parent Overseer — subagent spawning unavailable in this context).
+- [x] Fresh `/verify-simon` subagent audit (`c_c57a8b4e47ea21d3`) on `ae20c2d..6555fb2`: **PASS** (`npm run typecheck`, `npm run build`, `npm run build:site`, `npx vitest run --no-color` — 12/12 files, 174/174 tests; `npm pack --dry-run` excludes `docs/` and `scripts/`; zero blocking findings).
 
 ## Completion checklist (do not skip)
 - [x] TDD failing tests first at agreed seam (`testing.md`)
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
