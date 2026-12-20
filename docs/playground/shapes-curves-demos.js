@@ -600,7 +600,7 @@ export function runTriangleDemo(inputs, options = {}) {
     };
     const svg = renderTrianglePlot(
       { observed: values, adjusted: values },
-      { title: 'Right triangle adjustment' },
+      { title: 'Right triangle adjustment', width: 300, height: 210, frameless: true, decimals: 3 },
     );
     const summary =
       `All 3 sides locked (${formatLossLabel(loss)}) · nothing moved · ` +
@@ -619,7 +619,7 @@ export function runTriangleDemo(inputs, options = {}) {
         observed: { a: normalized.a.value, b: normalized.b.value, c: normalized.c.value },
         adjusted: result.values,
       },
-      { title: 'Right triangle adjustment' },
+      { title: 'Right triangle adjustment', width: 300, height: 210, frameless: true, decimals: 3 },
     );
 
     const summary =

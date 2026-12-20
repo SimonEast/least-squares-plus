@@ -21,6 +21,7 @@ const COLORS = {
 
 const FONT_FAMILY =
   "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+const MONO_FONT_FAMILY = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 // ---------------------------------------------------------------------------
 // Internal SVG & math helpers
@@ -37,10 +38,11 @@ function escapeXml(value) {
 }
 
 /** Build the escaped inline style string shared by wrapSvg() and renderEmptySvg(). */
-function rootSvgStyle() {
-  return escapeXml(
-    `width:100%;height:auto;display:block;font-family:${FONT_FAMILY};background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:10px`,
-  );
+function rootSvgStyle({ frameless = false } = {}) {
+  const frame = frameless
+    ? 'background:transparent;border:none;border-radius:0'
+    : `background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:10px`;
+  return escapeXml(`width:100%;height:auto;display:block;font-family:${FONT_FAMILY};${frame}`);
 }
 
 /** Format a finite SVG coordinate number cleanly with bounded precision. */
@@ -68,11 +70,11 @@ function formatTick(num) {
 }
 
 /** Build a valid empty-state SVG with zero NaN/Infinity when inputs are missing or degenerate. */
-function renderEmptySvg(width, height, title, message) {
+function renderEmptySvg(width, height, title, message, { frameless = false } = {}) {
   const safeW = Number.isFinite(width) && width > 0 ? width : 480;
   const safeH = Number.isFinite(height) && height > 0 ? height : 280;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(safeW)} ${fmt(safeH)}" role="img" aria-label="${escapeXml(title)}" style="${rootSvgStyle()}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(safeW)} ${fmt(safeH)}" role="img" aria-label="${escapeXml(title)}" style="${rootSvgStyle({ frameless })}">`,
     `<title>${escapeXml(title)}</title>`,
     `<text x="${fmt(safeW / 2)}" y="${fmt(safeH / 2)}" text-anchor="middle" dominant-baseline="middle" fill="${COLORS.muted}" font-size="14">${escapeXml(message)}</text>`,
     '</svg>',
@@ -80,9 +82,9 @@ function renderEmptySvg(width, height, title, message) {
 }
 
 /** Wrap body elements in a standard responsive, accessible SVG root element. */
-function wrapSvg(width, height, title, bodyParts) {
+function wrapSvg(width, height, title, bodyParts, { frameless = false } = {}) {
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(width)} ${fmt(height)}" role="img" aria-label="${escapeXml(title)}" style="${rootSvgStyle()}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(width)} ${fmt(height)}" role="img" aria-label="${escapeXml(title)}" style="${rootSvgStyle({ frameless })}">`,
     `<title>${escapeXml(title)}</title>`,
     ...bodyParts,
     '</svg>',
@@ -531,6 +533,12 @@ export function renderScatterPlot(data, options = {}) {
  * - `width` (number): SVG viewBox width (default: `480`)
  * - `height` (number): SVG viewBox height (default: `320`)
  * - `padding` (number): Outer margin (default: `48`)
+ * - `leftPadding` (number): Optional override for left margin (defaults to generous room for `b` label)
+ * - `topPadding` (number): Optional override for top margin
+ * - `rightPadding` (number): Optional override for right margin
+ * - `bottomPadding` (number): Optional override for bottom margin
+ * - `frameless` (boolean): Omit outer white card background/border when `true` (default: `false`)
+ * - `decimals` (number): Decimal places for numeric side labels (default: `2`)
  * - `title` (string): Accessible SVG title (default: `'Right triangle adjustment'`)
  * - `labels` (Object): Side label prefixes `{ a, b, c }` (default: `{ a: 'a', b: 'b', c: 'c' }`)
  * - `unit` (string): Optional unit suffix appended to numeric side values (default: `''`)
@@ -545,6 +553,12 @@ export function renderTrianglePlot(data, options = {}) {
     width: 480,
     height: 320,
     padding: 48,
+    leftPadding: undefined,
+    topPadding: undefined,
+    rightPadding: undefined,
+    bottomPadding: undefined,
+    frameless: false,
+    decimals: 2,
     title: 'Right triangle adjustment',
     labels: { a: 'a', b: 'b', c: 'c' },
     unit: '',
@@ -554,7 +568,9 @@ export function renderTrianglePlot(data, options = {}) {
 
   const adj = data?.adjusted;
   if (!adj || !Number.isFinite(adj.a) || !Number.isFinite(adj.b) || adj.a <= 0 || adj.b <= 0) {
-    return renderEmptySvg(opts.width, opts.height, opts.title, opts.emptyMessage);
+    return renderEmptySvg(opts.width, opts.height, opts.title, opts.emptyMessage, {
+      frameless: opts.frameless,
+    });
   }
   const adjC = Number.isFinite(adj.c) && adj.c > 0 ? adj.c : Math.hypot(adj.a, adj.b);
 
@@ -565,12 +581,31 @@ export function renderTrianglePlot(data, options = {}) {
   const maxA = hasObserved ? Math.max(adj.a, obs.a) : adj.a;
   const maxB = hasObserved ? Math.max(adj.b, obs.b) : adj.b;
 
-  const drawWidth = Math.max(10, opts.width - opts.padding * 2);
-  const drawHeight = Math.max(10, opts.height - opts.padding * 2);
+  const padTop = Number.isFinite(opts.topPadding)
+    ? opts.topPadding
+    : opts.frameless
+      ? 18
+      : opts.padding;
+  const padBottom = Number.isFinite(opts.bottomPadding)
+    ? opts.bottomPadding
+    : opts.frameless
+      ? 32
+      : opts.padding;
+  const padRight = Number.isFinite(opts.rightPadding)
+    ? opts.rightPadding
+    : opts.frameless
+      ? 24
+      : opts.padding;
+  const padLeft = Number.isFinite(opts.leftPadding)
+    ? opts.leftPadding
+    : Math.max(opts.padding, opts.frameless ? 88 : 84);
+
+  const drawWidth = Math.max(10, opts.width - padLeft - padRight);
+  const drawHeight = Math.max(10, opts.height - padTop - padBottom);
   const scale = Math.min(drawWidth / maxA, drawHeight / maxB);
 
-  const originX = opts.padding + (drawWidth - maxA * scale) / 2;
-  const originY = opts.height - opts.padding - (drawHeight - maxB * scale) / 2;
+  const originX = padLeft + (drawWidth - maxA * scale) / 2;
+  const originY = opts.height - padBottom - (drawHeight - maxB * scale) / 2;
 
   const adjEndX = originX + adj.a * scale;
   const adjTopY = originY - adj.b * scale;
@@ -596,21 +631,22 @@ export function renderTrianglePlot(data, options = {}) {
     `<path data-role="right-angle" d="M ${fmt(originX + sq)} ${fmt(originY)} L ${fmt(originX + sq)} ${fmt(originY - sq)} L ${fmt(originX)} ${fmt(originY - sq)}" fill="none" stroke="${COLORS.accent}" stroke-width="1.75" />`,
   );
 
+  const decimals = Number.isInteger(opts.decimals) && opts.decimals >= 0 ? opts.decimals : 2;
   const unitSuffix = opts.unit ? ` ${opts.unit}` : '';
   const lbl = { a: 'a', b: 'b', c: 'c', ...opts.labels };
 
   // Side a label (bottom base)
   parts.push(
-    `<text x="${fmt((originX + adjEndX) / 2)}" y="${fmt(originY + 22)}" text-anchor="middle" font-size="12" font-weight="600" fill="${COLORS.text}">${escapeXml(`${lbl.a} = ${adj.a.toFixed(2)}${unitSuffix}`)}</text>`,
+    `<text x="${fmt((originX + adjEndX) / 2)}" y="${fmt(originY + 20)}" text-anchor="middle" font-family="${MONO_FONT_FAMILY}" font-size="13" font-weight="600" fill="${COLORS.text}">${escapeXml(`${lbl.a} = ${adj.a.toFixed(decimals)}${unitSuffix}`)}</text>`,
   );
   // Side b label (left vertical)
   parts.push(
-    `<text x="${fmt(originX - 10)}" y="${fmt((originY + adjTopY) / 2)}" text-anchor="end" dominant-baseline="middle" font-size="12" font-weight="600" fill="${COLORS.text}">${escapeXml(`${lbl.b} = ${adj.b.toFixed(2)}${unitSuffix}`)}</text>`,
+    `<text x="${fmt(originX - 10)}" y="${fmt((originY + adjTopY) / 2)}" text-anchor="end" dominant-baseline="middle" font-family="${MONO_FONT_FAMILY}" font-size="13" font-weight="600" fill="${COLORS.text}">${escapeXml(`${lbl.b} = ${adj.b.toFixed(decimals)}${unitSuffix}`)}</text>`,
   );
   // Side c label (hypotenuse midpoint, nudged slightly up-right)
   parts.push(
-    `<text x="${fmt((originX + adjEndX) / 2 + 12)}" y="${fmt((originY + adjTopY) / 2 - 10)}" text-anchor="start" font-size="12" font-weight="600" fill="${COLORS.accent}">${escapeXml(`${lbl.c} = ${adjC.toFixed(2)}${unitSuffix}`)}</text>`,
+    `<text x="${fmt((originX + adjEndX) / 2 + 10)}" y="${fmt((originY + adjTopY) / 2 - 10)}" text-anchor="start" font-family="${MONO_FONT_FAMILY}" font-size="13" font-weight="700" fill="${COLORS.accent}">${escapeXml(`${lbl.c} = ${adjC.toFixed(decimals)}${unitSuffix}`)}</text>`,
   );
 
-  return wrapSvg(opts.width, opts.height, opts.title, parts);
+  return wrapSvg(opts.width, opts.height, opts.title, parts, { frameless: opts.frameless });
 }

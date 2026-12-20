@@ -167,6 +167,17 @@ describe('runTriangleDemo()', () => {
     expectWellFormedXml(res.svg);
   });
 
+  test('renders compact frameless SVG with 3-decimal labels matching table precision', () => {
+    const res = runTriangleDemo(TRIANGLE_DEFAULT, { loss: 'l2' });
+    expect(res.ok).toBe(true);
+    expect(res.svg).toContain('viewBox="0 0 300 210"');
+    expect(res.svg).toContain('background:transparent');
+    expect(res.svg).toContain('a = 2.953');
+    expect(res.svg).toContain('b = 4.035');
+    expect(res.svg).toContain('c = 5.000');
+    expectWellFormedXml(res.svg);
+  });
+
   test('rejects zero or negative side lengths', () => {
     const bad = runTriangleDemo({
       a: { value: -3, tolerance: 0.1 },
