@@ -1,6 +1,6 @@
 # 02 — TypeScript, Vitest & Package Foundation
 
-- **Status:** claimed
+- **Status:** ready-for-review
 - **Type:** task
 - **Review:** batch
 - **Track:** ts-vitest-foundation
@@ -55,15 +55,16 @@ Establish a clean, modern TypeScript + Vitest + npm package foundation for `leas
 7. Run `git status` — confirm `node_modules/` and `dist/` are ignored and untracked.
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` with full `npm run typecheck`, `npm run build`, and `npx vitest run --no-color`.
+- [x] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` with full `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` — **PASS** (`Subagent ID: c_28bc4273ce9ba812`, 2026-12-20; 7/7 tests passed, `npm pack --dry-run` verified 5 files / 1.5 kB packed, zero blocking findings).
 
 ## Code improvement opportunities
 - Align `package.json` `"name"` (`least-squares-adjust` vs `least-squares-plus`) when preparing for npm publication.
 - Add a separate `tsconfig.typecheck.json` (or include `tests` and `vitest.config.ts` in a dedicated check) so test files are typechecked alongside `src/` during `npm run typecheck`.
 - Consider reading `VERSION` from `package.json` (or removing the placeholder constant) once the public library API lands in `src/index.ts`.
+- Minor verifier notes: cache per-script execution in `tests/prototypes.test.ts` if more prototype assertions are added (currently each script runs twice, ~375ms total); add brief inline comment on the regex-escape helper.
 
 ## Completion checklist (do not skip)
-- [ ] All acceptance criteria verified individually
-- [ ] Ticket `## Changes made` and `## Steps to verify` populated
-- [ ] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
-- [ ] `Status:` updated to `ready-for-review` (since `Review: batch`)
+- [x] All acceptance criteria verified individually
+- [x] Ticket `## Changes made` and `## Steps to verify` populated
+- [x] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
+- [x] `Status:` updated to `ready-for-review` (since `Review: batch`)
