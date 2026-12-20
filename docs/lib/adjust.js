@@ -5,7 +5,7 @@
  * `tolerance`; `0` locks it in place) plus a formula computing the derived
  * value(s) from the leading free values.
  */
-import { solveLeastSquares } from './core/solver.js';
+import { computeStandardizedResidual, solveLeastSquares, } from './core/solver.js';
 /**
  * Validate and normalize a single `AdjustInputEntry` into `{ value, tolerance }`.
  */
@@ -146,9 +146,11 @@ export function adjust(inputs, formula, options) {
                 }
             }
         }
+        const standardizedResiduals = residuals.map((res, idx) => computeStandardizedResidual(res, normalizedInputs[idx].tolerance));
         return {
             adjusted,
             residuals,
+            standardizedResiduals,
             cost,
             converged: true,
             stopReason: 'step-tolerance',
@@ -183,9 +185,11 @@ export function adjust(inputs, formula, options) {
     const finalDerivedValues = solveResult.predicted.slice(adjustableFreeIndices.length);
     const adjusted = [...finalFreeValues, ...finalDerivedValues];
     const residuals = adjusted.map((value, idx) => value - observed[idx]);
+    const standardizedResiduals = residuals.map((res, idx) => computeStandardizedResidual(res, normalizedInputs[idx].tolerance));
     return {
         adjusted,
         residuals,
+        standardizedResiduals,
         cost: solveResult.cost,
         converged: solveResult.converged,
         stopReason: solveResult.stopReason,

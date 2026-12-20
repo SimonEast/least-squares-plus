@@ -123,6 +123,19 @@ function defaultResidualFn(predicted: number[], observed: number[]): number[] {
 }
 
 /**
+ * Compute a unitless standardized residual (`residual / tolerance`).
+ * Returns `0` for locked measurements (`tolerance === 0`) so division never
+ * yields `NaN` or `Infinity`, and normalizes `-0` to `0`.
+ */
+export function computeStandardizedResidual(residual: number, tolerance: number): number {
+  if (tolerance === 0) {
+    return 0;
+  }
+  const value = residual / tolerance;
+  return value === 0 ? 0 : value;
+}
+
+/**
  * Normalize and validate `SolverOptions` with everyday-English error messages.
  */
 export function normalizeOptions(options: SolverOptions = {}): NormalizedOptions {

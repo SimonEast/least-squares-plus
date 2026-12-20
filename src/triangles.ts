@@ -35,6 +35,8 @@ export interface RightTriangleResult extends CoreDiagnostics {
   values: RightTriangleValues;
   /** Corrections added to each **Measurement** (`adjusted - observed`). */
   residuals: RightTriangleValues;
+  /** Unitless corrections (`residual / tolerance`, or `0` when locked with `tolerance === 0`). */
+  standardizedResiduals: RightTriangleValues;
 }
 
 /**
@@ -125,10 +127,12 @@ export function adjustRightTriangle(
 
   const [adjA, adjB, adjC] = result.adjusted as [number, number, number];
   const [resA, resB, resC] = result.residuals as [number, number, number];
+  const [stdA, stdB, stdC] = result.standardizedResiduals as [number, number, number];
 
   return {
     values: { a: adjA, b: adjB, c: adjC },
     residuals: { a: resA, b: resB, c: resC },
+    standardizedResiduals: { a: stdA, b: stdB, c: stdC },
     cost: result.cost,
     converged: result.converged,
     stopReason: result.stopReason,

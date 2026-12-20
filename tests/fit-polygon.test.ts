@@ -157,4 +157,35 @@ describe('fitPolygon()', () => {
     // @ts-expect-error testing invalid runtime inputs for plain JS callers
     expect(() => fitPolygon(input)).toThrow(expectedMessage);
   });
+
+  test('returns standardizedResidual (distance / tolerance) and 0 for locked points', () => {
+    const measured = [
+      { east: 0, north: 0, tolerance: 0 },
+      { east: 10, north: 0, tolerance: 0.2 },
+      { east: 10, north: 10, tolerance: 0.5 },
+    ];
+    const target = [
+      { east: 0, north: 0 },
+      { east: 10.1, north: 0 },
+      { east: 10, north: 11 },
+    ];
+
+    const fit = fitPolygon({ measured, target });
+    expect(fit.residuals[0]!.standardizedResidual).toBe(0);
+    expect(Number.isFinite(fit.residuals[0]!.standardizedResidual)).toBe(true);
+    expect(fit.residuals[1]!.standardizedResidual).toBeCloseTo(fit.residuals[1]!.distance / 0.2, 12);
+    expect(fit.residuals[2]!.standardizedResidual).toBeCloseTo(fit.residuals[2]!.distance / 0.5, 12);
+
+    // Default tolerance = 1
+    const defaultFit = fitPolygon({
+      measured: [{ east: 0, north: 0 }, { east: 10, north: 0 }, { east: 10, north: 10 }],
+      target,
+    });
+    for (let i = 0; i < defaultFit.residuals.length; i += 1) {
+      expect(defaultFit.residuals[i]!.standardizedResidual).toBeCloseTo(
+        defaultFit.residuals[i]!.distance,
+        12,
+      );
+    }
+  });
 });

@@ -8,7 +8,7 @@
  *
  * **Residual** sign convention (`GLOSSARY.md`): `residual = fitted - observed`.
  */
-import { solveLeastSquares } from './core/solver.js';
+import { computeStandardizedResidual, solveLeastSquares, } from './core/solver.js';
 /**
  * Validate `{ x, y }` data arrays and normalize optional per-point tolerances.
  */
@@ -147,12 +147,14 @@ export function fitLinear(data, options) {
     const slope = solveResult.params[0];
     const intercept = solveResult.params[1];
     const rSquared = computeRSquared(y, solveResult.residuals);
+    const standardizedResiduals = solveResult.residuals.map((res, i) => computeStandardizedResidual(res, normalizedTolerances[i]));
     return {
         slope,
         intercept,
         predict: (xValue) => slope * xValue + intercept,
         fitted: solveResult.predicted,
         residuals: solveResult.residuals,
+        standardizedResiduals,
         rSquared,
         cost: solveResult.cost,
         converged: solveResult.converged,
@@ -217,11 +219,13 @@ export function fitPolynomial(data, options) {
     });
     const coefficients = solveResult.params;
     const rSquared = computeRSquared(y, solveResult.residuals);
+    const standardizedResiduals = solveResult.residuals.map((res, i) => computeStandardizedResidual(res, normalizedTolerances[i]));
     return {
         coefficients,
         predict: (xValue) => evaluatePolynomial(coefficients, xValue),
         fitted: solveResult.predicted,
         residuals: solveResult.residuals,
+        standardizedResiduals,
         rSquared,
         cost: solveResult.cost,
         converged: solveResult.converged,
@@ -276,11 +280,13 @@ export function fitNonlinear(input) {
         options: solverOptions,
     });
     const params = solveResult.params;
+    const standardizedResiduals = solveResult.residuals.map((res, i) => computeStandardizedResidual(res, normalizedTolerances[i]));
     return {
         params,
         predict: (xValue) => model(xValue, params),
         fitted: solveResult.predicted,
         residuals: solveResult.residuals,
+        standardizedResiduals,
         cost: solveResult.cost,
         converged: solveResult.converged,
         stopReason: solveResult.stopReason,

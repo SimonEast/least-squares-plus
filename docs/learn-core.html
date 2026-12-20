@@ -251,6 +251,30 @@
             something is wrong — usually a typo or a misread mark.
           </p>
 
+          <h3 id="standardized-residual">Standardized Residual (<code>residual / tolerance</code>)</h3>
+          <p>
+            <strong>The concept:</strong> Dividing a Residual by its Tolerance gives its
+            <strong>standardized residual</strong> — how many Tolerances away a Measurement moved:
+          </p>
+          <pre class="code-block"><code>standardizedResidual = residual / tolerance</code></pre>
+          <p>
+            Because the units cancel out, you can compare bearings in degrees, distances in metres,
+            and sensor readings in volts on the same scale:
+          </p>
+          <ul>
+            <li>Between <code>-1</code> and <code>+1</code>: the reading moved less than its expected wiggle room.</li>
+            <li>Past <code>±2</code> or <code>±3</code>: worth checking for a typo, bumped peg, or misread mark.</li>
+            <li>Locked Measurements (<code>tolerance: 0</code>): always report <code>0</code> (never <code>NaN</code> or <code>Infinity</code>).</li>
+          </ul>
+          <p>
+            In <a href="./api.html#adjustTraverse"><code>adjustTraverse</code></a> and
+            <a href="./api.html#adjustNetwork"><code>adjustNetwork</code></a>, the solver divides
+            by the <em>effective</em> Tolerance (after applying <code>distanceScaling: 'proportional'</code>
+            or <code>lockBearings</code>). In
+            <a href="./api.html#fitPolygon"><code>fitPolygon</code></a>, each corner reports
+            <code>distance / tolerance</code> (always zero or positive).
+          </p>
+
           <h2 id="redundancy">Redundancy (more Measurements than unknowns)</h2>
           <p>
             <strong>The problem:</strong> You take just enough readings to calculate an answer —
@@ -421,10 +445,15 @@ console.log(adj);</code></pre>
     -0.06484686584807342,
     4.831690603168681e-13
   ],
+  "standardizedResiduals": [
+    -0.474520860875578,
+    -0.6484686584807342,
+    0
+  ],
+  "cost": 0.6456816484379027,
   "converged": true,
   "stopReason": "step-tolerance",
-  "iterations": 12,
-  "cost": 0.6456816484379027
+  "iterations": 12
 }</code></pre>
 
           <details class="docs-aside">

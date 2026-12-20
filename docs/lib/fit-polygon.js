@@ -16,7 +16,7 @@
  *
  * **Residual** sign convention (`GLOSSARY.md`): `residual = fitted - target`.
  */
-import { solveLeastSquares } from './core/solver.js';
+import { computeStandardizedResidual, solveLeastSquares, } from './core/solver.js';
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 /**
@@ -213,11 +213,14 @@ export function fitPolygon(input, options) {
         const fitted = transformPoint(measured[i], shiftEast, shiftNorth, cosTheta, sinTheta);
         const resEast = fitted.east - target[i].east;
         const resNorth = fitted.north - target[i].north;
+        const distance = Math.hypot(resEast, resNorth);
+        const tol = measured[i].tolerance ?? 1;
         fittedPoints.push(fitted);
         residuals.push({
             east: resEast,
             north: resNorth,
-            distance: Math.hypot(resEast, resNorth),
+            distance,
+            standardizedResidual: computeStandardizedResidual(distance, tol),
         });
     }
     return {

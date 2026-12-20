@@ -110,4 +110,24 @@ describe('adjustRightTriangle()', () => {
     // @ts-expect-error testing invalid runtime inputs for plain JS callers
     expect(() => adjustRightTriangle(input)).toThrow(expectedMessage);
   });
+
+  test('returns standardizedResiduals { a, b, c } with 0 for locked sides', () => {
+    const result = adjustRightTriangle({
+      a: { value: 3.0, tolerance: 0.1 },
+      b: { value: 4.2, tolerance: 0.2 },
+      c: { value: 5.0, tolerance: 0 },
+    });
+
+    expect(result.standardizedResiduals.a).toBeCloseTo(result.residuals.a / 0.1, 12);
+    expect(result.standardizedResiduals.b).toBeCloseTo(result.residuals.b / 0.2, 12);
+    expect(result.standardizedResiduals.c).toBe(0);
+    expect(Number.isFinite(result.standardizedResiduals.c)).toBe(true);
+    expect(Object.is(result.standardizedResiduals.c, -0)).toBe(false);
+
+    // Plain numeric defaults use tolerance 1
+    const defaults = adjustRightTriangle({ a: 3.0, b: 4.1, c: 5.0 });
+    expect(defaults.standardizedResiduals.a).toBeCloseTo(defaults.residuals.a, 12);
+    expect(defaults.standardizedResiduals.b).toBeCloseTo(defaults.residuals.b, 12);
+    expect(defaults.standardizedResiduals.c).toBeCloseTo(defaults.residuals.c, 12);
+  });
 });

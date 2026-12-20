@@ -193,4 +193,48 @@ describe('adjust()', () => {
     expect(parsed.dec).toBeCloseTo(45.5041666667, 8);
     expect(parsed.roundTrip).toBe(45.3015);
   });
+
+  test('returns signed standardizedResiduals (residual / tolerance) and 0 for locked inputs', () => {
+    const unequal = adjust(
+      [
+        { value: 3.0, tolerance: 0.1 },
+        { value: 4.1, tolerance: 0.2 },
+        { value: 5.0, tolerance: 0 },
+      ],
+      ([a, b]) => Math.sqrt(a! * a! + b! * b!),
+    );
+
+    expect(unequal.standardizedResiduals).toHaveLength(3);
+    expect(unequal.standardizedResiduals[0]).toBeCloseTo(unequal.residuals[0]! / 0.1, 12);
+    expect(unequal.standardizedResiduals[1]).toBeCloseTo(unequal.residuals[1]! / 0.2, 12);
+    expect(unequal.standardizedResiduals[2]).toBe(0);
+    expect(Object.is(unequal.standardizedResiduals[2], -0)).toBe(false);
+    for (const s of unequal.standardizedResiduals) {
+      expect(Number.isFinite(s)).toBe(true);
+    }
+
+    // Leading locked free input
+    const lockedFree = adjust(
+      [
+        { value: 3.0, tolerance: 0 },
+        { value: 4.1, tolerance: 0.1 },
+        { value: 5.0, tolerance: 0.1 },
+      ],
+      ([a, b]) => Math.sqrt(a! * a! + b! * b!),
+    );
+    expect(lockedFree.standardizedResiduals[0]).toBe(0);
+    expect(lockedFree.standardizedResiduals[1]).toBeCloseTo(lockedFree.residuals[1]! / 0.1, 12);
+    expect(lockedFree.standardizedResiduals[2]).toBeCloseTo(lockedFree.residuals[2]! / 0.1, 12);
+
+    // All free inputs locked (early return branch)
+    const allFreeLocked = adjust(
+      [
+        { value: 3, tolerance: 0 },
+        { value: 4, tolerance: 0 },
+        { value: 5.1, tolerance: 0.1 },
+      ],
+      ([a, b]) => Math.sqrt(a! * a! + b! * b!),
+    );
+    expect(allFreeLocked.standardizedResiduals).toEqual([0, 0, expect.closeTo(-1, 12)]);
+  });
 });

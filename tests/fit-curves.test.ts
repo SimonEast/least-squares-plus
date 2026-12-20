@@ -105,6 +105,42 @@ describe('fitNonlinear()', () => {
       fitNonlinear({ x: [0, 1], y: [0, 1], model: (x, p) => p[0]! * x, initialParams: [] }),
     ).toThrow('non-empty');
   });
+
+  test('all curve fitters return signed standardizedResiduals and 0 for locked tolerances', () => {
+    const tolerances = [0, 0.2, 0.5, 1];
+    const x = [0, 1, 2, 3];
+    const y = [1, 3.2, 4.9, 8];
+
+    const lin = fitLinear({ x, y }, { tolerances });
+    expect(lin.standardizedResiduals[0]).toBe(0);
+    expect(Number.isFinite(lin.standardizedResiduals[0])).toBe(true);
+    for (let i = 1; i < x.length; i += 1) {
+      expect(lin.standardizedResiduals[i]).toBeCloseTo(lin.residuals[i]! / tolerances[i]!, 12);
+    }
+
+    const linL1 = fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] });
+    for (let i = 0; i < 5; i += 1) {
+      expect(linL1.standardizedResiduals[i]).toBeCloseTo(linL1.residuals[i]!, 12);
+    }
+
+    const poly = fitPolynomial({ x, y }, { degree: 1, tolerances });
+    expect(poly.standardizedResiduals[0]).toBe(0);
+    for (let i = 1; i < x.length; i += 1) {
+      expect(poly.standardizedResiduals[i]).toBeCloseTo(poly.residuals[i]! / tolerances[i]!, 12);
+    }
+
+    const nonlin = fitNonlinear({
+      x,
+      y,
+      tolerances,
+      model: (xi, p) => p[0]! * xi + p[1]!,
+      initialParams: [2, 1],
+    });
+    expect(nonlin.standardizedResiduals[0]).toBe(0);
+    for (let i = 1; i < x.length; i += 1) {
+      expect(nonlin.standardizedResiduals[i]).toBeCloseTo(nonlin.residuals[i]! / tolerances[i]!, 12);
+    }
+  });
 });
 
 describe('compiled dist/index.js plain-JS import check', () => {

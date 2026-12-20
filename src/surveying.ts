@@ -10,7 +10,12 @@
  * Residual sign convention (`GLOSSARY.md`): `residual = adjusted - observed`.
  */
 
-import { computeReportedCost, normalizeOptions, solveLeastSquares } from './core/solver.js';
+import {
+  computeReportedCost,
+  computeStandardizedResidual,
+  normalizeOptions,
+  solveLeastSquares,
+} from './core/solver.js';
 import type { CoreDiagnostics, SolverOptions } from './core/solver.js';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -34,6 +39,8 @@ export interface MeasurementAdjustment {
   adjusted: number;
   /** Correction added to the Measurement (`adjusted - observed`). */
   residual: number;
+  /** Unitless correction using the solver's effective Tolerance (`residual / effectiveTolerance`, or `0` when locked). */
+  standardizedResidual: number;
 }
 
 /** A single measured Leg in a surveying Network. */
@@ -717,6 +724,7 @@ export function adjustNetwork(
       observed: desc.observed,
       adjusted: predicted[i]!,
       residual: residuals[i]!,
+      standardizedResidual: computeStandardizedResidual(residuals[i]!, desc.tolerance),
     };
     if (desc.kind === 'bearing') {
       targetLeg.bearing = adjustment;
