@@ -3,10 +3,10 @@
 - **Budget mode:** `plenty`
 - **Budget telemetry command:** `none`
 - **Last updated:** 2026-12-20
-- **Pinned baseline:** Ticket `06` (`README.md` with jsDelivr CDN snippet + zero-dep `v0.1.0` npm prep) approved by CEO, marked `Status: resolved`, merged to `main`, and passing (`119/119` tests across 9 files); Ticket `07` (one-pager website) planned and ready for CEO plan approval; Tickets `08`–`10` plans approved (`Status: ready`, queued behind `07`).
+- **Pinned baseline:** Tickets `01`–`06` on `main` (`119/119` tests passing); Ticket `07` (one-pager showcase website in `docs/` with `docs/lib/`, `131/131` tests passing) verified `PASS` and pushed to `agent/07-one-pager-website` awaiting CEO `"Approved"`; Tickets `08`–`10` plans approved (`Status: ready`, queued behind `07`).
 
 ## Current Strategic Focus & Active Tracks
-- **2026-12-20:** All v0.1 library & npm prep tickets (`01`–`06`) are merged onto `main` (`119/119` tests passing). Next track is `showcase-site`: Ticket `07` (one-pager website in `docs/` for GitHub Pages) is planned and awaiting CEO thumbs-up, followed by already-approved Tickets `08`–`10` (Excel paste/SVG engine + 6 interactive calculators).
+- **2026-12-20:** Ticket `07` (`Review: gate`) is verified `PASS` and pushed to `agent/07-one-pager-website` for CEO visual/content review. Once approved and merged, Tickets `08` (shared Excel paste/copy + SVG plot engine), `09` (Traverse & Network calculators), and `10` (Fenceline Fit, Curves, Right Triangle, Formula Presets) are all `Status: ready` to run!
 
 ## Active Queue
 - [x] `#1 [Task]` Bootstrap `.agents/overseer/` and `AGENTS.md` Git push policy (2026-12-20)
@@ -19,11 +19,12 @@
 - [x] `#8 [Task]` Ticket `05`: `adjustRightTriangle`, `fitPolygon`, and curve fitting (`PASS`, 83/83 tests, merged to `main`, `Status: ready-for-review` 2026-12-20; combined `102/102`)
 - [x] `#9 [Task]` Ticket `06`: Friendly `README.md` (with jsDelivr CDN), zero-dep `v0.1.0` npm prep & browser verification (`Status: resolved`, merged to `main`, `119/119` tests 2026-12-20)
 - [x] `#10 [Task]` `/plan-simon` Tickets `08`–`10` (CEO approved plan → `Status: ready`, blocked on `07`, 2026-12-20)
-- [x] `#11 [Task]` `/plan-simon` Ticket `07` (one-pager website in `docs/` + README link-back — awaiting CEO approval to start)
-- [ ] `#12 [Task]` Adaptive retro
+- [x] `#11 [Task]` Ticket `07`: One-pager showcase website in `docs/` with `docs/lib/` (`PASS`, `131/131` tests, `Status: ready-for-review` on `agent/07-one-pager-website` awaiting CEO `"Approved"`, 2026-12-20)
+- [ ] `#12 [Task]` Tickets `08`–`10` (Excel paste/copy + SVG engine + 6 interactive demos — queued behind `07` approval)
+- [ ] `#13 [Task]` Adaptive retro
 
 ## Pending CEO Decisions / `ready-for-review`
-- **Ticket `07` (`Status: open`, `Review: gate`):** Full plan ready — waiting for CEO `"Approved"` to build `07` (and optionally continue straight into `08`–`10`).
+- **Ticket `07` (`Review: gate`, `Status: ready-for-review` on `agent/07-one-pager-website`):** Needs CEO `"Approved"` to merge into `main` and kick off Tickets `08`–`10`.
 - **Tickets `03`, `04`, `05` (`Review: batch`, `Status: ready-for-review` on `main`):** Already merged and passing.
 
 ## Deferred Cleanup Queue
@@ -35,4 +36,4 @@
 - `git worktree remove /home/spark/work/least-squares-plus-t06-024438 && git branch -d agent/06-readme-npm-prep && git push origin --delete agent/06-readme-npm-prep` *(merged to `main` 2026-12-20)*
 
 ## Rolling Handoff Note
-- **2026-12-20:** Added jsDelivr `<script type="module">` snippet to `README.md`, marked Ticket `06` `resolved`, merged into `main` (`119/119` tests passing), wrote full `/plan-simon` plan for Ticket `07` (including README link-back to GitHub Pages), and pushed `main`.
+- **2026-12-20:** Ticket `07` (one-pager showcase website in `docs/` with `docs/lib/`) passed fresh `/verify-simon` (`131/131` tests, `53.2 kB` tarball excluding `docs/`) and was pushed to `agent/07-one-pager-website` for CEO `"Approved"` review.
