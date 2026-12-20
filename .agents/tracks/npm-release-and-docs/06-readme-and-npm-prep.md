@@ -1,6 +1,6 @@
 # 06 — Friendly README, Zero-Dep Package Prep & Browser Verification
 
-- **Status:** ready-for-review
+- **Status:** resolved
 - **Type:** task
 - **Review:** gate
 - **Track:** npm-release-and-docs

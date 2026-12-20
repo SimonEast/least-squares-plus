@@ -48,6 +48,23 @@ import {
 
 There are no Node-only imports (`fs`, `path`, `process`, or `Buffer`), so browser builds work out of the box.
 
+### Drop into any HTML page (no build step)
+
+Once published on npm, you can also load the library straight from [jsDelivr](https://www.jsdelivr.com/) inside a `<script type="module">` tag:
+
+```html
+<script type="module">
+  import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@0.1/+esm';
+
+  const tri = adjustRightTriangle({
+    a: { value: 3.0, tolerance: 0.1 },
+    b: { value: 4.1, tolerance: 0.1 },
+    c: { value: 5.0, tolerance: 0 },
+  });
+  console.log(tri.values);
+</script>
+```
+
 ## Four ideas to know before you start
 
 - **Measurement and Tolerance:** A **Measurement** is a raw field value you give the solver (like a distance or a **Bearing**). Its **Tolerance** is how much wiggle room it has, in the same units as the value itself. A bigger **Tolerance** lets the solver stretch that value more. Set `tolerance: 0` to lock a value so it cannot move at all.
