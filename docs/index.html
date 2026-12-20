@@ -74,14 +74,38 @@
               <button type="button" class="tab-btn" disabled>
                 Network <span class="tab-soon">Soon</span>
               </button>
-              <button type="button" class="tab-btn" disabled>
-                Fenceline Fit <span class="tab-soon">Soon</span>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="calc-tab-polygon"
+                aria-selected="false"
+                aria-controls="calc-panel-polygon"
+                data-tab-target="calc-panel-polygon"
+              >
+                Fenceline Fit
               </button>
-              <button type="button" class="tab-btn" disabled>
-                Curves <span class="tab-soon">Soon</span>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="calc-tab-curves"
+                aria-selected="false"
+                aria-controls="calc-panel-curves"
+                data-tab-target="calc-panel-curves"
+              >
+                Line &amp; Curve Fit
               </button>
-              <button type="button" class="tab-btn" disabled>
-                Formula Presets <span class="tab-soon">Soon</span>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="calc-tab-formulas"
+                aria-selected="false"
+                aria-controls="calc-panel-formulas"
+                data-tab-target="calc-panel-formulas"
+              >
+                Formula Presets
               </button>
             </div>
 
@@ -99,11 +123,14 @@
                     tolerance to <code>0</code> to lock that measurement in place.
                   </p>
                 </div>
-                <button type="button" class="reset-btn" id="tri-reset">Reset</button>
+                <div class="demo-preset-buttons">
+                  <div id="tri-loss-host"></div>
+                  <button type="button" class="reset-btn" id="tri-reset">Reset</button>
+                </div>
               </div>
 
               <div class="tri-layout">
-                <div class="tri-figure">
+                <div class="tri-figure" id="tri-figure">
                   <svg
                     class="tri-svg"
                     viewBox="0 0 280 170"
@@ -221,6 +248,30 @@
                 Ready to solve right in your browser.
               </div>
             </div>
+
+            <div
+              id="calc-panel-polygon"
+              class="playground-panel"
+              role="tabpanel"
+              aria-labelledby="calc-tab-polygon"
+              hidden
+            ></div>
+
+            <div
+              id="calc-panel-curves"
+              class="playground-panel"
+              role="tabpanel"
+              aria-labelledby="calc-tab-curves"
+              hidden
+            ></div>
+
+            <div
+              id="calc-panel-formulas"
+              class="playground-panel"
+              role="tabpanel"
+              aria-labelledby="calc-tab-formulas"
+              hidden
+            ></div>
           </div>
         </div>
       </section>

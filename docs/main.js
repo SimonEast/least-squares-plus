@@ -3,34 +3,14 @@
  * Uses only relative ESM imports (`./lib/index.js`) so it works identically
  * on GitHub Pages subpaths (`/least-squares-plus/`) and local preview servers.
  */
-import { VERSION, adjustRightTriangle } from './lib/index.js';
-
-const DEFAULT_TRIANGLE = {
-  a: { value: 3.0, tolerance: 0.1 },
-  b: { value: 4.1, tolerance: 0.1 },
-  c: { value: 5.0, tolerance: 0 },
-};
-
-/** Format a number with fixed decimals, stripping `-0.000` sign noise. */
-function formatNum(value, decimals = 3) {
-  const rounded = Math.abs(value) < 10 ** -(decimals + 1) ? 0 : value;
-  return rounded.toFixed(decimals);
-}
-
-/** Format a residual with an explicit `+` / `-` sign when non-zero. */
-function formatResidual(value, decimals = 4) {
-  if (Math.abs(value) < 10 ** -(decimals + 1)) {
-    return '0.0000';
-  }
-  const sign = value > 0 ? '+' : '';
-  return `${sign}${value.toFixed(decimals)}`;
-}
+import { VERSION } from './lib/index.js';
+import { mountShapesCurvesTabs } from './playground/shapes-curves-demos.js';
 
 /**
- * Parse a required numeric input element strictly so empty strings trigger a
- * validation message instead of silently coercing to `0` (which would lock a tolerance).
+ * Parse a required numeric input value strictly so empty strings trigger a
+ * validation error instead of silently coercing to `0` (which would lock a tolerance).
  */
-function readRequiredNumber(inputEl, label) {
+export function readRequiredNumber(inputEl, label) {
   const raw = inputEl?.value?.trim() ?? '';
   if (raw === '') {
     throw new Error(`Enter a number for ${label} (use 0 to lock a tolerance).`);
@@ -116,108 +96,8 @@ for (const btn of globalLangButtons) {
   });
 }
 
-/* ---------- 4. Live right-triangle calculator (index.html) ---------- */
-const triStatusEl = document.getElementById('tri-status');
-if (triStatusEl) {
-  const triInputs = {
-    aVal: document.getElementById('tri-a-val'),
-    aTol: document.getElementById('tri-a-tol'),
-    bVal: document.getElementById('tri-b-val'),
-    bTol: document.getElementById('tri-b-tol'),
-    cVal: document.getElementById('tri-c-val'),
-    cTol: document.getElementById('tri-c-tol'),
-  };
-
-  const triOutputs = {
-    aAdj: document.getElementById('tri-a-adj'),
-    aRes: document.getElementById('tri-a-res'),
-    bAdj: document.getElementById('tri-b-adj'),
-    bRes: document.getElementById('tri-b-res'),
-    cAdj: document.getElementById('tri-c-adj'),
-    cRes: document.getElementById('tri-c-res'),
-    labelA: document.getElementById('tri-label-a'),
-    labelB: document.getElementById('tri-label-b'),
-    labelC: document.getElementById('tri-label-c'),
-  };
-
-  function updateSideRow(adjEl, resEl, adjusted, residual, tolerance) {
-    if (adjEl) {
-      adjEl.textContent = formatNum(adjusted, 3);
-      adjEl.classList.toggle('tri-locked', tolerance === 0);
-    }
-    if (resEl) {
-      resEl.textContent = formatResidual(residual, 4);
-      resEl.classList.toggle('nonzero', Math.abs(residual) >= 1e-5);
-    }
-  }
-
-  function clearTriangleOutputs() {
-    for (const el of [triOutputs.aAdj, triOutputs.bAdj, triOutputs.cAdj]) {
-      if (el) {
-        el.textContent = '—';
-        el.classList.remove('tri-locked');
-      }
-    }
-    for (const el of [triOutputs.aRes, triOutputs.bRes, triOutputs.cRes]) {
-      if (el) {
-        el.textContent = '—';
-        el.classList.remove('nonzero');
-      }
-    }
-  }
-
-  function renderTriangle() {
-    try {
-      const aVal = readRequiredNumber(triInputs.aVal, 'side a');
-      const aTol = readRequiredNumber(triInputs.aTol, 'side a tolerance');
-      const bVal = readRequiredNumber(triInputs.bVal, 'side b');
-      const bTol = readRequiredNumber(triInputs.bTol, 'side b tolerance');
-      const cVal = readRequiredNumber(triInputs.cVal, 'side c');
-      const cTol = readRequiredNumber(triInputs.cTol, 'side c tolerance');
-
-      const result = adjustRightTriangle({
-        a: { value: aVal, tolerance: aTol },
-        b: { value: bVal, tolerance: bTol },
-        c: { value: cVal, tolerance: cTol },
-      });
-
-      updateSideRow(triOutputs.aAdj, triOutputs.aRes, result.values.a, result.residuals.a, aTol);
-      updateSideRow(triOutputs.bAdj, triOutputs.bRes, result.values.b, result.residuals.b, bTol);
-      updateSideRow(triOutputs.cAdj, triOutputs.cRes, result.values.c, result.residuals.c, cTol);
-
-      if (triOutputs.labelA) triOutputs.labelA.textContent = `a = ${formatNum(result.values.a, 3)}`;
-      if (triOutputs.labelB) triOutputs.labelB.textContent = `b = ${formatNum(result.values.b, 3)}`;
-      if (triOutputs.labelC) triOutputs.labelC.textContent = `c = ${formatNum(result.values.c, 3)}`;
-
-      const closureErr = Math.abs(
-        result.values.a ** 2 + result.values.b ** 2 - result.values.c ** 2,
-      );
-      triStatusEl.classList.remove('is-error');
-      triStatusEl.textContent =
-        `Converged (${result.stopReason}) · ${result.iterations} iters · ` +
-        `cost ${result.cost.toFixed(3)} · |a²+b²−c²| = ${closureErr.toExponential(1)}`;
-    } catch (err) {
-      triStatusEl.classList.add('is-error');
-      triStatusEl.textContent = err instanceof Error ? err.message : 'Unable to adjust triangle.';
-      clearTriangleOutputs();
-    }
-  }
-
-  for (const input of Object.values(triInputs)) {
-    input?.addEventListener('input', renderTriangle);
-  }
-
-  const resetBtn = document.getElementById('tri-reset');
-  resetBtn?.addEventListener('click', () => {
-    if (triInputs.aVal) triInputs.aVal.value = String(DEFAULT_TRIANGLE.a.value);
-    if (triInputs.aTol) triInputs.aTol.value = String(DEFAULT_TRIANGLE.a.tolerance);
-    if (triInputs.bVal) triInputs.bVal.value = String(DEFAULT_TRIANGLE.b.value);
-    if (triInputs.bTol) triInputs.bTol.value = String(DEFAULT_TRIANGLE.b.tolerance);
-    if (triInputs.cVal) triInputs.cVal.value = String(DEFAULT_TRIANGLE.c.value);
-    if (triInputs.cTol) triInputs.cTol.value = String(DEFAULT_TRIANGLE.c.tolerance);
-    renderTriangle();
-  });
-
-  // Initial live solve on load
-  renderTriangle();
+/* ---------- 4. Interactive playground tabs (index.html) ---------- */
+const playgroundEl = document.getElementById('playground');
+if (playgroundEl) {
+  mountShapesCurvesTabs(playgroundEl);
 }

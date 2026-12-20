@@ -1,6 +1,6 @@
 # 10 — Interactive Demos: Fenceline Fit, Curves, Right Triangle & Formula Presets
 
-- **Status:** ready
+- **Status:** claimed
 - **Type:** feature
 - **Review:** gate
 - **Track:** showcase-site
@@ -76,11 +76,36 @@ Complete the showcase site's interactive playground with live browser demos for 
 - [ ] `README.md` updated to link directly to the live interactive demos (`https://simoneast.github.io/least-squares-plus/#playground`).
 - [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
 
+## Changes made 2026-12-20
+- **Why:** Complete the showcase site's interactive playground with live client-side demos for Fenceline Fit, Line & Curve Fit, Right Triangle (L2/L1/Huber + dynamic SVG), and Safe Formula Presets, plus a direct `#playground` link in `README.md`.
+- **Special things to note:**
+  - Zero dynamic code execution (`eval` / `new Function`), zero `innerHTML` / `outerHTML`, and zero Node imports across `docs/`. SVG markup from `svg-plots.js` is parsed via `DOMParser` and imported via `document.importNode`.
+  - When all three sides of the Right Triangle are locked (`tolerance: 0`), `runTriangleDemo()` short-circuits cleanly without calling into the solver, returning the unchanged sides, zero residuals, closure error, and SVG diagram (`stopReason: 'all-locked'`).
+  - `docs/index.html` and `docs/api.html` header navigation and footer remain identical.
+- **Change outline:**
+  - `docs/playground/shapes-curves-demos.js`: pure controllers (`runPolygonFitDemo`, `runCurveFitDemo`, `runTriangleDemo`, `runFormulaPresetDemo`), presets (`TRIANGLE_DEFAULT`, `POLYGON_PRESET_TEXT`, `CURVE_PRESETS`, `FORMULA_PRESETS`), and DOM mounters (`mountShapesCurvesTabs`).
+  - `docs/index.html`: enabled Fenceline Fit, Line & Curve Fit, and Formula Presets tabs alongside Right Triangle, added `#tri-loss-host` and `#tri-figure`, and added matching tabpanel containers.
+  - `docs/main.js`: replaced inline triangle solver with `mountShapesCurvesTabs(playgroundEl)` while preserving strict empty-input guard (`readRequiredNumber`).
+  - `docs/styles.css`: added toolbar, segmented loss toggle, split layout, textarea, select, outlier highlight, and responsive breakpoint styles.
+  - `README.md`: added direct link to `https://simoneast.github.io/least-squares-plus/#playground` near the top.
+  - `tests/site-shapes-curves-demos.test.ts`: 19 Vitest tests covering all 4 controllers, L1 vs L2 vs Huber presets, polynomial degree & duplicate-`x` guards, all-sides-locked triangle, static security scan, and README link.
+
+## Steps to verify
+1. Run `npm run serve` and open `docs/index.html#playground` in a browser.
+2. **Right Triangle tab:** Toggle `L2`, `L1`, and `Huber` on the default `3.0 / 4.1 / 5.0` triangle and confirm the SVG diagram and residuals update live. Set all three tolerances to `0` and verify it displays `All 3 sides locked` with no error or `NaN`.
+3. **Fenceline Fit tab:** Confirm the 5-post preset loads with P5 highlighted as an outlier under `L1`. Switch between `L2`, `L1`, and `Huber` to compare the shift/rotation and residual distances, then click **Copy results for Excel (TSV)**.
+4. **Line & Curve Fit tab:** Confirm the outlier line preset snaps to `y = 2x + 1` under `Linear L1` vs getting pulled under `Linear L2`. Click **Curved calibration preset**, switch model to **Polynomial curve**, drag the degree slider `2..4`, and test pasting only 3 rows with degree 4 to verify the friendly error banner.
+5. **Formula Presets tab:** Switch between all three static presets (`Right Triangle`, `Rectangle Area & Perimeter`, `Simple Elevation Loop`), toggle `L2`/`L1`/`Huber`, and edit values/tolerances to verify live updates beside the read-only JS snippet.
+
+## Code improvement opportunities
+- Once Ticket `09` (Traverse & Network tabs) merges, verify tab bar wrapping on narrow mobile screens and extract the shared `createLossToggle` and `mountSvg` DOM helpers into a tiny shared UI module under `docs/playground/`.
+- Consider handling the `all-locked` (`tolerance: 0` on every input) case directly inside `src/adjust.ts` so both library callers and browser demos get identical behavior without a wrapper guard.
+
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` (handed back to parent Overseer — subagent spawning unavailable in this context).
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first at agreed seam (`testing.md`)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] TDD failing tests first at agreed seam (`testing.md`)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
 - [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
 - [ ] Set status per `Review:` tier (`gate` → `ready-for-review`) & commit
