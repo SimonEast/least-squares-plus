@@ -1,6 +1,6 @@
 # 12 — Playground UX Polish, Tab Order, Highest-Power Polynomials & Live "Show code"
 
-- **Status:** claimed
+- **Status:** resolved
 - **Type:** feature
 - **Review:** auto
 - **Track:** showcase-site
@@ -49,18 +49,18 @@ Implement the CEO's post-launch polish batch across the showcase site playground
    - Update `tests/site-dom-integration.test.ts` (`happy-dom`): verify tab order starts with **Line & Curve Fit** (`aria-selected="true"`), mobile `.header-inner` does not reset horizontal padding to `0`, and every one of the 6 tabs has a working **Show code** button that reveals a non-empty `'least-squares-plus'` JS snippet updating when controls change.
 
 ## Acceptance Criteria
-- [ ] Mobile portrait `.header-inner` preserves `16px` left/right padding from `.container`.
-- [ ] Tabs appear in order: Line & Curve Fit, Traverse, Network, Fenceline Fit, Right Triangle, Formula Examples (with Line & Curve Fit active by default).
-- [ ] Polynomial degree slider ranges `2` to `6`, with friendly `distinctXCount` guard.
-- [ ] Displayed polynomial and linear equations render highest-power-first (`y = mx + b`, `ax³ + bx² + cx + d`).
-- [ ] All 6 tabs include a working **Show code** toggle + **Copy code** button generating live ES module JS reflecting current inputs and options.
-- [ ] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` all pass 100%.
+- [x] Mobile portrait `.header-inner` preserves `16px` left/right padding from `.container`.
+- [x] Tabs appear in order: Line & Curve Fit, Traverse, Network, Fenceline Fit, Right Triangle, Formula Examples (with Line & Curve Fit active by default).
+- [x] Polynomial degree slider ranges `2` to `6`, with friendly `distinctXCount` guard.
+- [x] Displayed polynomial and linear equations render highest-power-first (`y = mx + b`, `ax³ + bx² + cx + d`).
+- [x] All 6 tabs include a working **Show code** toggle + **Copy code** button generating live ES module JS reflecting current inputs and options.
+- [x] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` all pass 100%.
 
 ## Completion checklist (do not skip)
 - [x] TDD failing tests first at agreed seam (`testing.md`)
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
 
 ## Changes made [2026-12-20]
 - **Why:** Fix mobile header padding, reorder playground tabs so **Line & Curve Fit** is first/default, raise polynomial degree cap from 4 to 6, display polynomial equations highest-power-first, and add a collapsible live **Show code** panel with **Copy code** to all 6 calculators.
@@ -85,7 +85,7 @@ Implement the CEO's post-launch polish batch across the showcase site playground
 5. On each of the 6 tabs, click **Show code** (collapsed by default), verify a dark ES module code block importing from `'least-squares-plus'` expands with a **Copy code** button, edit inputs/toggles (e.g., `loss`, `dms` vs decimal degrees, `lockBearings`, `distanceScaling`, polynomial degree, formula values), and confirm the snippet updates live. Click **Copy code** and verify the button briefly confirms `Copied`.
 
 ## Verification brake
-*(Delegated back to parent Overseer for fresh `/verify-simon` pass.)*
+- **2026-12-20 — PASS** (`Subagent ID: c_efc45eaa1af53242`): Fresh `/verify-simon` read-only audit against `a112be5..HEAD` confirmed all acceptance criteria, zero `innerHTML`/`eval`/`new Function`/Node imports across `docs/`, `14/14` Vitest files / `221/221` tests passing, `npm pack --dry-run` (30 files / `53.5 kB`, `docs/` and `scripts/` excluded), and all 12 generated ES module JS snippets executed cleanly in Node 22.
 
 ## Code improvement opportunities
 - Add a dedicated unit test matrix in `tests/` directly calling each pure snippet generator in `docs/playground/code-snippet.js` (e.g. string-escaping station names containing quotes in `buildNetworkSnippet`).
