@@ -12,9 +12,6 @@ const URLS_FILE = resolve(DOCS_DIR, 'urls.txt');
  * Ticket 18 will clear this list to `[]` so every nav link resolves on disk.
  */
 const PENDING_PAGES = new Set([
-  'learn-curves.html',
-  'learn-surveying.html',
-  'learn-shapes.html',
   'guide-excel.html',
   'guide-cases.html',
 ]);
