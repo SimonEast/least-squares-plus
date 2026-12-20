@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en" data-page="learn-shapes">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>6. Triangles, Polygons &amp; Rigid Best-Fit — Least Squares Plus</title>
+    <meta
+      name="description"
+      content="Adjust right triangles and align measured polygons or fencelines with rigid best-fit without stretching edges."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- partial:header:start -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span>Least Squares Plus</span>
+          <span class="version-pill" id="version-badge">v0.1.0</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="./learn-why.html" class="is-active">Learn</a>
+          <a href="./api.html">API Reference</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <!-- partial:header:end -->
+
+    <div class="container docs-layout">
+      <!-- partial:docs-sidebar:start -->
+      <aside class="docs-sidebar" aria-label="Documentation navigation">
+        <details class="docs-mobile-nav">
+          <summary class="docs-mobile-nav-summary">Documentation menu</summary>
+          <nav class="docs-sidebar-links" aria-label="Documentation sections (mobile)">
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Quick Starts</div>
+              <a href="./start-web.html">Online Calculators</a>
+              <a href="./start-code.html">First Script</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Learn</div>
+              <a href="./learn-why.html">1. Why Measurements Disagree</a>
+              <a href="./learn-core.html">2. Core Concepts</a>
+              <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+              <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+              <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+              <a href="./learn-shapes.html" class="is-active" aria-current="page">6. Triangles &amp; Rigid Fit</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Guides</div>
+              <a href="./guide-excel.html">Excel to Code</a>
+              <a href="./guide-cases.html">Real-World Case Studies</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Reference</div>
+              <a href="./api.html">API Reference</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="docs-sidebar-nav docs-sidebar-links" aria-label="Documentation sections">
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Quick Starts</div>
+            <a href="./start-web.html">Online Calculators</a>
+            <a href="./start-code.html">First Script</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Learn</div>
+            <a href="./learn-why.html">1. Why Measurements Disagree</a>
+            <a href="./learn-core.html">2. Core Concepts</a>
+            <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+            <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+            <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+            <a href="./learn-shapes.html" class="is-active" aria-current="page">6. Triangles &amp; Rigid Fit</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Guides</div>
+            <a href="./guide-excel.html">Excel to Code</a>
+            <a href="./guide-cases.html">Real-World Case Studies</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Reference</div>
+            <a href="./api.html">API Reference</a>
+          </div>
+        </nav>
+      </aside>
+      <!-- partial:docs-sidebar:end -->
+
+      <main class="docs-main" id="top">
+        <article class="docs-article">
+          <header class="docs-article-header">
+            <div class="eyebrow">
+              <span class="badge">Learn · Chapter 6</span>
+              <span class="badge">Shapes &amp; rigid fit</span>
+            </div>
+            <h1>6. Triangles, Polygons &amp; Rigid Best-Fit</h1>
+            <p class="docs-article-lead">
+              Tape a right-angle corner or compare a surveyed fenceline against a title plan. Keep
+              the true shape solid while finding the best fit and spotting any bumped peg.
+            </p>
+          </header>
+
+          <p>
+            <strong>Builds on:</strong>
+            <a href="./learn-core.html#measurement">Measurement</a>,
+            <a href="./learn-core.html#tolerance">Tolerance</a>,
+            <a href="./learn-core.html#residual">Residual</a>, and
+            <a href="./learn-loss.html#l2">L2 vs L1 vs Huber</a>.
+          </p>
+
+          <h2 id="right-triangles">Cleaning up a right triangle</h2>
+          <p>
+            Builders and surveyors check square corners with a 3&ndash;4&ndash;5 triangle. When you
+            measure all three sides, they almost never satisfy <code>a&sup2; + b&sup2; = c&sup2;</code>
+            to the millimetre.
+          </p>
+          <p>
+            Use <a href="./api.html#adjustRightTriangle"><code>adjustRightTriangle</code></a> to
+            make all three sides agree. Set <code>tolerance: 0</code> on any side you know is exact
+            and want to lock:
+          </p>
+          <pre class="code-block"><code>import { adjustRightTriangle } from 'least-squares-plus';
+
+const tri = adjustRightTriangle({
+  a: { value: 3.0, tolerance: 0.1 },
+  b: { value: 4.1, tolerance: 0.1 },
+  c: { value: 5.0, tolerance: 0 }, // locked hypotenuse
+});
+
+console.log({
+  values: tri.values,       // { a: 2.9525, b: 4.0352, c: 5 }
+  residuals: tri.residuals, // { a: -0.0475, b: -0.0648, c: 0 }
+});</code></pre>
+          <p>
+            The hypotenuse stays locked at <code>5.000</code>, while legs <code>a</code> and
+            <code>b</code> share the tiny shortfall cleanly. Compare the three loss modes on the
+            same triangle:
+          </p>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Loss mode</th>
+                  <th class="num"><code>a</code></th>
+                  <th class="num"><code>b</code></th>
+                  <th class="num"><code>c</code> (locked)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>L2</strong> (<code>'l2'</code>, default)</td>
+                  <td class="num">2.9525</td>
+                  <td class="num">4.0352</td>
+                  <td class="num">5.0000</td>
+                </tr>
+                <tr>
+                  <td><strong>L1</strong> (<code>'l1'</code>)</td>
+                  <td class="num">2.9579</td>
+                  <td class="num">4.0312</td>
+                  <td class="num">5.0000</td>
+                </tr>
+                <tr>
+                  <td><strong>Huber</strong> (<code>k: 1.345</code>)</td>
+                  <td class="num">2.9525</td>
+                  <td class="num">4.0352</td>
+                  <td class="num">5.0000</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Because both side Residuals are smaller than the Huber cutoff
+            (<code>1.345 &times; 0.1 = 0.1345</code>), Huber produces the exact same smooth answer
+            as L2 here.
+          </p>
+
+          <h2 id="rigid-fit">Rigid best-fit of a polygon or fenceline</h2>
+          <p>
+            Imagine you measured four fence corners in the field and want to lay them on top of a
+            title plan. You need a <strong>rigid fit</strong>: imagine tracing the fence onto a
+            rigid piece of cardboard, then <strong>sliding</strong> and <strong>rotating</strong>
+            it into place.
+          </p>
+          <p>
+            A rigid fit <strong>never stretches a side</strong> and <strong>never warps a corner
+            angle</strong>. Use <a href="./api.html#fitPolygon"><code>fitPolygon</code></a> to solve
+            for the best shift (<code>shiftEast</code>, <code>shiftNorth</code>) and clockwise
+            rotation (<code>rotationDeg</code>):
+          </p>
+          <pre class="code-block"><code>import { fitPolygon } from 'least-squares-plus';
+
+// Title plan: a 20 m x 10 m rectangle
+const target = [
+  { east: 0,  north: 0 },
+  { east: 20, north: 0 },
+  { east: 20, north: 10 },
+  { east: 0,  north: 10 },
+];
+
+// Field measurements rotated 15 deg clockwise, shifted (+100, +50),
+// with corner #3 (index 2) bumped 0.6 m east!
+const rad = (15 * Math.PI) / 180;
+const c = Math.cos(rad);
+const s = Math.sin(rad);
+const measured = target.map((p, i) =&gt; {
+  const dx = p.east - 100;
+  const dy = p.north - 50;
+  const east = dx * c - dy * s;
+  const north = dx * s + dy * c;
+  if (i === 2) {
+    return { east: east + 0.6 * c, north: north + 0.6 * s, tolerance: 0.05 };
+  }
+  return { east, north, tolerance: 0.05 };
+});
+
+const l2 = fitPolygon({ measured, target }, { loss: 'l2' });
+const l1 = fitPolygon({ measured, target }, { loss: 'l1' });
+const huber = fitPolygon({ measured, target }, { loss: { type: 'huber', k: 1.345 } });</code></pre>
+
+          <h2 id="spotting-bumped-peg">Spotting a bumped peg with L1 and Huber</h2>
+          <p>
+            Look at what happens in Node 22 when one fence peg is bumped <code>0.600 m</code> out of
+            place:
+          </p>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Loss mode</th>
+                  <th class="num"><code>shiftEast</code></th>
+                  <th class="num"><code>shiftNorth</code></th>
+                  <th class="num"><code>rotationDeg</code></th>
+                  <th class="num">Corner Residuals (m)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>True placement</td>
+                  <td class="num">100.000</td>
+                  <td class="num">50.000</td>
+                  <td class="num">15.000&deg;</td>
+                  <td class="num"><code>0, 0, 0.600, 0</code></td>
+                </tr>
+                <tr>
+                  <td><strong>L2</strong> (<code>'l2'</code>)</td>
+                  <td class="num">99.582</td>
+                  <td class="num">50.532</td>
+                  <td class="num">14.660&deg;</td>
+                  <td class="num"><code>0.134, 0.134, 0.425, 0.189</code></td>
+                </tr>
+                <tr>
+                  <td><strong>L1</strong> (<code>'l1'</code>)</td>
+                  <td class="num">100.000</td>
+                  <td class="num">50.000</td>
+                  <td class="num">15.000&deg;</td>
+                  <td class="num"><code>0, 0, 0.600, 0</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Huber</strong> (<code>k: 1.345</code>)</td>
+                  <td class="num">99.934</td>
+                  <td class="num">50.084</td>
+                  <td class="num">14.946&deg;</td>
+                  <td class="num"><code>0.022, 0.021, 0.571, 0.030</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            L2 smears the bumped peg across all four corners, making the good pegs look 13&ndash;19
+            cm off. <strong>L1</strong> locks the three good pegs straight onto the title plan and
+            hands you the full <code>0.600 m</code> Residual right on the bad peg.
+            <strong>Huber</strong> lands nearly as close while still smoothing small noise on clean
+            corners.
+          </p>
+
+          <details class="docs-aside">
+            <summary>How does <code>rotationDeg</code> match surveying Bearings?</summary>
+            <div class="docs-aside-body">
+              <p>
+                <a href="./api.html#fitPolygon"><code>fitPolygon</code></a> measures
+                <code>rotationDeg</code> <strong>clockwise from North</strong>, kept between 180° left and 180° right (<code>(-180, 180]</code>). That matches the surveying Bearing convention introduced
+                in <a href="./learn-surveying.html#bearings-and-dms">5. Surveying Adjustments</a>.
+              </p>
+              <p>
+                If you pass a point with <code>tolerance: 0</code>, that corner is held fixed while
+                the rest of the shape rotates around it to line up with the remaining targets.
+              </p>
+            </div>
+          </details>
+
+          <div class="docs-callout is-tip">
+            <div class="docs-callout-title">Put it all together</div>
+            <p>
+              Explore <a href="./guide-cases.html">Real-World Case Studies</a> to see complete
+              end-to-end adjustments, or open <a href="./guide-excel.html">Excel to Code</a> to
+              move spreadsheet data straight into a script.
+            </p>
+          </div>
+        </article>
+
+        <!-- partial:prev-next:start -->
+        <nav class="docs-prev-next" aria-label="Page pagination">
+          <a class="docs-prev-next-card is-prev" href="./learn-surveying.html">
+            <span class="docs-prev-next-label">&larr; Previous · Learn</span>
+            <span class="docs-prev-next-title">5. Surveying Adjustments</span>
+          </a>
+          <a class="docs-prev-next-card is-next" href="./guide-excel.html">
+            <span class="docs-prev-next-label">Next · Guides &rarr;</span>
+            <span class="docs-prev-next-title">Excel to Code</span>
+          </a>
+        </nav>
+        <!-- partial:prev-next:end -->
+      </main>
+    </div>
+
+    <!-- partial:footer:start -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Least Squares Plus</strong> <span id="footer-version">v0.1.0</span> · MIT License
+          · Zero runtime dependencies
+        </div>
+        <div class="footer-links">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">Source on GitHub</a>
+          <a href="https://github.com/SimonEast/least-squares-plus#readme">README</a>
+          <a href="https://www.npmjs.com/package/least-squares-plus">npm</a>
+        </div>
+      </div>
+    </footer>
+    <!-- partial:footer:end -->
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

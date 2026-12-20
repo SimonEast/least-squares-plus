@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en" data-page="learn-surveying">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>5. Surveying Adjustments: Bearings, Traverses &amp; Networks — Least Squares Plus</title>
+    <meta
+      name="description"
+      content="Adjust surveying bearings, D.MMSS angles, closed traverses, and multi-loop networks with balanced tolerances."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- partial:header:start -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span>Least Squares Plus</span>
+          <span class="version-pill" id="version-badge">v0.1.0</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="./learn-why.html" class="is-active">Learn</a>
+          <a href="./api.html">API Reference</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <!-- partial:header:end -->
+
+    <div class="container docs-layout">
+      <!-- partial:docs-sidebar:start -->
+      <aside class="docs-sidebar" aria-label="Documentation navigation">
+        <details class="docs-mobile-nav">
+          <summary class="docs-mobile-nav-summary">Documentation menu</summary>
+          <nav class="docs-sidebar-links" aria-label="Documentation sections (mobile)">
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Quick Starts</div>
+              <a href="./start-web.html">Online Calculators</a>
+              <a href="./start-code.html">First Script</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Learn</div>
+              <a href="./learn-why.html">1. Why Measurements Disagree</a>
+              <a href="./learn-core.html">2. Core Concepts</a>
+              <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+              <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+              <a href="./learn-surveying.html" class="is-active" aria-current="page">5. Surveying Adjustments</a>
+              <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Guides</div>
+              <a href="./guide-excel.html">Excel to Code</a>
+              <a href="./guide-cases.html">Real-World Case Studies</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Reference</div>
+              <a href="./api.html">API Reference</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="docs-sidebar-nav docs-sidebar-links" aria-label="Documentation sections">
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Quick Starts</div>
+            <a href="./start-web.html">Online Calculators</a>
+            <a href="./start-code.html">First Script</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Learn</div>
+            <a href="./learn-why.html">1. Why Measurements Disagree</a>
+            <a href="./learn-core.html">2. Core Concepts</a>
+            <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+            <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+            <a href="./learn-surveying.html" class="is-active" aria-current="page">5. Surveying Adjustments</a>
+            <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Guides</div>
+            <a href="./guide-excel.html">Excel to Code</a>
+            <a href="./guide-cases.html">Real-World Case Studies</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Reference</div>
+            <a href="./api.html">API Reference</a>
+          </div>
+        </nav>
+      </aside>
+      <!-- partial:docs-sidebar:end -->
+
+      <main class="docs-main" id="top">
+        <article class="docs-article">
+          <header class="docs-article-header">
+            <div class="eyebrow">
+              <span class="badge">Learn · Chapter 5</span>
+              <span class="badge">Surveying geometry</span>
+            </div>
+            <h1>5. Surveying Adjustments: Bearings, Traverses &amp; Networks</h1>
+            <p class="docs-article-lead">
+              Walk around a block measuring every angle and distance, and you rarely land back on
+              the exact peg where you started. Here is how to close the gap cleanly.
+            </p>
+          </header>
+
+          <p>
+            <strong>Builds on:</strong>
+            <a href="./learn-core.html#measurement">Measurement</a>,
+            <a href="./learn-core.html#tolerance">Tolerance</a>,
+            <a href="./learn-core.html#residual">Residual</a>, and
+            <a href="./learn-loss.html#l2">L2 vs L1 vs Huber</a>.
+          </p>
+
+          <h2 id="bearings-and-dms">Bearings and <code>D.MMSS</code> notation</h2>
+          <p>
+            A <strong>Bearing</strong> is a horizontal direction measured clockwise from North, from
+            <code>0&deg;</code> to <code>360&deg;</code>. North is <code>0&deg;</code>, East is
+            <code>90&deg;</code>, South is <code>180&deg;</code>, and West is <code>270&deg;</code>.
+          </p>
+          <p>
+            Field books often pack degrees, minutes, and seconds into one number called
+            <strong>D.MMSS</strong>. For example, <code>45.3015</code> means 45&deg; 30&prime;
+            15&Prime;. Convert it to decimal degrees with
+            <a href="./api.html#dms"><code>dms</code></a>, and convert back with
+            <a href="./api.html#toDms"><code>toDms</code></a>:
+          </p>
+          <pre class="code-block"><code>import { dms, toDms } from 'least-squares-plus';
+
+console.log(dms(45.3015));        // 45.504166666666656
+console.log(toDms(dms(45.3015))); // 45.3015
+console.log(dms(359.45));         // 359.75</code></pre>
+          <p>
+            The solver handles wrap-around across North automatically, so a Bearing of
+            <code>359.9&deg;</code> and <code>0.1&deg;</code> are treated as only
+            <code>0.2&deg;</code> apart.
+          </p>
+
+          <h2 id="traverse-misclosure">Closing a Traverse and measuring Misclosure</h2>
+          <p>
+            A <strong>Traverse</strong> is a single chain or closed loop of measured
+            <strong>Legs</strong> starting from a <strong>Fixed Point</strong>. Each Leg holds a
+            Bearing, a horizontal distance, and optional Tolerances.
+          </p>
+          <p>
+            When you plot the raw Legs end-to-end, the gap between where you land and where you are
+            supposed to close is the <strong>Misclosure</strong>. Pass the Legs to
+            <a href="./api.html#adjustTraverse"><code>adjustTraverse</code></a> to measure the
+            Misclosure and close the loop:
+          </p>
+          <pre class="code-block"><code>import { adjustTraverse, dms } from 'least-squares-plus';
+
+const legs = [
+  { bearing: dms(90.0),   distance: 100.0,  bearingTolerance: 0.01, distanceTolerance: 0.02 },
+  { bearing: dms(180.0),  distance: 80.05,  bearingTolerance: 0.01, distanceTolerance: 0.02 },
+  { bearing: dms(270.0),  distance: 99.96,  bearingTolerance: 0.01, distanceTolerance: 0.02 },
+  { bearing: dms(0.0130), distance: 80.0,   bearingTolerance: 0.01, distanceTolerance: 0.02 },
+];
+
+const trav = adjustTraverse(legs, { startPoint: { east: 0, north: 0 } });
+
+console.log({
+  before: trav.misclosureBefore,
+  // { east: 0.0749, north: -0.05, distance: 0.0901 }
+  afterDist: trav.misclosureAfter.distance, // 5.89e-14 (closed!)
+  converged: trav.converged,                // true
+});</code></pre>
+          <p>
+            Before adjustment, the loop misses the start peg by <code>0.0749 m</code> East and
+            <code>-0.0500 m</code> North (a straight-line Misclosure of <code>0.0901 m</code>).
+            After adjustment, the loop closes completely:
+          </p>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Leg</th>
+                  <th class="num">Bearing Residual (&deg;)</th>
+                  <th class="num">Adjusted distance (m)</th>
+                  <th class="num">Distance Residual (m)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Leg 1 (East)</td>
+                  <td class="num">-0.0062</td>
+                  <td class="num">99.9748</td>
+                  <td class="num">-0.0252</td>
+                </tr>
+                <tr>
+                  <td>Leg 2 (South)</td>
+                  <td class="num">+0.0088</td>
+                  <td class="num">80.0358</td>
+                  <td class="num">-0.0142</td>
+                </tr>
+                <tr>
+                  <td>Leg 3 (West)</td>
+                  <td class="num">+0.0062</td>
+                  <td class="num">99.9852</td>
+                  <td class="num">+0.0252</td>
+                </tr>
+                <tr>
+                  <td>Leg 4 (North)</td>
+                  <td class="num">-0.0088</td>
+                  <td class="num">80.0142</td>
+                  <td class="num">+0.0142</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2 id="lock-bearings">Holding Bearings fixed with <code>lockBearings</code></h2>
+          <p>
+            If your Bearings come from a trusted control sheet and only your taped distances should
+            move, set <code>lockBearings: true</code>. Every Bearing stays frozen and the distances
+            absorb the entire Misclosure:
+          </p>
+          <pre class="code-block"><code>const locked = adjustTraverse(legs, {
+  startPoint: { east: 0, north: 0 },
+  lockBearings: true,
+});
+
+// Adjusted distances shift slightly further to close the loop:
+// [99.9625, 80.025, 99.9975, 80.025]
+// Distance residuals:
+// [-0.0375, -0.025, +0.0375, +0.025]</code></pre>
+
+          <h2 id="networks">Multi-loop blocks with <code>adjustNetwork</code></h2>
+          <p>
+            A single loop is a Traverse. As soon as you add a cross-tie across the middle or join two
+            loops together, you have a <strong>Network</strong> of <strong>Stations</strong> linked
+            by Legs.
+          </p>
+          <p>
+            Use <a href="./api.html#adjustNetwork"><code>adjustNetwork</code></a> whenever a
+            Station has more than two Legs meeting at it. You only need to list your
+            <code>fixedPoints</code>; the solver works out starting coordinates for every other
+            Station automatically:
+          </p>
+          <pre class="code-block"><code>import { adjustNetwork } from 'least-squares-plus';
+
+const net = adjustNetwork({
+  fixedPoints: { A: { east: 0, north: 0 } },
+  legs: [
+    { from: 'A', to: 'B', bearing: 90,  distance: 100.0,  bearingTolerance: 0.01, distanceTolerance: 0.02 },
+    { from: 'B', to: 'C', bearing: 0,   distance: 100.0,  bearingTolerance: 0.01, distanceTolerance: 0.02 },
+    { from: 'C', to: 'D', bearing: 270, distance: 100.04, bearingTolerance: 0.01, distanceTolerance: 0.02 },
+    { from: 'D', to: 'A', bearing: 180, distance: 99.98,  bearingTolerance: 0.01, distanceTolerance: 0.02 },
+    { from: 'A', to: 'C', bearing: 45,  distance: 141.45, bearingTolerance: 0.01, distanceTolerance: 0.02 },
+  ],
+});
+
+console.log(net.points);
+// A: { east: 0,       north: 0 }
+// B: { east: 100.012, north: 0.001 }
+// C: { east: 100.022, north: 100.003 }
+// D: { east: -0.008,  north: 99.993 }</code></pre>
+
+          <h2 id="distance-scaling">Short legs vs long legs: <code>distanceScaling</code></h2>
+          <p>
+            Suppose an open line runs East along two Legs: a short <code>20 m</code> Leg and a long
+            <code>500 m</code> Leg. Together they fall <code>0.20 m</code> short of the known end
+            Fixed Point at <code>east: 520.2</code>.
+          </p>
+          <p>
+            The <code>distanceScaling</code> option controls how the solver shares that gap:
+          </p>
+          <pre class="code-block"><code>const openLegs = [
+  { bearing: 90, distance: 20,  bearingTolerance: 0.01, distanceTolerance: 0.02 },
+  { bearing: 90, distance: 500, bearingTolerance: 0.01, distanceTolerance: 0.02 },
+];
+
+// Default: 'absolute' gives both legs the exact same wiggle room
+const abs = adjustTraverse(openLegs, {
+  startPoint: { east: 0, north: 0 },
+  endPoint: { east: 520.2, north: 0 },
+  distanceScaling: 'absolute',
+});
+
+// 'proportional' scales wiggle room with leg length
+const prop = adjustTraverse(openLegs, {
+  startPoint: { east: 0, north: 0 },
+  endPoint: { east: 520.2, north: 0 },
+  distanceScaling: 'proportional',
+});</code></pre>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th><code>distanceScaling</code></th>
+                  <th class="num">20 m Leg Residual</th>
+                  <th class="num">500 m Leg Residual</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>'absolute'</code> (default)</td>
+                  <td class="num">+0.1000 m</td>
+                  <td class="num">+0.1000 m</td>
+                </tr>
+                <tr>
+                  <td><code>'proportional'</code></td>
+                  <td class="num">+0.0003 m</td>
+                  <td class="num">+0.1997 m</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            With <code>'absolute'</code>, the short <code>20 m</code> tape gets stretched by half a
+            percent. With <code>'proportional'</code>, the long <code>500 m</code> Leg carries
+            nearly all of the correction.
+          </p>
+
+          <h2 id="balancing-tolerances">Balancing Bearing vs distance Tolerances</h2>
+          <p>
+            A tiny angle error moves the far end of a long Leg much further than it moves the end of
+            a short Leg. Use the quick sine rule to see the sideways shift:
+          </p>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Leg length</th>
+                  <th class="num">Bearing Tolerance</th>
+                  <th class="num">Sideways shift at the far end</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>100 m</td>
+                  <td class="num">0.01&deg;</td>
+                  <td class="num"><code>100 &times; sin(0.01&deg;) &approx; 0.0175 m</code></td>
+                </tr>
+                <tr>
+                  <td>1,000 m</td>
+                  <td class="num">0.01&deg;</td>
+                  <td class="num"><code>1,000 &times; sin(0.01&deg;) &approx; 0.1745 m</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            If your long Legs swing too freely compared to your distances, tighten
+            <code>bearingTolerance</code> or switch to <code>distanceScaling: 'proportional'</code>.
+          </p>
+
+          <details class="docs-aside">
+            <summary>Can I adjust a Network with only distances or only Bearings?</summary>
+            <div class="docs-aside-body">
+              <p>
+                Yes. In <a href="./api.html#adjustNetwork"><code>adjustNetwork</code></a>, both
+                <code>bearing</code> and <code>distance</code> are optional on each Leg. Just make
+                sure every free Station has enough Measurements connecting it to at least one Fixed
+                Point so its location is tied to a Fixed Point.
+              </p>
+            </div>
+          </details>
+
+          <div class="docs-callout is-tip">
+            <div class="docs-callout-title">See it on real problems</div>
+            <p>
+              Check <a href="./guide-cases.html">Real-World Case Studies</a> for property loop
+              closures and blunder hunting &mdash; or continue to
+              <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>.
+            </p>
+          </div>
+        </article>
+
+        <!-- partial:prev-next:start -->
+        <nav class="docs-prev-next" aria-label="Page pagination">
+          <a class="docs-prev-next-card is-prev" href="./learn-curves.html">
+            <span class="docs-prev-next-label">&larr; Previous · Learn</span>
+            <span class="docs-prev-next-title">4. Lines &amp; Curves</span>
+          </a>
+          <a class="docs-prev-next-card is-next" href="./learn-shapes.html">
+            <span class="docs-prev-next-label">Next · Learn &rarr;</span>
+            <span class="docs-prev-next-title">6. Triangles &amp; Rigid Fit</span>
+          </a>
+        </nav>
+        <!-- partial:prev-next:end -->
+      </main>
+    </div>
+
+    <!-- partial:footer:start -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Least Squares Plus</strong> <span id="footer-version">v0.1.0</span> · MIT License
+          · Zero runtime dependencies
+        </div>
+        <div class="footer-links">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">Source on GitHub</a>
+          <a href="https://github.com/SimonEast/least-squares-plus#readme">README</a>
+          <a href="https://www.npmjs.com/package/least-squares-plus">npm</a>
+        </div>
+      </div>
+    </footer>
+    <!-- partial:footer:end -->
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

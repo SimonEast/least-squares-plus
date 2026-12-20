@@ -7,6 +7,13 @@ It ships as pure ES modules with **zero runtime dependencies**, runs identically
 - **Try the live calculators:** [https://simoneast.github.io/least-squares-plus/#playground](https://simoneast.github.io/least-squares-plus/#playground)
 - **Website & interactive API guide:** [https://simoneast.github.io/least-squares-plus/](https://simoneast.github.io/least-squares-plus/) · [JavaScript & TypeScript API](https://simoneast.github.io/least-squares-plus/api.html)
 
+## Full Documentation
+
+- **Quick Starts:** [Online Calculators](https://simoneast.github.io/least-squares-plus/start-web.html) · [Running Your First Script](https://simoneast.github.io/least-squares-plus/start-code.html)
+- **Learn:** [Why Measurements Disagree](https://simoneast.github.io/least-squares-plus/learn-why.html)
+- **Guides:** [Cleaning Up Excel Data](https://simoneast.github.io/least-squares-plus/guide-excel.html) · [Real-World Case Studies](https://simoneast.github.io/least-squares-plus/guide-cases.html)
+- **Reference:** [Complete API Reference](https://simoneast.github.io/least-squares-plus/api.html)
+
 ```js
 import { adjustRightTriangle } from 'least-squares-plus';
 

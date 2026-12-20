@@ -11,10 +11,11 @@ const REPO_ROOT = resolve(import.meta.dirname, '..');
 const PARTIALS_DIR = resolve(REPO_ROOT, 'site-partials');
 const DOCS_DIR = resolve(REPO_ROOT, 'docs');
 
-describe('shared site layout partials (Ticket 11)', () => {
+describe('shared site layout partials (Tickets 11 & 15)', () => {
   test.each([
     ['site-partials/header.html', resolve(PARTIALS_DIR, 'header.html')],
     ['site-partials/footer.html', resolve(PARTIALS_DIR, 'footer.html')],
+    ['site-partials/docs-sidebar.html', resolve(PARTIALS_DIR, 'docs-sidebar.html')],
     ['scripts/build-site.mjs', resolve(REPO_ROOT, 'scripts', 'build-site.mjs')],
   ])('%s exists', (_label, filePath) => {
     expect(existsSync(filePath)).toBe(true);
@@ -53,7 +54,19 @@ describe('shared site layout partials (Ticket 11)', () => {
       const renderedHeader = renderPartial(partials.header, pageKey);
       const renderedFooter = renderPartial(partials.footer, pageKey);
       expect(renderedHeader).toContain(`href="${expectedActiveHref}" class="is-active"`);
+      expect(renderedHeader).toContain('href="./learn-why.html"');
       expect(renderedFooter).toContain(`href="${expectedFooterAltHref}"`);
+    },
+  );
+
+  test.each(['start-web', 'start-code', 'learn-why', 'learn-core', 'guide-excel'])(
+    'renderPartial highlights Learn nav link for %s',
+    (pageKey) => {
+      const partials = loadSitePartials(REPO_ROOT);
+      const renderedHeader = renderPartial(partials.header, pageKey);
+      const renderedSidebar = renderPartial(partials.docsSidebar, pageKey);
+      expect(renderedHeader).toContain('href="./learn-why.html" class="is-active"');
+      expect(renderedSidebar).toContain(`href="./${pageKey}.html" class="is-active" aria-current="page"`);
     },
   );
 
@@ -72,6 +85,7 @@ describe('shared site layout partials (Ticket 11)', () => {
     const apiHtml = readFileSync(resolve(DOCS_DIR, 'api.html'), 'utf8');
     for (const html of [indexHtml, apiHtml]) {
       expect(html).not.toContain('{{INDEX_ACTIVE}}');
+      expect(html).not.toContain('{{LEARN_ACTIVE}}');
       expect(html).not.toContain('{{API_ACTIVE}}');
       expect(html).not.toContain('{{FOOTER_ALT_LINK}}');
     }

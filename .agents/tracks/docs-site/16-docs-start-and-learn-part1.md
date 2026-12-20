@@ -1,6 +1,6 @@
 # 16 — Docs Content Part 1: Quick Starts + Learn Chapters 1–3
 
-- **Status:** ready
+- **Status:** resolved
 - **Type:** docs
 - **Review:** auto
 - **Track:** docs-site
@@ -34,7 +34,33 @@ Write the first 5 progressive, high-school-maths-friendly documentation pages fo
 - [ ] Zero broken internal links/anchors; `tests/docs-perfect.test.ts` and full test suite pass 100%.
 
 ## Completion checklist (do not skip)
-- [ ] Write pages + verify examples in Node 22
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] Write pages + verify examples in Node 22
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
+
+## Changes made [2026-12-20]
+- **Why:** Provide the two zero-barrier Quick Starts and the first three high-school-maths Learn chapters so readers can go from zero install to understanding Measurements, Tolerances, Residuals, Convergence, and L2/L1/Huber loss selection.
+- **Special things to note:**
+  - Every worked numeric JavaScript example was executed directly in Node 22 against `dist/index.js` and its exact outputs were copied verbatim into the docs (including the 1D room-width example with `tolerance: 0.02` so Huber visibly caps the typo instead of falling inside `k * 1`).
+  - Added minimal `id="<exportName>"` anchor attributes on the existing `<h3>`/`<code>` headings in `docs/api.html` (`adjust`, `adjustRightTriangle`, `adjustTraverse`, `adjustNetwork`, `fitPolygon`, `dms`, `toDms`, `fitLinear`, `fitLinearL1`, `fitPolynomial`, `fitNonlinear`) so every `api.html#<exportName>` cross-link resolves strictly in `tests/docs-perfect.test.ts` ahead of Ticket 18's full Reference upgrade.
+  - Replaced `"shot"` with `"reading"` in `docs/learn-loss.html` to adhere strictly to `GLOSSARY.md`.
+- **Change outline:**
+  - Created `docs/start-web.html`, `docs/start-code.html`, `docs/learn-why.html`, `docs/learn-core.html`, `docs/learn-loss.html`.
+  - Added matching `id` anchors in `docs/api.html`.
+  - Regenerated shared partials and `docs/urls.txt` via `npm run build:site`.
+  - Removed the 5 created pages from `PENDING_PAGES` (`tests/docs-perfect.test.ts`) and `pendingDocsPages` (`tests/site-smoke.test.ts`).
+
+## Steps to verify
+1. Run `export PATH="/home/spark/.local/node22/bin:$PATH" && npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` — expect 17/17 test files (278/278 tests) passing.
+2. Open the local site (`npm run serve`) and click through:
+   - **Quick Starts:** `start-web.html` (check calculator table links and `api.html#...` anchors) and `start-code.html` (check collapsible troubleshooting aside and jsDelivr CDN snippet).
+   - **Learn 1–3:** `learn-why.html`, `learn-core.html` (check anchors `#measurement`, `#tolerance`, `#locking`, `#residual`, `#redundancy`, `#convergence`, and the Levenberg-Marquardt `<details class="docs-aside">`), and `learn-loss.html` (check L2/L1/Huber room-width and sensor-line comparison tables).
+3. On mobile width (`< 900px`), confirm the `Documentation menu` collapsible sidebar and prev/next pagination cards render and navigate cleanly.
+
+## Code improvement opportunities
+- When Ticket 18 upgrades `docs/api.html` to dedicated per-export entries, move the temporary inline `id="fitLinear"` / `id="fitLinearL1"` / `id="dms"` / `id="toDms"` attributes onto their dedicated `<h2>`/`<h3>` Reference headings and clear `PENDING_EXPORTS` in `tests/docs-perfect.test.ts`.
+- Consider adding an automated Vitest check that extracts and executes the JS code blocks from `learn-*.html` and `start-code.html` directly against `dist/index.js` so future solver changes cannot drift from the documented numbers.
+
+## Verification brake
+- **2026-12-20 — PASS (Batched Tickets 15–18)** (`Subagent ID: c_6bd8d6ec42ed064b`): Independent `/verify-simon` + `/perfect-docs` technical accuracy & low-jargon style audit against `2798302..HEAD` confirmed zero blocking issues, 9/9 worked JS examples matched Node 22 verbatim, 100% export coverage & Learn cross-links, `17/17` Vitest files / `279/279` tests passing, and `npm pack --dry-run` clean (30 files / `53.5 kB`). Low-jargon polish feedback applied before merge.

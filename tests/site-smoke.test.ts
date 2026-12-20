@@ -108,8 +108,12 @@ describe('showcase site files and subpath safety', () => {
     expect(localRefs).toContain('./styles.css');
     expect(localRefs).toContain('./main.js');
 
+    // All header/docs-sidebar pages exist on disk as of Ticket 18.
+    const pendingDocsPages = new Set<string>([]);
+
     for (const ref of localRefs) {
       const cleanRef = ref.split('#')[0]!.split('?')[0]!;
+      if (pendingDocsPages.has(cleanRef)) continue;
       expect(existsSync(resolve(DOCS_DIR, cleanRef)), `Missing HTML asset: ${cleanRef}`).toBe(true);
     }
   });

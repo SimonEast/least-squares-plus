@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en" data-page="learn-curves">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>4. Fitting Lines, Curves &amp; Custom Formulas — Least Squares Plus</title>
+    <meta
+      name="description"
+      content="Fit straight lines, polynomial curves, custom nonlinear models, and arbitrary formulas with verified JavaScript examples."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- partial:header:start -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span>Least Squares Plus</span>
+          <span class="version-pill" id="version-badge">v0.1.0</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="./learn-why.html" class="is-active">Learn</a>
+          <a href="./api.html">API Reference</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <!-- partial:header:end -->
+
+    <div class="container docs-layout">
+      <!-- partial:docs-sidebar:start -->
+      <aside class="docs-sidebar" aria-label="Documentation navigation">
+        <details class="docs-mobile-nav">
+          <summary class="docs-mobile-nav-summary">Documentation menu</summary>
+          <nav class="docs-sidebar-links" aria-label="Documentation sections (mobile)">
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Quick Starts</div>
+              <a href="./start-web.html">Online Calculators</a>
+              <a href="./start-code.html">First Script</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Learn</div>
+              <a href="./learn-why.html">1. Why Measurements Disagree</a>
+              <a href="./learn-core.html">2. Core Concepts</a>
+              <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+              <a href="./learn-curves.html" class="is-active" aria-current="page">4. Lines &amp; Curves</a>
+              <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+              <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Guides</div>
+              <a href="./guide-excel.html">Excel to Code</a>
+              <a href="./guide-cases.html">Real-World Case Studies</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Reference</div>
+              <a href="./api.html">API Reference</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="docs-sidebar-nav docs-sidebar-links" aria-label="Documentation sections">
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Quick Starts</div>
+            <a href="./start-web.html">Online Calculators</a>
+            <a href="./start-code.html">First Script</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Learn</div>
+            <a href="./learn-why.html">1. Why Measurements Disagree</a>
+            <a href="./learn-core.html">2. Core Concepts</a>
+            <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+            <a href="./learn-curves.html" class="is-active" aria-current="page">4. Lines &amp; Curves</a>
+            <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+            <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Guides</div>
+            <a href="./guide-excel.html">Excel to Code</a>
+            <a href="./guide-cases.html">Real-World Case Studies</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Reference</div>
+            <a href="./api.html">API Reference</a>
+          </div>
+        </nav>
+      </aside>
+      <!-- partial:docs-sidebar:end -->
+
+      <main class="docs-main" id="top">
+        <article class="docs-article">
+          <header class="docs-article-header">
+            <div class="eyebrow">
+              <span class="badge">Learn · Chapter 4</span>
+              <span class="badge">Curves &amp; formulas</span>
+            </div>
+            <h1>4. Fitting Lines, Curves &amp; Custom Formulas</h1>
+            <p class="docs-article-lead">
+              You have a table of paired readings and want one clean rule that predicts new values.
+              Pick the simplest shape that matches how your system actually behaves.
+            </p>
+          </header>
+
+          <p>
+            <strong>Builds on:</strong>
+            <a href="./learn-core.html#measurement">Measurement</a>,
+            <a href="./learn-core.html#tolerance">Tolerance</a>,
+            <a href="./learn-core.html#residual">Residual</a>, and
+            <a href="./learn-loss.html#l2">L2 vs L1 vs Huber</a>.
+          </p>
+
+          <h2 id="straight-lines">Straight lines</h2>
+          <p>
+            Many everyday relationships climb or fall at a steady rate. Think of a spring stretching
+            under load or a sensor voltage rising with temperature.
+          </p>
+          <p>
+            Use <a href="./api.html#fitLinear"><code>fitLinear</code></a> to find the best
+            straight line <code>y = slope &times; x + intercept</code>. If a stray typo might sit
+            in the table, use <a href="./api.html#fitLinearL1"><code>fitLinearL1</code></a> (or
+            pass <code>loss: 'l1'</code>) so that single spike does not tilt the line.
+          </p>
+          <pre class="code-block"><code>import { fitLinear } from 'least-squares-plus';
+
+const line = fitLinear({
+  x: [0, 10, 20, 30, 40],
+  y: [1.2, 2.9, 5.1, 6.8, 9.0],
+});
+
+console.log({
+  slope: line.slope,         // 0.195
+  intercept: line.intercept, // 1.1
+  rSquared: line.rSquared,   // 0.998
+  at50: line.predict(50),    // 10.85
+  residuals: line.residuals, // [-0.1, 0.15, -0.1, 0.15, -0.1]
+});</code></pre>
+          <p>
+            Each <a href="./learn-core.html#residual">Residual</a> equals
+            <code>fitted - y</code>. Small, balanced positive and negative Residuals tell you a
+            straight line is a good match.
+          </p>
+
+          <h2 id="polynomial-curves">Polynomial curves and <code>degree</code></h2>
+          <p>
+            Real data often bends. A thrown ball traces an arch. A warming curve accelerates and
+            then flattens out.
+          </p>
+          <p>
+            Use <a href="./api.html#fitPolynomial"><code>fitPolynomial</code></a> to fit a smooth
+            bend by choosing a <code>degree</code>:
+          </p>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th><code>degree</code></th>
+                  <th>Shape</th>
+                  <th>Minimum data points</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>1</code></td>
+                  <td>Straight line</td>
+                  <td>2 distinct <code>x</code> values</td>
+                </tr>
+                <tr>
+                  <td><code>2</code></td>
+                  <td>Single bend (U-shape or arch)</td>
+                  <td>3 distinct <code>x</code> values</td>
+                </tr>
+                <tr>
+                  <td><code>3</code></td>
+                  <td>S-curve (two gentle bends)</td>
+                  <td>4 distinct <code>x</code> values</td>
+                </tr>
+                <tr>
+                  <td><code>4</code>&ndash;<code>6</code></td>
+                  <td>Complex multi-bend curves</td>
+                  <td><code>degree + 1</code> distinct <code>x</code> values</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Always keep more points than <code>degree + 1</code>. If you have only 4 points and ask
+            for <code>degree: 3</code>, the curve has zero room left to average out noise.
+          </p>
+
+          <h2 id="coefficients-order">Reading <code>coefficients</code> in the right order</h2>
+          <p>
+            Textbooks and calculators usually write a curve with the highest power first, like
+            <code>0.2357x&sup2; + 0.51x + 1.0486</code>.
+          </p>
+          <p>
+            In JavaScript, <a href="./api.html#fitPolynomial"><code>fitPolynomial</code></a>
+            returns <code>coefficients</code> in <strong>ascending power order</strong>:
+            <code>[c0, c1, c2, ...]</code>. That means <code>c0</code> is the constant term,
+            <code>c1</code> multiplies <code>x</code>, and <code>c2</code> multiplies
+            <code>x&sup2;</code>.
+          </p>
+          <pre class="code-block"><code>import { fitPolynomial } from 'least-squares-plus';
+
+const quad = fitPolynomial(
+  {
+    x: [-2, -1, 0, 1, 2, 3],
+    y: [1.0, 0.7, 1.1, 1.8, 3.0, 4.7],
+  },
+  { degree: 2 },
+);
+
+console.log({
+  coefficients: quad.coefficients, // [1.0486, 0.51, 0.2357]
+  rSquared: quad.rSquared,         // 0.9992
+  at4: quad.predict(4),            // 6.86
+});</code></pre>
+          <p>
+            Here <code>[1.0486, 0.51, 0.2357]</code> means
+            <code>1.0486 + 0.51x + 0.2357x&sup2;</code> (written highest-power-first as
+            <code>0.2357x&sup2; + 0.51x + 1.0486</code>).
+          </p>
+
+          <h2 id="overfitting">The overfitting trap: why higher degrees wiggle</h2>
+          <p>
+            It is tempting to crank <code>degree</code> up until <code>rSquared</code> hits
+            <code>1.000</code>. Resist that urge. A curve with too many bends memorizes random
+            measurement noise and <strong>wiggles wildly</strong> between and beyond your readings.
+           (<code>rSquared</code> scores how tightly points hug the line or curve from <code>0</code> to <code>1</code> — closer to <code>1</code> means a tighter fit.)</p>
+          <p>
+            Look at 6 slightly noisy readings taken from <code>y = 1 + x&sup2;</code>. In Node 22,
+            comparing <code>degree: 2</code> against <code>degree: 5</code> shows the trap clearly:
+          </p>
+          <pre class="code-block"><code>import { fitPolynomial } from 'least-squares-plus';
+
+const noisyQuad = {
+  x: [0, 1, 2, 3, 4, 5],
+  y: [1.1, 1.8, 5.2, 9.7, 17.2, 25.8],
+};
+
+const deg2 = fitPolynomial(noisyQuad, { degree: 2 });
+const deg5 = fitPolynomial(noisyQuad, { degree: 5 });
+
+console.log({
+  deg2R2: deg2.rSquared,       // 0.9995
+  deg5R2: deg5.rSquared,       // 1
+  deg2At0_5: deg2.predict(0.5), // 1.26  (true value: 1.25)
+  deg5At0_5: deg5.predict(0.5), // 0.676 (dips far below!)
+  deg2At5_5: deg2.predict(5.5), // 31.137 (true value: 31.25)
+  deg5At5_5: deg5.predict(5.5), // 27.083 (veers off fast!)
+});</code></pre>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num"><code>rSquared</code></th>
+                  <th class="num">Predict <code>x = 0.5</code> (true 1.25)</th>
+                  <th class="num">Predict <code>x = 5.5</code> (true 31.25)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>degree: 2</code></td>
+                  <td class="num">0.9995</td>
+                  <td class="num">1.260</td>
+                  <td class="num">31.137</td>
+                </tr>
+                <tr>
+                  <td><code>degree: 5</code></td>
+                  <td class="num">1.0000</td>
+                  <td class="num">0.676</td>
+                  <td class="num">27.083</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The degree-5 curve hits every measured dot perfectly, yet misses badly everywhere in
+            between and just outside the data. Stick with the lowest degree that leaves small,
+            random Residuals.
+          </p>
+
+          <h2 id="custom-curves">Custom curves with <code>fitNonlinear</code></h2>
+          <p>
+            Some patterns never look like a polynomial. Cooling coffee, fading radio signals, and
+            battery discharge follow exponential curves that level off toward zero.
+          </p>
+          <p>
+            Pass your own formula to <a href="./api.html#fitNonlinear"><code>fitNonlinear</code></a>
+            along with a rough starting guess in <code>initialParams</code>:
+          </p>
+          <pre class="code-block"><code>import { fitNonlinear } from 'least-squares-plus';
+
+const cooling = {
+  x: [0, 5, 10, 15, 20, 25],
+  y: [80.0, 54.1, 37.2, 24.8, 17.0, 11.4],
+};
+
+const expFit = fitNonlinear({
+  x: cooling.x,
+  y: cooling.y,
+  model: (x, [a, b]) =&gt; a * Math.exp(b * x),
+  initialParams: [80, -0.05],
+});
+
+console.log({
+  params: expFit.params,         // [79.9849, -0.0776]
+  at30Min: expFit.predict(30),   // 7.81
+  converged: expFit.converged,   // true
+});</code></pre>
+          <p>
+            The solver starts near <code>80</code> and <code>-0.05</code>, then refines the curve
+            until the Residuals settle cleanly.
+          </p>
+
+          <h2 id="any-formula">Arbitrary formulas with <code>adjust</code></h2>
+          <p>
+            Sometimes you do not have an <code>x</code> and <code>y</code> table at all. You have
+            a few separate <a href="./learn-core.html#measurement">Measurements</a> tied together by
+            a known rule.
+          </p>
+          <p>
+            For example, imagine you measure a rectangle&rsquo;s length (<code>10.0 m</code>) and
+            width (<code>6.1 m</code>) with <code>0.05 m</code> Tolerance, and you know the exact
+            perimeter is <code>32.0 m</code>. Pass all three to
+            <a href="./api.html#adjust"><code>adjust</code></a> with the rule connecting them:
+          </p>
+          <pre class="code-block"><code>import { adjust } from 'least-squares-plus';
+
+const rect = adjust(
+  [
+    { value: 10.0, tolerance: 0.05 },
+    { value: 6.1, tolerance: 0.05 },
+    { value: 32.0, tolerance: 0 }, // locked perimeter
+  ],
+  ([length, width]) =&gt; 2 * (length + width),
+);
+
+console.log({
+  adjusted: rect.adjusted,    // [9.95, 6.05, 32]
+  residuals: rect.residuals,  // [-0.05, -0.05, 0]
+  stopReason: rect.stopReason, // 'step-tolerance'
+});</code></pre>
+          <p>
+            Because both sides share the same Tolerance, the solver splits the <code>0.10 m</code>
+            shortfall evenly: <code>-0.05 m</code> from length and <code>-0.05 m</code> from width.
+          </p>
+
+          <details class="docs-aside">
+            <summary>How <code>predict(x)</code> and <code>residuals</code> work together</summary>
+            <div class="docs-aside-body">
+              <p>
+                Every curve helper (<a href="./api.html#fitLinear"><code>fitLinear</code></a>,
+                <a href="./api.html#fitLinearL1"><code>fitLinearL1</code></a>,
+                <a href="./api.html#fitPolynomial"><code>fitPolynomial</code></a>, and
+                <a href="./api.html#fitNonlinear"><code>fitNonlinear</code></a>) returns a ready-to-use
+                <code>predict(x)</code> function.
+              </p>
+              <p>
+                At every input point, <code>fitted[i]</code> is the same as
+                <code>predict(x[i])</code>, and <code>residuals[i]</code> is always
+                <code>fitted[i] - y[i]</code>. Check those Residuals before trusting predictions far
+                beyond your measured range.
+              </p>
+            </div>
+          </details>
+
+          <div class="docs-callout is-tip">
+            <div class="docs-callout-title">See it on real problems</div>
+            <p>
+              Browse <a href="./guide-cases.html">Real-World Case Studies</a> for sensor drift,
+              calibration curves, and typo hunting &mdash; or continue to
+              <a href="./learn-surveying.html">5. Surveying Adjustments</a>.
+            </p>
+          </div>
+        </article>
+
+        <!-- partial:prev-next:start -->
+        <nav class="docs-prev-next" aria-label="Page pagination">
+          <a class="docs-prev-next-card is-prev" href="./learn-loss.html">
+            <span class="docs-prev-next-label">&larr; Previous · Learn</span>
+            <span class="docs-prev-next-title">3. L2 vs L1 vs Huber</span>
+          </a>
+          <a class="docs-prev-next-card is-next" href="./learn-surveying.html">
+            <span class="docs-prev-next-label">Next · Learn &rarr;</span>
+            <span class="docs-prev-next-title">5. Surveying Adjustments</span>
+          </a>
+        </nav>
+        <!-- partial:prev-next:end -->
+      </main>
+    </div>
+
+    <!-- partial:footer:start -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Least Squares Plus</strong> <span id="footer-version">v0.1.0</span> · MIT License
+          · Zero runtime dependencies
+        </div>
+        <div class="footer-links">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">Source on GitHub</a>
+          <a href="https://github.com/SimonEast/least-squares-plus#readme">README</a>
+          <a href="https://www.npmjs.com/package/least-squares-plus">npm</a>
+        </div>
+      </div>
+    </footer>
+    <!-- partial:footer:end -->
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
