@@ -1,6 +1,6 @@
 # 08 — Shared Excel Paste/Copy & SVG Plot Engine (Interactive Demo Foundation)
 
-- **Status:** ready
+- **Status:** ready-for-review
 - **Type:** feature
 - **Review:** batch
 - **Track:** showcase-site
@@ -64,16 +64,50 @@ Build the shared, framework-free client-side foundation that powers all interact
 5. Run `npm run typecheck`, `npm run build`, and `npx vitest run --no-color`.
 
 ## Acceptance Criteria
-- [ ] `parseTablePaste()` handles TSV, CSV, optional headers, CRLF, trailing blank lines, optional `D.MMSS` conversion, and returns clear row-level errors without throwing on messy input.
-- [ ] `formatTsv()` generates clean tab-separated text ready to paste back into Excel.
-- [ ] `renderPlanPlot()`, `renderScatterPlot()`, and `renderTrianglePlot()` render valid, XML-escaped, North-up SVG with zero `NaN`/`Infinity` even on degenerate inputs.
-- [ ] All new and existing Vitest tests pass (`npm run typecheck`, `npm run build`, `npx vitest run --no-color`).
+- [x] `parseTablePaste()` handles TSV, CSV, optional headers, CRLF, trailing blank lines, optional `D.MMSS` conversion, and returns clear row-level errors without throwing on messy input.
+- [x] `formatTsv()` generates clean tab-separated text ready to paste back into Excel.
+- [x] `renderPlanPlot()`, `renderScatterPlot()`, and `renderTrianglePlot()` render valid, XML-escaped, North-up SVG with zero `NaN`/`Infinity` even on degenerate inputs.
+- [x] All new and existing Vitest tests pass (`npm run typecheck`, `npm run build`, `npx vitest run --no-color`).
+
+## Changes made (2026-12-20)
+- **Why:** Tickets 09 and 10 need a shared, zero-dependency browser paste/copy parser and SVG plot engine that handle messy Excel inputs and render safe North-up surveying/curve-fitting plots.
+- **Special things to note:**
+  - Pure ES2022 browser modules live under `docs/playground/` and import `dms` via subpath-safe relative ESM (`../lib/index.js`).
+  - Zero Node APIs, zero external dependencies, zero `eval()`/`new Function`, and strict XML escaping (`&`, `<`, `>`, `"`, `'`) on all SVG text and attributes.
+  - Rows with any parse error are excluded from `rows` while every broken cell is reported in `errors` (using 1-based non-empty line numbers).
+- **Change outline:**
+  - `docs/playground/table-paste.js` — exports:
+    - `parseTablePaste(rawText, schema)` where `schema` is `{ columns: Array<{ key, label?, type?: 'string' | 'number' | 'bearing' | 'boolean', required?, defaultValue?, dmsMode?, stripUnits?, min?, max? }>, dmsMode?: boolean, delimiter?: 'tab' | 'comma' | 'whitespace', skipHeader?: 'auto' | boolean }` → `{ rows, errors, delimiter, skippedHeader }`.
+    - `formatTsv(headers, rows)` accepting array rows or object rows keyed by `headers` → clean LF tab-separated string with tabs/newlines sanitized inside cells.
+  - `docs/playground/svg-plots.js` — exports:
+    - `renderPlanPlot(data, options?)` where `data` is `{ stations: [{ id, east, north, fixed? }], observedStations?, observedLegs?, adjustedLegs?, misclosure?: { from, to, label? }, polygon?: { observed?, adjusted? } }`, and `options` is `{ width, height, padding, title, showGrid, showLabels, showLegend, emptyMessage }`.
+    - `renderScatterPlot(data, options?)` where `data` is `{ points: [{ x, y, label?, outlier? }], curve?: [{ x, y }] }`, and `options` is `{ width, height, padding, title, xLabel, yLabel, showGrid, showResiduals, emptyMessage }`.
+    - `renderTrianglePlot(data, options?)` where `data` is `{ observed?: { a, b, c? }, adjusted: { a, b, c? } }`, and `options` is `{ width, height, padding, title, labels?: { a, b, c }, unit, emptyMessage }`.
+  - `tests/site-paste-and-plots.test.ts` — 18 Vitest unit tests covering all 5 failure modes from `## Review Focus` plus happy paths and degenerate inputs.
+
+## Steps to verify
+1. Run `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color`.
+   - Confirm `tests/site-paste-and-plots.test.ts` passes all 18 tests and all 11 test files (155 tests) pass.
+2. Run `npm pack --dry-run` and confirm neither `docs/` nor `scripts/` appears in the tarball.
+3. Spot-check the edge cases covered in `tests/site-paste-and-plots.test.ts`:
+   - North-up Y inversion (`NORTH` station has a smaller SVG `y` than `SOUTH`).
+   - Zero-span bounding box (identical station coords / identical scatter coords / zero-or-negative triangle sides) emits zero `NaN`/`Infinity`.
+   - XSS escaping (`<script>alert("xss")</script> & 'test'` is XML-escaped in station labels and titles).
+   - Excel CRLF + trailing empty tabs (`100\t200\t\r\n\r\n`) produce clean row counts and zero phantom errors.
+   - `45.3015` parses as `45.504166...` when `dmsMode: true` and `45.3015` when `dmsMode: false`.
+
+## Code improvement opportunities
+- Add a small browser clipboard helper (`copyTsvToClipboard(headers, rows)`) in `docs/playground/` when Tickets 09/10 wire up the Copy buttons, with fallback for non-HTTPS contexts.
+- Add an optional `showScaleBar` option to `renderPlanPlot()` once real-world traverse/network demos in Ticket 09 validate preferred bar intervals.
+- Consider adding a `formatNumber(value, decimals)` or optional `toDms()` export helper in `table-paste.js` if Tickets 09/10 need repeated DMS formatting on TSV copy-back.
+
+- (Low, from `/verify-simon`) Share `safeW`/`safeH` positive-dimension guards between `renderEmptySvg()` and `wrapSvg()` in `docs/playground/svg-plots.js`.
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+- [x] Fresh `/verify-simon` subagent audit (`c_13223d9dcc27dc55`) on `c9f5ffd..88a2d31`: **PASS** (`npm run typecheck`, `npm run build`, `npm run build:site`, `npx vitest run --no-color` — 11/11 files, 155/155 tests; `npm pack --dry-run` excludes `docs/` and `scripts/`; zero blocking findings).
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first at agreed seam (`testing.md`)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`batch` → `ready-for-review`) & commit
+- [x] TDD failing tests first at agreed seam (`testing.md`)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`batch` → `ready-for-review`) & commit
