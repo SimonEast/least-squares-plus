@@ -1,6 +1,6 @@
 # 01 — Solver Evaluation & Public API Discovery
 
-- **Status:** claimed
+- **Status:** ready-for-review
 - **Type:** research
 - **Review:** gate
 - **Track:** architecture-and-solvers
@@ -59,12 +59,20 @@ Research and recommend the mathematical solver architecture and ergonomic TypeSc
 - Fix or document the `tolerancePower = 1` vs `1/σ²` discrepancy in `closure-adjust.js` when Ticket 02 adds baseline regression tests (preserve current behavior first for baseline, then verify the new `adjustTraverse` against the true `1/σ²` optimum).
 - Include standard NIST nonlinear regression benchmark datasets (e.g., `Misra1a`, `Chwirut2`, `DanWood`) in Ticket 03's Vitest suite to validate non-zero-residual LM convergence quantitatively.
 - Post-v0.1 candidate: evaluate an optional exact Barrodale-Roberts Simplex solver for linear L1 if users request exact vertex solutions without ε-smoothing.
+- Minor polish items from `/verify-simon` (to clean up on gate merge or in Tickets 03–05):
+  - `spec.md:102`: `ml-levenberg-marquardt`'s default `gradientDifference` is `10e-2` (`0.1`, ~`0.175 m` on a 100 m leg), 10× larger than the `1e-2` cited.
+  - `spec.md:29–34` vs `343–352`: align Action Steps ticket numbers (`04–07`, `08–09`) with the Section 5 Roadmap table (`03–08`).
+  - `spec.md:44`: clarify `1 direct + 5 transitive = 6 total runtime packages`.
+  - Tickets 03–05 watch-outs: align smoothed L1 weight formula (`1/√(r²+ε²)` vs clipped Huber `1/max(ε, |r|)`), clarify unweighted `J` in `(Jᵀ W J)⁻¹`, note rotational datum for distance-only networks, and define an explicit `TraverseResult` interface.
+
+## Overseer note [2026-12-20]
+- Strategic alignment check against `goals.md`: **Strong fit.** Replacing `ml-levenberg-marquardt` with a ~200–250-line zero-dependency damped LM/Gauss-Newton solver directly solves the non-zero-residual stopping flaw, eliminates 6 runtime dependencies, and gives us standard errors + IRLS L1 cleanly. Switching surveying closures to parametric station coordinates solves both the final-leg asymmetry and multi-loop network scaling without architectural lock-in. Ready for CEO `"Approved"` on the solver & API direction.
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent review of `spec.md` against acceptance criteria.
+- [x] Fresh `/verify-simon` subagent review of `spec.md` against acceptance criteria — **PASS** (`Subagent ID: c_fc62f23dfe9f81de`, 2026-12-20, zero blocking findings; minor polish items recorded above).
 
 ## Completion checklist (do not skip)
 - [x] `.agents/tracks/architecture-and-solvers/spec.md` written with Executive Summary + Action Steps
 - [x] Ticket `## Changes made` and `## Steps to verify` updated
-- [ ] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
-- [ ] `Status:` updated to `ready-for-review` (since `Review: gate`)
+- [x] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
+- [x] `Status:` updated to `ready-for-review` (since `Review: gate`)
