@@ -1,6 +1,6 @@
 # 05 — Triangles, Polygon Best-Fit (`fitPolygon`), and Curve Fitting
 
-- **Status:** claimed
+- **Status:** ready-for-review
 - **Type:** feature
 - **Review:** batch
 - **Track:** triangles-and-best-fit
@@ -42,19 +42,19 @@ Implement the remaining v0.1 Layer 2 helpers on top of Ticket 03's core solver: 
    - Verify zero Node-only imports in `src/`.
 
 ## Acceptance Criteria
-- [ ] `adjustRightTriangle`, `fitPolygon`, `fitLinear`, `fitLinearL1`, `fitPolynomial`, and `fitNonlinear` implemented in pure ES2022 TypeScript (zero Node imports, zero runtime deps).
-- [ ] `fitPolygon` recovers exact rigid shift + rotation (including large rotations) and resists single-point blunders in `'l1'` mode.
-- [ ] Clear everyday-English runtime validation errors for plain JS and TS callers.
-- [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
+- [x] `adjustRightTriangle`, `fitPolygon`, `fitLinear`, `fitLinearL1`, `fitPolynomial`, and `fitNonlinear` implemented in pure ES2022 TypeScript (zero Node imports, zero runtime deps).
+- [x] `fitPolygon` recovers exact rigid shift + rotation (including large rotations) and resists single-point blunders in `'l1'` mode.
+- [x] Clear everyday-English runtime validation errors for plain JS and TS callers.
+- [x] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+- [x] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` — **PASS** (`Subagent ID: c_41305dac4a00fe77`, 2026-12-20; 83/83 tests passing, zero Node-only imports in `src/`, exact 2D Procrustes & clockwise-from-North math verified, zero blocking findings).
 
 ## Completion checklist (do not skip)
-- [ ] All acceptance criteria verified individually
+- [x] All acceptance criteria verified individually
 - [x] Ticket `## Changes made` and `## Steps to verify` populated
-- [ ] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
-- [ ] `Status:` updated to `ready-for-review` (since `Review: batch`)
+- [x] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
+- [x] `Status:` updated to `ready-for-review` (since `Review: batch`)
 
 ## Changes made 2026-12-20
 **Why:** Complete the remaining v0.1 Layer 2 helpers (`adjustRightTriangle`, `fitPolygon`, `fitLinear`, `fitLinearL1`, `fitPolynomial`, `fitNonlinear`) on top of Ticket 03's universal zero-dependency solver, with full TS/JS runtime validation and Vitest coverage.
@@ -85,3 +85,4 @@ Implement the remaining v0.1 Layer 2 helpers on top of Ticket 03's core solver: 
 - **Exact L1 solver for linear/polynomial models (v0.2):** Smoothed IRLS achieves `slope ≈ 2.008` on `y = [2, 4, 6, 8, 100]` because `L1_SMOOTHING_EPS` softens the kink; an exact Simplex/Barrodale-Roberts LP solver (already noted in spec v0.2 backlog) would hit `slope === 2.000` exactly in a handful of pivots.
 - **L1 `maxIterations` default on curved problems:** `adjustRightTriangle` with `loss: 'l1'` took ~105 total iterations (just over the default 100). A future solver pass could either give IRLS its own outer iteration budget or adaptively relax inner tolerances on early IRLS rounds.
 - **Optional `jacobian(x, params)` overload for `fitNonlinear`:** Currently `fitNonlinear` accepts `jacobian(params) => number[][]` matching `solveLeastSquares`. Adding a per-point `(x, params) => number[]` helper would make analytic derivatives even nicer for users writing custom curves.
+- Minor verifier note: destructure `x, y` explicitly out of `solverOptions` in `fitNonlinear()` (`src/fit-curves.ts:381`).
