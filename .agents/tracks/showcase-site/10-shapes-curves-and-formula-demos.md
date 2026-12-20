@@ -16,6 +16,8 @@ Complete the showcase site's interactive playground with live browser demos for 
 - **Consistent UX with Ticket `09`:** Same paste-from-Excel UX, inline row-error banners, live SVG preview, residuals table, and one-click **Copy Results for Excel (TSV)** button.
 - **TDD First:** Test each demo's controller function in Vitest before wiring DOM controls.
 
+- **Shared Layout Sync:** Keep `docs/index.html` and `docs/api.html` header navigation and footer identical (until Ticket `11` extracts shared partials).
+
 ## Interfaces
 - **Consumes:**
   - `fitPolygon`, `fitLinear`, `fitLinearL1`, `fitPolynomial`, `adjustRightTriangle`, `adjust` from `least-squares-plus`
@@ -30,7 +32,7 @@ Complete the showcase site's interactive playground with live browser demos for 
 ## What to Build
 1. **Tab 3 — Fenceline / Polygon Best-Fit (`fitPolygon`):**
    - Paste box for paired coordinates (`Label`, `Measured East`, `Measured North`, `Title/Target East`, `Title/Target North`, optional `Tolerance`).
-   - Built-in preset: *5-post boundary fence with 1 knocked-over post* — toggling **L2** vs **L1** immediately shows L1 snapping the 4 good posts onto the title boundary and flagging the bent post!
+   - Built-in preset: *5-post boundary fence with 1 knocked-over post* — toggling **L2** / **L1** / **Huber** / **Huber** immediately shows L1 snapping the 4 good posts onto the title boundary and flagging the bent post!
    - Outputs: shift (`deltaEast`, `deltaNorth`), rotation (`rotationDegrees`), live 2D SVG overlay (`renderPlanPlot`), per-point residuals table, and **Copy for Excel (TSV)**.
 2. **Tab 4 — Line & Curve Fit (`fitLinear`, `fitLinearL1`, `fitPolynomial`):**
    - Paste box for two columns (`x`, `y`, optional `Tolerance`).
@@ -38,7 +40,7 @@ Complete the showcase site's interactive playground with live browser demos for 
    - Controls: Model selector (`Linear L2`, `Linear L1`, `Polynomial` with degree slider `2..4`).
    - Outputs: Equation summary (`slope`, `intercept`, or polynomial coefficients), `R²` / cost, live SVG scatter + fitted curve (`renderScatterPlot`), residuals table, and **Copy for Excel (TSV)**.
 3. **Tab 5 — Right Triangle Playground (`adjustRightTriangle`):**
-   - Simple 3-row input card (`Side a`, `Side b`, `Hypotenuse c`) with individual **Tolerance** inputs (set `0` to lock a side) and **L2** / **L1** toggle.
+   - Simple 3-row input card (`Side a`, `Side b`, `Hypotenuse c`) with individual **Tolerance** inputs (set `0` to lock a side) and **L2** / **L1** / **Huber** toggle.
    - Pre-loaded with the classic `3.0, 4.1, 5.0` example from the README.
    - Outputs: Live SVG triangle sketch (`renderTrianglePlot`) + adjusted values and **Residuals** table.
 4. **Tab 6 — Custom Formula Presets (`adjust()` — No `eval()`):**
@@ -46,7 +48,7 @@ Complete the showcase site's interactive playground with live browser demos for 
      1. **Right Triangle (`a² + b² = c²`)** — matches the README intro.
      2. **Rectangle Area & Perimeter** — adjust measured `width`, `height`, `area`, and `perimeter` together.
      3. **Simple Elevation Loop (`dh1 + dh2 + dh3 = 0`)** — leveling loop closure with individual leg tolerances.
-   - Displays the read-only JS formula snippet next to editable **Measurement** & **Tolerance** inputs + **L2** / **L1** toggle, so developers immediately see how to write their own `adjust()` call in code.
+   - Displays the read-only JS formula snippet next to editable **Measurement** & **Tolerance** inputs + **L2** / **L1** / **Huber** toggle, so developers immediately see how to write their own `adjust()` call in code.
 
 ## In Scope / Out of Scope
 - **In scope:** All 4 tabs, built-in presets, live SVG plots, TSV copy-back (for tabular demos), read-only formula display, and Vitest controller tests.

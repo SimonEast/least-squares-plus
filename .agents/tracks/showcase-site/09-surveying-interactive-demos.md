@@ -16,6 +16,8 @@ Add live, paste-from-Excel **Traverse** (`adjustTraverse`) and **Multi-Loop Netw
 - **Everyday-English UI:** Clear labels, helpful inline tooltips (e.g., `tolerance: 0` locks a value; `0.01°` over `100 m` ≈ `0.0175 m` sideways movement), and friendly error callouts — never raw stack traces.
 - **TDD First:** Test the calculator state/controller logic (preset loading, option toggles, TSV export formatting, error handling) in Vitest before wiring DOM events.
 
+- **Shared Layout Sync:** Keep `docs/index.html` and `docs/api.html` header navigation and footer identical (until Ticket `11` extracts shared partials).
+
 ## Interfaces
 - **Consumes:**
   - `adjustTraverse`, `adjustNetwork`, `dms`, `toDms` from `least-squares-plus`
@@ -32,7 +34,7 @@ Add live, paste-from-Excel **Traverse** (`adjustTraverse`) and **Multi-Loop Netw
      - *Open traverse between two Fixed Points* (shows `startPoint` / `endPoint` closure)
    - Controls:
      - Bearing input format toggle: `D.MMSS` (default for surveyors, e.g., `45.3015`) vs `Decimal degrees`
-     - Method toggle: **L2 (Least Squares)** vs **L1 (Least Absolute Error)**
+     - Method toggle: **L2 (Least Squares)** / **L1 (Least Absolute Error)** / **Huber**
      - `lockBearings` checkbox
      - `distanceScaling` toggle: `absolute` vs `proportional`
      - Default `bearingTolerance` & `distanceTolerance` inputs (with note that `0` in a row locks that measurement)
@@ -44,7 +46,7 @@ Add live, paste-from-Excel **Traverse** (`adjustTraverse`) and **Multi-Loop Netw
 2. **Tab 2 — Multi-Loop Network Calculator (`adjustNetwork`):**
    - Two paste boxes: **Fixed Points** (`Station`, `East`, `North`) and **Legs** (`From`, `To`, `Bearing`, `Distance`, optional tolerances)
    - Pre-loaded flagship preset: **4-sided block with 2 cross-ties and a `0.50 m` blunder on one diagonal** — with a one-line callout inviting the user to flip **L2 → L1** and watch L1 isolate the blunder instead of smearing it across good legs!
-   - Controls: `D.MMSS` vs `Decimal`, **L2** vs **L1**, `lockBearings`, `distanceScaling` (`absolute` vs `proportional`), with sensible `maxIterations: 250` for L1 multi-loop convergence.
+   - Controls: `D.MMSS` vs `Decimal`, **L2** / **L1** / **Huber** / **Huber**, `lockBearings`, `distanceScaling` (`absolute` vs `proportional`), with sensible `maxIterations: 250` for L1 multi-loop convergence.
    - Instant outputs: Live 2D SVG network diagram (highlighting Fixed Points, cross-ties, and largest residual leg), adjusted Station coordinates table, adjusted Legs + Residuals table, and **Copy Results for Excel (TSV)** button.
 
 ## In Scope / Out of Scope
