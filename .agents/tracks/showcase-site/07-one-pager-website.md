@@ -113,6 +113,8 @@ Build a clean, fast, friendly one-pager showcase website in `docs/` (ready for G
 ## Verification brake
 - [x] Fresh `/verify-simon` subagent audit (`c_533b9fc2faacf4d8`) on `5ffbe35..67f4596`: **PASS** (`npm run typecheck`, `npm run build`, `npm run build:site`, `npx vitest run --no-color` — 10/10 files, 131/131 tests; `npm pack --dry-run` 30 files / 53.2 kB excluding `docs/`; zero blocking findings; note: live headless Chrome loopback navigation blocked by sandbox network policy).
 
+- [x] Pass 2 fresh `/verify-simon` subagent audit (`c_0864804b7b6785e7`) on `5ffbe35..cf20a4d` (after CEO 2-page split + 9 polish items): **PASS** (`npm run typecheck`, `npm run build`, `npm run build:site`, `npx vitest run --no-color` — 10/10 files, 137/137 tests; `npm pack --dry-run` 30 files / 53.2 kB excluding `docs/` and `scripts/`; live HTTP security probe on `scripts/serve-docs.mjs` verified 200/403/404 containment and MIME types; zero blocking findings).
+
 ## Completion checklist (do not skip)
 - [x] TDD failing tests first at agreed seam (`testing.md`)
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
