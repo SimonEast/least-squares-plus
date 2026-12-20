@@ -29,6 +29,32 @@ export type {
   TraverseResult,
 } from './surveying.js';
 
+export { adjustRightTriangle } from './triangles.js';
+export type {
+  RightTriangleInput,
+  RightTriangleResult,
+  RightTriangleValues,
+} from './triangles.js';
+
+export { fitPolygon } from './fit-polygon.js';
+export type {
+  FitPolygonInput,
+  FitPolygonResidual,
+  FitPolygonResult,
+  MeasuredPoint2D,
+} from './fit-polygon.js';
+
+export { fitLinear, fitLinearL1, fitNonlinear, fitPolynomial } from './fit-curves.js';
+export type {
+  CurveFitOptions,
+  LinearFitResult,
+  NonlinearFitInput,
+  NonlinearFitResult,
+  PolynomialFitOptions,
+  PolynomialFitResult,
+  XYData,
+} from './fit-curves.js';
+
 export type {
   CoreDiagnostics,
   LossFunction,
