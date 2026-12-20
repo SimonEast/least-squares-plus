@@ -1,6 +1,6 @@
 # 05 — Triangles, Polygon Best-Fit (`fitPolygon`), and Curve Fitting
 
-- **Status:** ready
+- **Status:** claimed
 - **Type:** feature
 - **Review:** batch
 - **Track:** triangles-and-best-fit
@@ -52,6 +52,36 @@ Implement the remaining v0.1 Layer 2 helpers on top of Ticket 03's core solver: 
 
 ## Completion checklist (do not skip)
 - [ ] All acceptance criteria verified individually
-- [ ] Ticket `## Changes made` and `## Steps to verify` populated
+- [x] Ticket `## Changes made` and `## Steps to verify` populated
 - [ ] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
 - [ ] `Status:` updated to `ready-for-review` (since `Review: batch`)
+
+## Changes made 2026-12-20
+**Why:** Complete the remaining v0.1 Layer 2 helpers (`adjustRightTriangle`, `fitPolygon`, `fitLinear`, `fitLinearL1`, `fitPolynomial`, `fitNonlinear`) on top of Ticket 03's universal zero-dependency solver, with full TS/JS runtime validation and Vitest coverage.
+
+**Special things to note:**
+- **IRLS damping warm-start fix in `src/core/solver.ts`:** Found a real convergence bottleneck during `fitLinearL1` testing: resetting `initialDamping` to `1e-3` on every outer IRLS pass forced ~12 inner LM steps per outer weight update, burning the default `maxIterations: 100` budget before IRLS could reject a gross outlier (`y = [2, 4, 6, 8, 100]` stalled at `slope: 7.22`). Warm-starting IRLS subproblems with `Math.min(normalized.initialDamping, MIN_DAMPING)` dropped it to 67 total iterations (`converged: true`, `slope: 2.008`, `intercept: -0.016`).
+- **`fitPolygon` rotation convention:** Follows surveying **clockwise from North** convention (`e' = e cos θ + n sin θ + shiftEast`, `n' = -e sin θ + n cos θ + shiftNorth`), normalized to `(-180, 180]`, with `residual = fitted - target`. Initialized via closed-form 2D Kabsch / Procrustes before refining with `solveLeastSquares` + exact analytic Jacobian.
+- **Residual sign convention:** Strictly `adjusted - observed` (or `fitted - target` for `fitPolygon` and `fitted - y` for curve fits) matching `GLOSSARY.md`.
+
+**Change outline:**
+- `src/triangles.ts` — `adjustRightTriangle({ a, b, c }, options?)` with positive-side validation and `adjust()` delegation.
+- `src/fit-polygon.ts` — `fitPolygon({ measured, target }, options?)` with closed-form 2D Procrustes initial guess and exact-Jacobian `solveLeastSquares` refinement supporting per-point `tolerance` and `'l2'`/`'l1'`/`huber`.
+- `src/fit-curves.ts` — `fitLinear`, `fitLinearL1`, `fitPolynomial` (Horner evaluation + Vandermonde Jacobian), and `fitNonlinear` with shared `{ x, y }` / `tolerances` validation and safe `R²` handling for constant `y`.
+- `src/core/solver.ts` — warm-started `initialDamping` inside the IRLS loop so L1/Huber subproblems converge within default iteration budgets.
+- `src/index.ts` — exported all new helpers and types.
+- `tests/triangles.test.ts`, `tests/fit-polygon.test.ts`, `tests/fit-curves.test.ts` — full unit tests plus plain-JS import check against compiled `dist/index.js`.
+
+## Steps to verify
+1. Run `export PATH="/home/spark/.local/node22/bin:$PATH" && npm run typecheck && npm run build && npx vitest run --no-color`. Expect 0 type errors, clean build, and 7/7 test files (83/83 tests) passing.
+2. Verify zero Node-only imports in `src/`: confirm `rg "(from ['\"]node:|require\(['\"]node:|from ['\"](fs|path|os|crypto|buffer|process)['\"])" src/` returns no matches.
+3. Happy-path spot checks via `node --input-type=module`:
+   - `fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] })` converges with `slope ≈ 2.008`, `intercept ≈ -0.016`.
+   - `fitPolygon` with a 90° or 180° clockwise rotation recovers the exact shift and rotation with `distance ≈ 0`.
+   - `adjustRightTriangle({ a: { value: 3, tolerance: 0.1 }, b: { value: 4.1, tolerance: 0.1 }, c: { value: 5, tolerance: 0 } })` locks `c = 5` and satisfies `a² + b² = c²`.
+4. Error/edge-case spot checks: negative/zero/NaN triangle sides, mismatched `fitPolygon` array lengths or `< 2` points, negative tolerances, `fitPolynomial` with `degree < 0` or too few points, and constant `y` in `fitLinear` (`rSquared === 1`, no `NaN`).
+
+## Code improvement opportunities
+- **Exact L1 solver for linear/polynomial models (v0.2):** Smoothed IRLS achieves `slope ≈ 2.008` on `y = [2, 4, 6, 8, 100]` because `L1_SMOOTHING_EPS` softens the kink; an exact Simplex/Barrodale-Roberts LP solver (already noted in spec v0.2 backlog) would hit `slope === 2.000` exactly in a handful of pivots.
+- **L1 `maxIterations` default on curved problems:** `adjustRightTriangle` with `loss: 'l1'` took ~105 total iterations (just over the default 100). A future solver pass could either give IRLS its own outer iteration budget or adaptively relax inner tolerances on early IRLS rounds.
+- **Optional `jacobian(x, params)` overload for `fitNonlinear`:** Currently `fitNonlinear` accepts `jacobian(params) => number[][]` matching `solveLeastSquares`. Adding a per-point `(x, params) => number[]` helper would make analytic derivatives even nicer for users writing custom curves.

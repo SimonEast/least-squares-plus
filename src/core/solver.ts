@@ -735,6 +735,10 @@ export function solveLeastSquares(input: SolveLeastSquaresInput): SolveLeastSqua
       }
 
       const prevParams = result.params;
+      const irlsOptions: NormalizedOptions = {
+        ...normalized,
+        initialDamping: Math.min(normalized.initialDamping, MIN_DAMPING),
+      };
       result = runDampedLM(
         prevParams,
         measurements,
@@ -742,7 +746,7 @@ export function solveLeastSquares(input: SolveLeastSquaresInput): SolveLeastSqua
         predict,
         activeJacobianFn,
         activeResidualFn,
-        normalized,
+        irlsOptions,
         remainingBudget,
       );
       totalIterations += result.iterations;
