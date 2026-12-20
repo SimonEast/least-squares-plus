@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en" data-page="start-code">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quick Start: Running Your First Script — Least Squares Plus</title>
+    <meta
+      name="description"
+      content="Step-by-step guide to running least-squares-plus in Node.js 22 LTS with zero prior coding experience, plus a single-file browser CDN option."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- partial:header:start -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span>Least Squares Plus</span>
+          <span class="version-pill" id="version-badge">v0.1.0</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="./learn-why.html" class="is-active">Learn</a>
+          <a href="./api.html">API Reference</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <!-- partial:header:end -->
+
+    <div class="container docs-layout">
+      <!-- partial:docs-sidebar:start -->
+      <aside class="docs-sidebar" aria-label="Documentation navigation">
+        <details class="docs-mobile-nav">
+          <summary class="docs-mobile-nav-summary">Documentation menu</summary>
+          <nav class="docs-sidebar-links" aria-label="Documentation sections (mobile)">
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Quick Starts</div>
+              <a href="./start-web.html">Online Calculators</a>
+              <a href="./start-code.html" class="is-active" aria-current="page">First Script</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Learn</div>
+              <a href="./learn-why.html">1. Why Measurements Disagree</a>
+              <a href="./learn-core.html">2. Core Concepts</a>
+              <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+              <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+              <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+              <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Guides</div>
+              <a href="./guide-excel.html">Excel to Code</a>
+              <a href="./guide-cases.html">Real-World Case Studies</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Reference</div>
+              <a href="./api.html">API Reference</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="docs-sidebar-nav docs-sidebar-links" aria-label="Documentation sections">
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Quick Starts</div>
+            <a href="./start-web.html">Online Calculators</a>
+            <a href="./start-code.html" class="is-active" aria-current="page">First Script</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Learn</div>
+            <a href="./learn-why.html">1. Why Measurements Disagree</a>
+            <a href="./learn-core.html">2. Core Concepts</a>
+            <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+            <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+            <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+            <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Guides</div>
+            <a href="./guide-excel.html">Excel to Code</a>
+            <a href="./guide-cases.html">Real-World Case Studies</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Reference</div>
+            <a href="./api.html">API Reference</a>
+          </div>
+        </nav>
+      </aside>
+      <!-- partial:docs-sidebar:end -->
+
+      <main class="docs-main" id="top">
+        <article class="docs-article">
+          <header class="docs-article-header">
+            <div class="eyebrow">
+              <span class="badge">Quick Start</span>
+              <span class="badge">No prior coding needed</span>
+            </div>
+            <h1>Quick Start: Running Your First Script</h1>
+            <p class="docs-article-lead">
+              Install Node.js once, save one small file, and run your first adjustment on your own
+              computer. No prior command-line experience is assumed.
+            </p>
+          </header>
+
+          <p>
+            <strong>What this assumes:</strong> nothing. Every concept linked below lives in
+            <a href="./learn-core.html">2. Core Concepts</a>. Want zero setup at all? Use the
+            <a href="#browser-cdn">single-file browser option</a> at the bottom of this page or
+            the <a href="./start-web.html">online calculators</a>.
+          </p>
+
+          <h2 id="install-node">Step 1: Install Node.js 22 LTS</h2>
+          <p>
+            Node.js is the free program that runs JavaScript files outside a web browser. It comes
+            bundled with <code>npm</code>, the tool that downloads packages like
+            <code>least-squares-plus</code>.
+          </p>
+          <ol>
+            <li>Visit <a href="https://nodejs.org/">nodejs.org</a>.</li>
+            <li>Download the <strong>LTS</strong> installer for Windows, macOS, or Linux (version 22 or newer).</li>
+            <li>Run the installer and keep all default options.</li>
+          </ol>
+
+          <h2 id="open-terminal">Step 2: Open a terminal and check the version</h2>
+          <p>
+            A terminal is a simple text window where you type commands one line at a time.
+          </p>
+          <ul>
+            <li><strong>Windows:</strong> Press the Start key, type <code>PowerShell</code>, and press Enter.</li>
+            <li><strong>macOS:</strong> Press <code>Cmd + Space</code>, type <code>Terminal</code>, and press Enter.</li>
+            <li><strong>Linux:</strong> Open your system's <strong>Terminal</strong> app.</li>
+          </ul>
+          <p>Type this line and press Enter to confirm Node.js is ready:</p>
+          <pre class="code-block"><code>node -v</code></pre>
+          <p>You should see a version number starting with <code>v22</code> or higher.</p>
+
+          <h2 id="create-folder">Step 3: Create a project folder and install the library</h2>
+          <p>
+            Run these four lines one at a time. They create a new folder named
+            <code>my-adjustment</code>, set it up for packages, and install
+            <code>least-squares-plus</code>:
+          </p>
+          <pre class="code-block"><code>mkdir my-adjustment
+cd my-adjustment
+npm init -y
+npm install least-squares-plus</code></pre>
+          <p>
+            The folder now contains a <code>package.json</code> file and a
+            <code>node_modules</code> folder holding the library. You only need to run these setup
+            lines once per project folder.
+          </p>
+
+          <h2 id="save-script">Step 4: Save <code>adjust.mjs</code></h2>
+          <p>
+            Open any plain text editor (Notepad on Windows, TextEdit set to plain text on macOS,
+            or VS Code). Paste the script below — or the snippet from <strong>Show code</strong>
+            in the <a href="./start-web.html#show-code">online calculators</a> — and save it inside
+            <code>my-adjustment</code> as <code>adjust.mjs</code>. The <code>.mjs</code> ending
+            tells Node.js that the file uses <code>import</code>.
+          </p>
+          <p>
+            This example calls
+            <a href="./api.html#adjustRightTriangle"><code>adjustRightTriangle</code></a> on a
+            3–4–5 triangle with a slight error on side <code>b</code> and a locked hypotenuse
+            <code>c</code> (see <a href="./learn-core.html#locking">Locking a Measurement</a>):
+          </p>
+          <pre class="code-block"><code>import { adjustRightTriangle } from 'least-squares-plus';
+
+const result = adjustRightTriangle({
+  a: { value: 3.0, tolerance: 0.1 },
+  b: { value: 4.1, tolerance: 0.1 },
+  c: { value: 5.0, tolerance: 0 },
+});
+
+console.log(JSON.stringify(result, null, 2));</code></pre>
+
+          <h2 id="run-script">Step 5: Run the script</h2>
+          <p>Back in your terminal (still inside <code>my-adjustment</code>), run:</p>
+          <pre class="code-block"><code>node adjust.mjs</code></pre>
+          <p>Exact output from Node 22:</p>
+          <pre class="code-block"><code>{
+  "values": {
+    "a": 2.9525479139118502,
+    "b": 4.035153134152359,
+    "c": 5.000000000000482
+  },
+  "residuals": {
+    "a": -0.04745208608814977,
+    "b": -0.06484686584764088,
+    "c": 4.82280881897168e-13
+  },
+  "cost": 0.645681648437911,
+  "converged": true,
+  "stopReason": "step-tolerance",
+  "iterations": 12
+}</code></pre>
+          <p>
+            Look at <code>values</code> for the cleaned-up sides, <code>residuals</code> for each
+            correction, and <code>converged: true</code> to confirm the solver finished cleanly
+            (explained in <a href="./learn-core.html#convergence">Convergence</a>).
+          </p>
+
+          <h2 id="browser-cdn">Alternative: zero-install HTML file (jsDelivr CDN)</h2>
+          <p>
+            Do not want to install Node.js? Save this as <code>triangle.html</code>, double-click
+            it to open in your browser, and check the browser's developer console (press
+            <code>F12</code>) to see the exact same output:
+          </p>
+          <pre class="code-block"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+  &lt;body&gt;
+    &lt;p&gt;Open the browser console (F12) to view the result.&lt;/p&gt;
+    &lt;script type="module"&gt;
+      import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@0.1.0/+esm';
+
+      const result = adjustRightTriangle({
+        a: { value: 3.0, tolerance: 0.1 },
+        b: { value: 4.1, tolerance: 0.1 },
+        c: { value: 5.0, tolerance: 0 },
+      });
+
+      console.log(result);
+    &lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+          <details class="docs-aside">
+            <summary>Troubleshooting: common first-time errors</summary>
+            <div class="docs-aside-body">
+              <ul>
+                <li>
+                  <strong><code>Cannot find module 'least-squares-plus'</code>:</strong> Check that
+                  you ran <code>npm install least-squares-plus</code> inside the same folder where
+                  <code>adjust.mjs</code> is saved.
+                </li>
+                <li>
+                  <strong><code>node: command not found</code>:</strong> Close and reopen your
+                  terminal after installing Node.js so it picks up the new program path.
+                </li>
+                <li>
+                  <strong><code>SyntaxError: Cannot use import statement outside a module</code>:</strong>
+                  Rename the file to end in <code>.mjs</code> instead of <code>.js</code>.
+                </li>
+              </ul>
+            </div>
+          </details>
+
+          <p>
+            Next up: learn the core ideas behind these numbers in
+            <a href="./learn-why.html">1. Why Measurements Disagree</a>.
+          </p>
+        </article>
+
+        <!-- partial:prev-next:start -->
+        <nav class="docs-prev-next" aria-label="Page pagination">
+          <a class="docs-prev-next-card is-prev" href="./start-web.html">
+            <span class="docs-prev-next-label">&larr; Previous · Quick Starts</span>
+            <span class="docs-prev-next-title">Online Calculators</span>
+          </a>
+          <a class="docs-prev-next-card is-next" href="./learn-why.html">
+            <span class="docs-prev-next-label">Next · Learn &rarr;</span>
+            <span class="docs-prev-next-title">1. Why Measurements Disagree</span>
+          </a>
+        </nav>
+        <!-- partial:prev-next:end -->
+      </main>
+    </div>
+
+    <!-- partial:footer:start -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Least Squares Plus</strong> <span id="footer-version">v0.1.0</span> · MIT License
+          · Zero runtime dependencies
+        </div>
+        <div class="footer-links">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">Source on GitHub</a>
+          <a href="https://github.com/SimonEast/least-squares-plus#readme">README</a>
+          <a href="https://www.npmjs.com/package/least-squares-plus">npm</a>
+        </div>
+      </div>
+    </footer>
+    <!-- partial:footer:end -->
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

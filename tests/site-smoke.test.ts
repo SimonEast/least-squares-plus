@@ -111,11 +111,6 @@ describe('showcase site files and subpath safety', () => {
     // Pages listed in header/docs-sidebar that will be created in Tickets 16–18.
     // Ticket 18 will remove this allowlist so every nav link resolves on disk.
     const pendingDocsPages = new Set([
-      './start-web.html',
-      './start-code.html',
-      './learn-why.html',
-      './learn-core.html',
-      './learn-loss.html',
       './learn-curves.html',
       './learn-surveying.html',
       './learn-shapes.html',

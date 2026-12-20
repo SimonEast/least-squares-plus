@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en" data-page="learn-core">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2. Measurements, Tolerances, Residuals &amp; Convergence — Least Squares Plus</title>
+    <meta
+      name="description"
+      content="The five core concepts behind least-squares-plus: Measurement, Tolerance, locking with 0, Residual, redundancy, and Convergence."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- partial:header:start -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span>Least Squares Plus</span>
+          <span class="version-pill" id="version-badge">v0.1.0</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="./learn-why.html" class="is-active">Learn</a>
+          <a href="./api.html">API Reference</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <!-- partial:header:end -->
+
+    <div class="container docs-layout">
+      <!-- partial:docs-sidebar:start -->
+      <aside class="docs-sidebar" aria-label="Documentation navigation">
+        <details class="docs-mobile-nav">
+          <summary class="docs-mobile-nav-summary">Documentation menu</summary>
+          <nav class="docs-sidebar-links" aria-label="Documentation sections (mobile)">
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Quick Starts</div>
+              <a href="./start-web.html">Online Calculators</a>
+              <a href="./start-code.html">First Script</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Learn</div>
+              <a href="./learn-why.html">1. Why Measurements Disagree</a>
+              <a href="./learn-core.html" class="is-active" aria-current="page">2. Core Concepts</a>
+              <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+              <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+              <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+              <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Guides</div>
+              <a href="./guide-excel.html">Excel to Code</a>
+              <a href="./guide-cases.html">Real-World Case Studies</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Reference</div>
+              <a href="./api.html">API Reference</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="docs-sidebar-nav docs-sidebar-links" aria-label="Documentation sections">
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Quick Starts</div>
+            <a href="./start-web.html">Online Calculators</a>
+            <a href="./start-code.html">First Script</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Learn</div>
+            <a href="./learn-why.html">1. Why Measurements Disagree</a>
+            <a href="./learn-core.html" class="is-active" aria-current="page">2. Core Concepts</a>
+            <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+            <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+            <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+            <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Guides</div>
+            <a href="./guide-excel.html">Excel to Code</a>
+            <a href="./guide-cases.html">Real-World Case Studies</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Reference</div>
+            <a href="./api.html">API Reference</a>
+          </div>
+        </nav>
+      </aside>
+      <!-- partial:docs-sidebar:end -->
+
+      <main class="docs-main" id="top">
+        <article class="docs-article">
+          <header class="docs-article-header">
+            <div class="eyebrow">
+              <span class="badge">Learn · Chapter 2</span>
+              <span class="badge">Unlocking concepts</span>
+            </div>
+            <h1>2. Measurements, Tolerances, Residuals &amp; Convergence</h1>
+            <p class="docs-article-lead">
+              Every tool in <code>least-squares-plus</code> speaks the same small set of words.
+              Learn them once here and the rest of the library reads naturally.
+            </p>
+          </header>
+
+          <p>
+            <strong>Builds on:</strong>
+            <a href="./learn-why.html">1. Why Measurements Disagree</a>.
+          </p>
+
+          <h2 id="measurement">Measurement</h2>
+          <p>
+            <strong>The problem:</strong> You need to feed raw numbers from the field or a
+            spreadsheet into an adjustment without mixing them up with the final cleaned-up answers.
+          </p>
+          <p>
+            <strong>The concept:</strong> A <strong>Measurement</strong> is a raw field value fed
+            into an adjustment — such as a side length, a <strong>Bearing</strong>, a horizontal
+            distance, or a sensor reading.
+          </p>
+          <p>
+            In code, a Measurement is often written as a small object pairing its measured value
+            with how much wiggle room it has: <code>{ value: 4.1, tolerance: 0.1 }</code>.
+          </p>
+
+          <h2 id="tolerance">Tolerance</h2>
+          <p>
+            <strong>The problem:</strong> Not every tool is equally accurate. A total station or
+            steel tape might be good to a few millimetres, while a paced estimate could be off by
+            half a metre. Letting the solver move both by the exact same amount would be unfair.
+          </p>
+          <p>
+            <strong>The concept:</strong> A <strong>Tolerance</strong> is the expected wiggle room
+            on a Measurement, written in the <em>same units</em> as the Measurement itself.
+          </p>
+          <ul>
+            <li>A <strong>smaller Tolerance</strong> tells the solver: "I trust this reading — keep it close to what I typed."</li>
+            <li>A <strong>larger Tolerance</strong> tells the solver: "This reading is rougher — you may stretch it more."</li>
+          </ul>
+          <p>
+            For example, compare three runs of
+            <a href="./api.html#adjustRightTriangle"><code>adjustRightTriangle</code></a> on the
+            same triangle (<code>a = 3.0</code>, <code>b = 4.1</code>, <code>c = 5.0</code>):
+          </p>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Tolerance setup</th>
+                  <th class="num">Adjusted <code>a</code></th>
+                  <th class="num">Adjusted <code>b</code></th>
+                  <th class="num">Adjusted <code>c</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Equal wiggle room (<code>0.1</code> each)</td>
+                  <td class="num">2.976 m</td>
+                  <td class="num">4.068 m</td>
+                  <td class="num">5.040 m</td>
+                </tr>
+                <tr>
+                  <td>Locked <code>c</code> (<code>0.1, 0.1, 0</code>)</td>
+                  <td class="num">2.953 m</td>
+                  <td class="num">4.035 m</td>
+                  <td class="num">5.000 m</td>
+                </tr>
+                <tr>
+                  <td>Tight <code>a</code>, loose <code>b</code>, locked <code>c</code> (<code>0.02, 0.2, 0</code>)</td>
+                  <td class="num">2.999 m</td>
+                  <td class="num">4.001 m</td>
+                  <td class="num">5.000 m</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Notice the third row: giving <code>b</code> ten times more wiggle room than
+            <code>a</code> lets <code>b</code> absorb almost the entire adjustment while
+            <code>a</code> barely moves.
+          </p>
+
+          <details class="docs-aside">
+            <summary>Does Tolerance have to be exact?</summary>
+            <div class="docs-aside-body">
+              <p>
+                Only the <strong>ratios</strong> between your Tolerances change the adjusted
+                values. Setting Tolerances to <code>0.1</code> and <code>0.2</code> produces the
+                exact same adjusted sides as <code>1</code> and <code>2</code>. Using real units
+                (like metres or degrees) keeps the solver's final <code>cost</code> meaningful and
+                helps Huber's cutoff behave properly, which you will meet in
+                <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>.
+              </p>
+            </div>
+          </details>
+
+          <h2 id="locking">Locking a Measurement (<code>tolerance: 0</code>)</h2>
+          <p>
+            <strong>The problem:</strong> Sometimes a number is already known from a survey mark,
+            plan sheet, or calibration certificate. It must not budge during the adjustment.
+          </p>
+          <p>
+            <strong>The concept:</strong> Setting a Measurement's Tolerance to <code>0</code>
+            <strong>locks</strong> it in place. The solver holds that value exact while letting
+            the remaining free Measurements adjust around it.
+          </p>
+          <p>
+            You saw this in the middle row of the table above: with <code>c: { value: 5.0, tolerance: 0 }</code>,
+            side <code>c</code> stays at <code>5.000 m</code> (to roughly 12 decimal places).
+          </p>
+
+          <h2 id="residual">Residual</h2>
+          <p>
+            <strong>The problem:</strong> After an adjustment finishes, you need a quick way to
+            check how much each raw reading had to move.
+          </p>
+          <p>
+            <strong>The concept:</strong> A <strong>Residual</strong> is the correction added to a
+            Measurement to reach its adjusted value:
+          </p>
+          <pre class="code-block"><code>residual = adjusted - observed</code></pre>
+          <ul>
+            <li>A <strong>positive</strong> Residual means the adjusted value is <em>bigger</em> than your original reading.</li>
+            <li>A <strong>negative</strong> Residual means the adjusted value is <em>smaller</em> than your original reading.</li>
+            <li>A Residual of <strong>0</strong> means the reading did not move at all.</li>
+          </ul>
+          <p>
+            Always check your Residuals against your expected Tolerance. If a tape reading has a
+            Tolerance of <code>0.02 m</code> and its Residual comes back as <code>-0.45 m</code>,
+            something is wrong — usually a typo or a misread mark.
+          </p>
+
+          <h2 id="redundancy">Redundancy (more Measurements than unknowns)</h2>
+          <p>
+            <strong>The problem:</strong> You take just enough readings to calculate an answer —
+            for example, two sides of a right-angle triangle, or two X/Y points for a straight
+            line. You get an answer, yet you have zero way to tell if a reading contained a typo.
+          </p>
+          <p>
+            <strong>The concept:</strong> <strong>Redundancy</strong> means having <em>more</em>
+            Measurements than you strictly need to solve for your unknown numbers.
+          </p>
+          <ul>
+            <li>A right-angle triangle needs <strong>2</strong> sides to compute the third. Measuring all <strong>3</strong> gives 1 extra check.</li>
+            <li>A straight line needs <strong>2</strong> points to draw. Measuring <strong>6</strong> points gives 4 extra checks.</li>
+          </ul>
+          <p>
+            Extra Measurements give the solver room to cross-check your data and reveal big
+            Residuals when something disagrees.
+          </p>
+
+          <h2 id="convergence">Convergence</h2>
+          <p>
+            <strong>The problem:</strong> Many simple solvers only stop when a residual hits
+            exactly zero. Real-world Measurements almost never hit zero residual because of normal
+            wobble, so those solvers keep spinning until they hit a step limit.
+          </p>
+          <p>
+            <strong>The concept:</strong> <strong>Convergence</strong> is the point where further
+            solver steps change the answer by less than a tiny threshold, ending the adjustment
+            cleanly without waiting for <code>maxIterations</code>.
+          </p>
+          <p>
+            Every helper — including <a href="./api.html#adjust"><code>adjust</code></a> and
+            <a href="./api.html#adjustRightTriangle"><code>adjustRightTriangle</code></a> — returns
+            four diagnostic fields so you always know how the run ended:
+          </p>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>What it tells you</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>converged</code></td>
+                  <td><code>true</code> if the solver settled cleanly before hitting <code>maxIterations</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>stopReason</code></td>
+                  <td>
+                    Which rule stopped the solver: <code>'cost-tolerance'</code>,
+                    <code>'step-tolerance'</code>, <code>'gradient-tolerance'</code>, or
+                    <code>'max-iterations'</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iterations</code></td>
+                  <td>How many adjustment rounds the solver took to settle.</td>
+                </tr>
+                <tr>
+                  <td><code>cost</code></td>
+                  <td>The final weighted score being minimized (smaller means closer agreement).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="stopping-options">Tuning the stopping thresholds</h3>
+          <p>
+            The default thresholds work for almost every problem. You can pass any of these
+            options when you want tighter or looser control:
+          </p>
+          <ul>
+            <li><code>costTolerance</code> (default <code>1e-12</code>): stops when the overall score stops shrinking.</li>
+            <li><code>stepTolerance</code> (default <code>1e-10</code>): stops when the proposed parameter tweak becomes tiny.</li>
+            <li><code>gradientTolerance</code> (default <code>1e-10</code>): stops when the slope of the score reaches flat ground.</li>
+            <li><code>maxIterations</code> (default <code>100</code>): safety cap on the number of rounds.</li>
+          </ul>
+
+          <h3 id="adjust-example">Working example with <code>adjust()</code></h3>
+          <p>
+            Here is the same locked-hypotenuse triangle written with the general
+            <a href="./api.html#adjust"><code>adjust</code></a> function. Notice how the formula
+            links the first two Measurements (<code>a</code> and <code>b</code>) to the third
+            (<code>c</code>):
+          </p>
+          <pre class="code-block"><code>import { adjust } from 'least-squares-plus';
+
+const adj = adjust(
+  [
+    { value: 3.0, tolerance: 0.1 },
+    { value: 4.1, tolerance: 0.1 },
+    { value: 5.0, tolerance: 0 },
+  ],
+  ([a, b]) =&gt; Math.hypot(a, b),
+);
+
+console.log(adj);</code></pre>
+          <p>Exact output from Node 22:</p>
+          <pre class="code-block"><code>{
+  "adjusted": [
+    2.952547913912442,
+    4.035153134151926,
+    5.000000000000483
+  ],
+  "residuals": [
+    -0.0474520860875578,
+    -0.06484686584807342,
+    4.831690603168681e-13
+  ],
+  "converged": true,
+  "stopReason": "step-tolerance",
+  "iterations": 12,
+  "cost": 0.6456816484379027
+}</code></pre>
+
+          <details class="docs-aside">
+            <summary>How does the solver find the best answer? (Zero matrices needed)</summary>
+            <div class="docs-aside-body">
+              <p>
+                Imagine standing on a foggy hillside where your height represents the total
+                disagreement (<code>cost</code>). Your goal is to walk down to the bottom of the
+                valley.
+              </p>
+              <p>
+                At each round, the solver checks which direction slopes downhill and tries a step
+                there. This method is called <strong>Levenberg-Marquardt</strong>:
+              </p>
+              <ul>
+                <li>If a big, confident step lowers the score, it takes it and steps more boldly next round.</li>
+                <li>If a step overshoots and raises the score, it shrinks the step and tries a more careful downhill direction.</li>
+                <li>When the ground flattens out or the steps become tiny, it stops and reports <code>converged: true</code>.</li>
+              </ul>
+              <p>
+                That simple try-and-adjust loop handles both straight-line problems and curved
+                formulas like triangles and surveying loops.
+              </p>
+            </div>
+          </details>
+
+          <div class="docs-callout is-tip">
+            <div class="docs-callout-title">What this unlocks</div>
+            <p>
+              Now that you know how Measurements, Tolerances, and Residuals work, see how the
+              solver handles typos in <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>.
+            </p>
+          </div>
+        </article>
+
+        <!-- partial:prev-next:start -->
+        <nav class="docs-prev-next" aria-label="Page pagination">
+          <a class="docs-prev-next-card is-prev" href="./learn-why.html">
+            <span class="docs-prev-next-label">&larr; Previous · Learn</span>
+            <span class="docs-prev-next-title">1. Why Measurements Disagree</span>
+          </a>
+          <a class="docs-prev-next-card is-next" href="./learn-loss.html">
+            <span class="docs-prev-next-label">Next · Learn &rarr;</span>
+            <span class="docs-prev-next-title">3. L2 vs L1 vs Huber</span>
+          </a>
+        </nav>
+        <!-- partial:prev-next:end -->
+      </main>
+    </div>
+
+    <!-- partial:footer:start -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Least Squares Plus</strong> <span id="footer-version">v0.1.0</span> · MIT License
+          · Zero runtime dependencies
+        </div>
+        <div class="footer-links">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">Source on GitHub</a>
+          <a href="https://github.com/SimonEast/least-squares-plus#readme">README</a>
+          <a href="https://www.npmjs.com/package/least-squares-plus">npm</a>
+        </div>
+      </div>
+    </footer>
+    <!-- partial:footer:end -->
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

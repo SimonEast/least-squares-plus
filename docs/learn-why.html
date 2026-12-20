@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en" data-page="learn-why">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>1. Why Measurements Disagree — Least Squares Plus</title>
+    <meta
+      name="description"
+      content="Why real-world measurements never quite agree, when a simple average is enough, and why you need least squares when numbers are linked together."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- partial:header:start -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">Σ</span>
+          <span>Least Squares Plus</span>
+          <span class="version-pill" id="version-badge">v0.1.0</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="./learn-why.html" class="is-active">Learn</a>
+          <a href="./api.html">API Reference</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <!-- partial:header:end -->
+
+    <div class="container docs-layout">
+      <!-- partial:docs-sidebar:start -->
+      <aside class="docs-sidebar" aria-label="Documentation navigation">
+        <details class="docs-mobile-nav">
+          <summary class="docs-mobile-nav-summary">Documentation menu</summary>
+          <nav class="docs-sidebar-links" aria-label="Documentation sections (mobile)">
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Quick Starts</div>
+              <a href="./start-web.html">Online Calculators</a>
+              <a href="./start-code.html">First Script</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Learn</div>
+              <a href="./learn-why.html" class="is-active" aria-current="page">1. Why Measurements Disagree</a>
+              <a href="./learn-core.html">2. Core Concepts</a>
+              <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+              <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+              <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+              <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Guides</div>
+              <a href="./guide-excel.html">Excel to Code</a>
+              <a href="./guide-cases.html">Real-World Case Studies</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Reference</div>
+              <a href="./api.html">API Reference</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="docs-sidebar-nav docs-sidebar-links" aria-label="Documentation sections">
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Quick Starts</div>
+            <a href="./start-web.html">Online Calculators</a>
+            <a href="./start-code.html">First Script</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Learn</div>
+            <a href="./learn-why.html" class="is-active" aria-current="page">1. Why Measurements Disagree</a>
+            <a href="./learn-core.html">2. Core Concepts</a>
+            <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+            <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+            <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+            <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Guides</div>
+            <a href="./guide-excel.html">Excel to Code</a>
+            <a href="./guide-cases.html">Real-World Case Studies</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Reference</div>
+            <a href="./api.html">API Reference</a>
+          </div>
+        </nav>
+      </aside>
+      <!-- partial:docs-sidebar:end -->
+
+      <main class="docs-main" id="top">
+        <article class="docs-article">
+          <header class="docs-article-header">
+            <div class="eyebrow">
+              <span class="badge">Learn · Chapter 1</span>
+              <span class="badge">High-school maths</span>
+            </div>
+            <h1>1. Why Measurements Disagree</h1>
+            <p class="docs-article-lead">
+              Every real-world measurement has a little wobble. Measure the same thing twice and
+              you almost always get two slightly different numbers.
+            </p>
+          </header>
+
+          <h2 id="the-problem">The problem: reality is slightly messy</h2>
+          <p>
+            No ruler, scale, stopwatch, or survey instrument is perfect. Small nudges creep in
+            every time you take a reading:
+          </p>
+          <ul>
+            <li><strong>Surveying a fence boundary:</strong> Tape tension, heat, and slope change a length by a few millimetres each time you pull it.</li>
+            <li><strong>Weighing kitchen ingredients:</strong> Digital scales wobble by a gram or two depending on where the bowl sits.</li>
+            <li><strong>Timing a sensor or runner:</strong> Reaction time and tiny clock drift turn five identical runs into five slightly different times.</li>
+          </ul>
+          <p>
+            When you measure <strong>one</strong> number five times — say, the width of a room —
+            the fix is easy. You take the average.
+          </p>
+
+          <h2 id="where-averaging-stops">Where a simple average stops working</h2>
+          <p>
+            Averaging breaks down the moment several numbers are <strong>linked together by a rule</strong>.
+          </p>
+          <p>
+            Picture a builder checking a square corner on a deck frame using a 3–4–5 right-angle
+            triangle:
+          </p>
+          <ul>
+            <li>Side <code>a</code> = <code>3.00 m</code></li>
+            <li>Side <code>b</code> = <code>4.10 m</code></li>
+            <li>Diagonal <code>c</code> = <code>5.00 m</code></li>
+          </ul>
+          <p>
+            Pythagoras' theorem says the diagonal should be
+            <code>&radic;(3.00&sup2; + 4.10&sup2;) = 5.0804 m</code>. That does not match the
+            <code>5.00 m</code> diagonal on the tape. All three numbers disagree with the rule at
+            once.
+          </p>
+          <p>
+            You cannot simply average them together — they are different sides of the same frame.
+            If you nudge only side <code>b</code> back to <code>4.00 m</code>, you assume side
+            <code>a</code> and diagonal <code>c</code> had zero error. That may not be fair.
+          </p>
+
+          <h2 id="the-solution">The solution: share the adjustment fairly</h2>
+          <p>
+            A <strong>least squares</strong> adjustment finds the smallest set of tweaks so every
+            number satisfies the rule at the same time.
+          </p>
+          <p>
+            On that deck frame, holding the diagonal <code>c</code> fixed at <code>5.00 m</code>
+            and letting sides <code>a</code> and <code>b</code> share the tweak with
+            <a href="./api.html#adjustRightTriangle"><code>adjustRightTriangle</code></a> gives:
+          </p>
+          <div class="table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>Side</th>
+                  <th class="num">Measured</th>
+                  <th class="num">Adjusted</th>
+                  <th class="num">Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>a</code></td>
+                  <td class="num">3.000 m</td>
+                  <td class="num">2.953 m</td>
+                  <td class="num">-0.047 m</td>
+                </tr>
+                <tr>
+                  <td><code>b</code></td>
+                  <td class="num">4.100 m</td>
+                  <td class="num">4.035 m</td>
+                  <td class="num">-0.065 m</td>
+                </tr>
+                <tr>
+                  <td><code>c</code> (held exact)</td>
+                  <td class="num">5.000 m</td>
+                  <td class="num">5.000 m</td>
+                  <td class="num">0.000 m</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Check the rule on the adjusted sides: <code>2.9525&sup2; + 4.0352&sup2; = 25.000</code>,
+            which matches <code>5.000&sup2; = 25.000</code>. Both flexible sides moved smoothly,
+            and you can see exactly how much each one changed.
+          </p>
+
+          <h2 id="beyond-triangles">The same idea works everywhere</h2>
+          <p>
+            Once you think of an adjustment as "make disagreeing numbers obey a rule with the
+            smallest fair tweaks," the exact same method solves much bigger jobs:
+          </p>
+          <ul>
+            <li>Closing a loop of surveyed fence lines back onto its starting peg.</li>
+            <li>Drawing the single best-fit straight line or curve through noisy spreadsheet data.</li>
+            <li>Snapping a measured building outline onto known plan corners without stretching it.</li>
+            <li>Spotting a single mistyped reading before it ruins your final report.</li>
+          </ul>
+          <p>
+            Browse <a href="./guide-cases.html">Real-World Case Studies</a> to see this idea used
+            across surveying, science, and everyday data.
+          </p>
+
+          <details class="docs-aside">
+            <summary>Why is it called "least squares"?</summary>
+            <div class="docs-aside-body">
+              <p>
+                Suppose one tweak is <code>+2 cm</code> and another is <code>-2 cm</code>. If you
+                just added them up, they would cancel out to zero! Squaring each tweak first turns
+                both into <code>4</code>, so every tweak counts as a positive cost. Making the sum
+                of those squares as small as possible is why it is called <em>least squares</em>.
+              </p>
+              <p>
+                You will see when squaring helps — and when it hurts — in
+                <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>.
+              </p>
+            </div>
+          </details>
+
+          <div class="docs-callout is-tip">
+            <div class="docs-callout-title">What this unlocks</div>
+            <p>
+              Continue to <a href="./learn-core.html">2. Measurements, Tolerances, Residuals &amp; Convergence</a>
+              to learn the five words that power every calculator and function in this library.
+            </p>
+          </div>
+        </article>
+
+        <!-- partial:prev-next:start -->
+        <nav class="docs-prev-next" aria-label="Page pagination">
+          <a class="docs-prev-next-card is-prev" href="./start-code.html">
+            <span class="docs-prev-next-label">&larr; Previous · Quick Starts</span>
+            <span class="docs-prev-next-title">First Script</span>
+          </a>
+          <a class="docs-prev-next-card is-next" href="./learn-core.html">
+            <span class="docs-prev-next-label">Next · Learn &rarr;</span>
+            <span class="docs-prev-next-title">2. Core Concepts</span>
+          </a>
+        </nav>
+        <!-- partial:prev-next:end -->
+      </main>
+    </div>
+
+    <!-- partial:footer:start -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Least Squares Plus</strong> <span id="footer-version">v0.1.0</span> · MIT License
+          · Zero runtime dependencies
+        </div>
+        <div class="footer-links">
+          <a href="./index.html#playground">Calculators</a>
+          <a href="https://github.com/SimonEast/least-squares-plus">Source on GitHub</a>
+          <a href="https://github.com/SimonEast/least-squares-plus#readme">README</a>
+          <a href="https://www.npmjs.com/package/least-squares-plus">npm</a>
+        </div>
+      </div>
+    </footer>
+    <!-- partial:footer:end -->
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

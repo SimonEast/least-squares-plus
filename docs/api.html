@@ -147,7 +147,7 @@
             <!-- 1. adjust() -->
             <article class="example-card" data-tab-widget data-lang-card>
               <div class="example-meta">
-                <h3><code>adjust()</code> — any formula</h3>
+                <h3 id="adjust"><code>adjust()</code> — any formula</h3>
                 <p>
                   Connect leading measurements to trailing derived targets. Return a single number
                   or an array of numbers from your formula.
@@ -215,7 +215,7 @@ console.log(result.adjusted, result.residuals, result.converged);</code></pre>
             <!-- 2. adjustRightTriangle() -->
             <article class="example-card" data-tab-widget data-lang-card>
               <div class="example-meta">
-                <h3><code>adjustRightTriangle()</code> — triangles</h3>
+                <h3 id="adjustRightTriangle"><code>adjustRightTriangle()</code> — triangles</h3>
                 <p>
                   Adjusts the three side measurements of a right-angle triangle so
                   <code>a² + b² = c²</code>. Plain numbers default to <code>tolerance: 1</code>.
@@ -280,7 +280,7 @@ console.log(tri.values, tri.residuals, tri.converged);</code></pre>
             <!-- 3. adjustTraverse() -->
             <article class="example-card" data-tab-widget data-lang-card>
               <div class="example-meta">
-                <h3><code>adjustTraverse()</code> — closed &amp; open loops</h3>
+                <h3 id="adjustTraverse"><code>adjustTraverse()</code> — closed &amp; open loops</h3>
                 <p>
                   Calculates the misclosure of a traverse and adjusts its legs to close cleanly onto
                   a fixed point.
@@ -358,7 +358,7 @@ console.log(result.misclosureAfter.distance);</code></pre>
             <!-- 4. adjustNetwork() -->
             <article class="example-card" data-tab-widget data-lang-card>
               <div class="example-meta">
-                <h3><code>adjustNetwork()</code> — multi-loop networks</h3>
+                <h3 id="adjustNetwork"><code>adjustNetwork()</code> — multi-loop networks</h3>
                 <p>
                   Balances any set of stations and legs, including cross-ties and bearing-only or
                   distance-only measurements.
@@ -426,7 +426,7 @@ console.log(result.points.B);</code></pre>
             <!-- 5. fitPolygon() -->
             <article class="example-card" data-tab-widget data-lang-card>
               <div class="example-meta">
-                <h3><code>fitPolygon()</code> — rigid fenceline fit</h3>
+                <h3 id="fitPolygon"><code>fitPolygon()</code> — rigid fenceline fit</h3>
                 <p>
                   Finds the best 2D shift and clockwise rotation to align measured corners onto
                   target corners without stretching or scaling.
@@ -497,7 +497,7 @@ console.log(fit.rotationDeg, fit.residuals);</code></pre>
             <!-- 6. dms() / toDms() -->
             <article class="example-card" data-tab-widget data-lang-card>
               <div class="example-meta">
-                <h3><code>dms()</code> &amp; <code>toDms()</code> — surveyor bearings</h3>
+                <h3><code id="dms">dms()</code> &amp; <code id="toDms">toDms()</code> — surveyor bearings</h3>
                 <p>
                   Convert compact D.MMSS angles (<code>45.3015</code> for
                   <code>45° 30' 15"</code>) into decimal bearings and back again.
@@ -549,7 +549,7 @@ console.log(bearingDeg, compact, rounded);</code></pre>
             <!-- 7. Curve fitting (wide card) -->
             <article class="example-card is-wide" data-tab-widget data-lang-card>
               <div class="example-meta">
-                <h3>Curve fitting — <code>fitLinear</code>, <code>fitLinearL1</code>, <code>fitPolynomial</code>, <code>fitNonlinear</code></h3>
+                <h3>Curve fitting — <code id="fitLinear">fitLinear</code>, <code id="fitLinearL1">fitLinearL1</code>, <code id="fitPolynomial">fitPolynomial</code>, <code id="fitNonlinear">fitNonlinear</code></h3>
                 <p>
                   All four helpers take plain <code>{ x, y }</code> arrays, accept optional
                   per-point tolerances, support L2, L1, and Huber, and return a
