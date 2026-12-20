@@ -108,12 +108,8 @@ describe('showcase site files and subpath safety', () => {
     expect(localRefs).toContain('./styles.css');
     expect(localRefs).toContain('./main.js');
 
-    // Pages listed in header/docs-sidebar that will be created in Tickets 16–18.
-    // Ticket 18 will remove this allowlist so every nav link resolves on disk.
-    const pendingDocsPages = new Set([
-      './guide-excel.html',
-      './guide-cases.html',
-    ]);
+    // All header/docs-sidebar pages exist on disk as of Ticket 18.
+    const pendingDocsPages = new Set<string>([]);
 
     for (const ref of localRefs) {
       const cleanRef = ref.split('#')[0]!.split('?')[0]!;

@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>JavaScript Library &amp; API — Least Squares Plus</title>
+    <title>API Reference — Least Squares Plus</title>
     <meta
       name="description"
-      content="JavaScript and TypeScript API guide for least-squares-plus: adjust formulas, right triangles, traverses, networks, rigid polygons, curves, and D.MMSS bearings."
+      content="Complete JavaScript and TypeScript API reference for all 12 runtime exports in least-squares-plus: signatures, options, return fields, validation errors, and Learn links."
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="stylesheet" href="./styles.css" />
@@ -90,544 +90,363 @@
       <!-- partial:docs-sidebar:end -->
 
       <main class="docs-main" id="top">
-        <section class="hero hero-compact">
-        <div class="container">
-          <div class="eyebrow">
-            <span class="badge">Zero runtime dependencies</span>
-            <span class="badge">Node.js + Browser ESM</span>
-            <span class="badge">Plain JS &amp; TypeScript</span>
-          </div>
-          <h1>JavaScript Library &amp; API</h1>
-          <p class="hero-lead">
-            Install <code>least-squares-plus</code> via npm or import it directly from a browser
-            script tag. Every helper takes plain objects and arrays with runtime validation, so
-            JavaScript and TypeScript feel equally comfortable.
+        <article class="docs-article">
+          <header class="docs-article-header">
+            <div class="eyebrow">
+              <span class="badge">Reference</span>
+              <span class="badge">12 runtime exports</span>
+              <span class="badge">Node.js + Browser ESM</span>
+            </div>
+            <h1>API Reference</h1>
+            <p class="docs-article-lead">
+              Every public runtime export in <code>least-squares-plus</code>, with exact
+              TypeScript signatures, parameters, defaults, return fields, and thrown validation
+              errors. For concepts and examples, follow the Learn and Guide links in each entry.
+            </p>
+            <div class="hero-actions">
+              <a class="btn-secondary" href="./index.html#playground">← Back to the calculators</a>
+              <a class="btn-primary" href="#examples">Jump to entries</a>
+            </div>
+          </header>
+
+          <p>
+            <strong>Quick jump:</strong>
+            <a href="#VERSION"><code>VERSION</code></a> ·
+            <a href="#adjust"><code>adjust</code></a> ·
+            <a href="#dms"><code>dms</code></a> ·
+            <a href="#toDms"><code>toDms</code></a> ·
+            <a href="#adjustTraverse"><code>adjustTraverse</code></a> ·
+            <a href="#adjustNetwork"><code>adjustNetwork</code></a> ·
+            <a href="#adjustRightTriangle"><code>adjustRightTriangle</code></a> ·
+            <a href="#fitPolygon"><code>fitPolygon</code></a> ·
+            <a href="#fitLinear"><code>fitLinear</code></a> ·
+            <a href="#fitLinearL1"><code>fitLinearL1</code></a> ·
+            <a href="#fitPolynomial"><code>fitPolynomial</code></a> ·
+            <a href="#fitNonlinear"><code>fitNonlinear</code></a>
           </p>
-          <div class="hero-actions">
-            <a class="btn-secondary" href="./index.html#playground">← Back to the calculators</a>
-            <a class="btn-primary" href="#examples">Browse API examples</a>
-          </div>
-        </div>
-      </section>
 
-      <!-- Tabbed JS / TS API Tour -->
-      <section class="section" id="examples">
-        <div class="container">
-          <div class="examples-toolbar">
-            <div class="section-heading" style="margin-bottom: 0">
-              <h2>API tour in JavaScript and TypeScript</h2>
+          <section id="examples">
+            <h2>Runtime exports</h2>
+
+            <!-- 1. VERSION -->
+            <article class="example-card is-wide">
+              <h3 id="VERSION"><code>VERSION</code></h3>
+              <pre class="code-block"><code>export const VERSION: '0.1.0';</code></pre>
               <p>
-                Copy any snippet below to adjust formulas, triangles, traverses, networks, rigid
-                polygons, curves, or surveyor bearings.
+                String constant holding the current package version (<code>'0.1.0'</code>). Useful
+                for logging which library version produced an adjustment report.
               </p>
-            </div>
-            <div class="tab-group" role="tablist" aria-label="Switch all example cards">
-              <button
-                type="button"
-                class="tab-btn"
-                id="global-lang-js"
-                aria-selected="true"
-                data-global-lang="js"
-              >
-                All JS
-              </button>
-              <button
-                type="button"
-                class="tab-btn"
-                id="global-lang-ts"
-                aria-selected="false"
-                data-global-lang="ts"
-              >
-                All TS
-              </button>
-            </div>
-          </div>
-
-          <div class="examples-grid">
-            <!-- 1. adjust() -->
-            <article class="example-card" data-tab-widget data-lang-card>
-              <div class="example-meta">
-                <h3 id="adjust"><code>adjust()</code> — any formula</h3>
-                <p>
-                  Connect leading measurements to trailing derived targets. Return a single number
-                  or an array of numbers from your formula.
-                </p>
-              </div>
-              <div class="tab-bar">
-                <div class="tab-group" role="tablist" aria-label="adjust language">
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="js"
-                    aria-selected="true"
-                    aria-controls="ex-adjust-js"
-                    data-tab-target="ex-adjust-js"
-                  >
-                    JS
-                  </button>
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="ts"
-                    aria-selected="false"
-                    aria-controls="ex-adjust-ts"
-                    data-tab-target="ex-adjust-ts"
-                  >
-                    TS
-                  </button>
-                </div>
-                <button type="button" class="copy-btn" data-copy-active>Copy</button>
-              </div>
-              <pre id="ex-adjust-js" class="code-block" role="tabpanel"><code>import { adjust } from 'least-squares-plus';
-
-// Two measured sides and a measured (locked) hypotenuse:
-const result = adjust(
-  [
-    { value: 3.0, tolerance: 0.1 },
-    { value: 4.1, tolerance: 0.1 },
-    { value: 5.0, tolerance: 0 },
-  ],
-  ([a, b]) =&gt; Math.sqrt(a * a + b * b),
-);
-
-console.log(result.adjusted);   // [~2.95, ~4.04, 5]
-console.log(result.residuals);  // [~-0.05, ~-0.06, 0]
-console.log(result.stopReason); // 'step-tolerance'</code></pre>
-              <pre id="ex-adjust-ts" class="code-block" role="tabpanel" hidden><code>import { adjust, type AdjustInputEntry, type AdjustResult } from 'least-squares-plus';
-
-const inputs: AdjustInputEntry[] = [
-  { value: 3.0, tolerance: 0.1 },
-  { value: 4.1, tolerance: 0.1 },
-  { value: 5.0, tolerance: 0 },
-];
-
-const result: AdjustResult = adjust(
-  inputs,
-  ([a, b]: number[]): number =&gt; Math.sqrt(a * a + b * b),
-  { loss: 'l2' },
-);
-
-console.log(result.adjusted, result.residuals, result.converged);</code></pre>
+              <ul>
+                <li><strong>Returns:</strong> <code>string</code> matching <code>package.json</code>.</li>
+                <li><strong>Errors:</strong> none.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-why.html">1. Why Measurements Disagree</a> ·
+                  <a href="./start-code.html">First Script</a>
+                </li>
+              </ul>
             </article>
 
-            <!-- 2. adjustRightTriangle() -->
-            <article class="example-card" data-tab-widget data-lang-card>
-              <div class="example-meta">
-                <h3 id="adjustRightTriangle"><code>adjustRightTriangle()</code> — triangles</h3>
-                <p>
-                  Adjusts the three side measurements of a right-angle triangle so
-                  <code>a² + b² = c²</code>. Plain numbers default to <code>tolerance: 1</code>.
-                </p>
-              </div>
-              <div class="tab-bar">
-                <div class="tab-group" role="tablist" aria-label="adjustRightTriangle language">
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="js"
-                    aria-selected="true"
-                    aria-controls="ex-tri-js"
-                    data-tab-target="ex-tri-js"
-                  >
-                    JS
-                  </button>
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="ts"
-                    aria-selected="false"
-                    aria-controls="ex-tri-ts"
-                    data-tab-target="ex-tri-ts"
-                  >
-                    TS
-                  </button>
-                </div>
-                <button type="button" class="copy-btn" data-copy-active>Copy</button>
-              </div>
-              <pre id="ex-tri-js" class="code-block" role="tabpanel"><code>import { adjustRightTriangle } from 'least-squares-plus';
-
-const tri = adjustRightTriangle(
-  {
-    a: { value: 3.0, tolerance: 0.05 },
-    b: { value: 4.0, tolerance: 0.05 },
-    c: { value: 5.2, tolerance: 0.05 },
-  },
-  { loss: 'l2' },
-);
-
-console.log(tri.values);    // { a, b, c } where a² + b² === c²
-console.log(tri.residuals); // { a: adjustedA - 3.0, ... }</code></pre>
-              <pre id="ex-tri-ts" class="code-block" role="tabpanel" hidden><code>import {
-  adjustRightTriangle,
-  type RightTriangleInput,
-  type RightTriangleResult,
-} from 'least-squares-plus';
-
-const sides: RightTriangleInput = {
-  a: { value: 3.0, tolerance: 0.05 },
-  b: { value: 4.0, tolerance: 0.05 },
-  c: { value: 5.2, tolerance: 0.05 },
-};
-
-const tri: RightTriangleResult = adjustRightTriangle(sides, { loss: 'l2' });
-console.log(tri.values, tri.residuals, tri.converged);</code></pre>
+            <!-- 2. adjust -->
+            <article class="example-card is-wide">
+              <h3 id="adjust"><code>adjust(inputs, formula, options?)</code></h3>
+              <pre class="code-block"><code>export function adjust(
+  inputs: Array&lt;number | { value: number; tolerance?: number }&gt;,
+  formula: (freeValues: number[]) =&gt; number | number[],
+  options?: SolverOptions,
+): AdjustResult;</code></pre>
+              <p>
+                Adjusts a list of <strong>Measurements</strong> so the leading free values satisfy
+                <code>formula</code>. The number of derived outputs <code>k</code> returned by
+                <code>formula</code> is detected automatically; the last <code>k</code> entries in
+                <code>inputs</code> act as measured targets for those outputs.
+              </p>
+              <ul>
+                <li><strong><code>inputs</code>:</strong> At least 2 entries. Plain numbers default to <code>tolerance: 1</code>. Object form accepts <code>{ value, tolerance? }</code>; <code>tolerance: 0</code> locks that value exact.</li>
+                <li><strong><code>formula</code>:</strong> Function receiving the leading <code>freeValues</code> and returning a finite number or non-empty finite number array of length <code>k &lt; inputs.length</code>.</li>
+                <li><strong><code>options</code>:</strong> Optional <a href="#solver-options"><code>SolverOptions</code></a> (<code>loss</code>, <code>maxIterations</code>, <code>costTolerance</code>, <code>stepTolerance</code>, <code>gradientTolerance</code>, <code>initialDamping</code>).</li>
+                <li><strong>Returns:</strong> <code>{ adjusted: number[], residuals: number[], ...diagnostics }</code> (<a href="#diagnostics"><code>CoreDiagnostics</code></a>). Each residual is <code>adjusted[i] - observed[i]</code>.</li>
+                <li><strong>Errors:</strong> Throws if <code>inputs</code> has fewer than 2 items, contains non-finite values or negative <strong>Tolerances</strong>, if <code>formula</code> is not a function or returns non-finite/wrong-length output, if <code>k &gt;= inputs.length</code>, or if all free inputs are locked and a locked derived target cannot be satisfied.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-curves.html#any-formula">Any formula with adjust()</a> ·
+                  <a href="./learn-core.html#locking">Locking a Measurement</a>
+                </li>
+              </ul>
             </article>
 
-            <!-- 3. adjustTraverse() -->
-            <article class="example-card" data-tab-widget data-lang-card>
-              <div class="example-meta">
-                <h3 id="adjustTraverse"><code>adjustTraverse()</code> — closed &amp; open loops</h3>
-                <p>
-                  Calculates the misclosure of a traverse and adjusts its legs to close cleanly onto
-                  a fixed point.
-                </p>
-              </div>
-              <div class="tab-bar">
-                <div class="tab-group" role="tablist" aria-label="adjustTraverse language">
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="js"
-                    aria-selected="true"
-                    aria-controls="ex-trav-js"
-                    data-tab-target="ex-trav-js"
-                  >
-                    JS
-                  </button>
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="ts"
-                    aria-selected="false"
-                    aria-controls="ex-trav-ts"
-                    data-tab-target="ex-trav-ts"
-                  >
-                    TS
-                  </button>
-                </div>
-                <button type="button" class="copy-btn" data-copy-active>Copy</button>
-              </div>
-              <pre id="ex-trav-js" class="code-block" role="tabpanel"><code>import { adjustTraverse, dms } from 'least-squares-plus';
-
-const traverse = adjustTraverse(
-  [
-    { bearing: dms(0.0000), distance: 100.02 },
-    { bearing: dms(90.0000), distance: 100.01 },
-    { bearing: dms(180.0000), distance: 99.99 },
-    { bearing: dms(270.0000), distance: 100.00 },
-  ],
-  {
-    startPoint: { east: 1000, north: 2000 },
-    lockBearings: false,
-    distanceScaling: 'proportional',
-  },
-);
-
-console.log(traverse.misclosureBefore);
-console.log(traverse.misclosureAfter);</code></pre>
-              <pre id="ex-trav-ts" class="code-block" role="tabpanel" hidden><code>import {
-  adjustTraverse,
-  dms,
-  type TraverseLegInput,
-  type TraverseOptions,
-  type TraverseResult,
-} from 'least-squares-plus';
-
-const legs: TraverseLegInput[] = [
-  { bearing: dms(0), distance: 100.02, bearingTolerance: 0.005, distanceTolerance: 0.02 },
-  { bearing: dms(90), distance: 100.01 },
-  { bearing: dms(180), distance: 99.99 },
-];
-
-const options: TraverseOptions = {
-  startPoint: { east: 0, north: 0 },
-  endPoint: { east: 0, north: 0 },
-  lockBearings: true,
-};
-
-const result: TraverseResult = adjustTraverse(legs, options);
-console.log(result.misclosureAfter.distance);</code></pre>
+            <!-- 3. dms -->
+            <article class="example-card is-wide">
+              <h3 id="dms"><code>dms(dmmss)</code></h3>
+              <pre class="code-block"><code>export function dms(dmmss: number): number;</code></pre>
+              <p>
+                Converts compact surveyor <strong>D.MMSS</strong> notation (for example,
+                <code>45.3015</code> for 45° 30' 15", or negative angles) into decimal degrees.
+              </p>
+              <ul>
+                <li><strong><code>dmmss</code>:</strong> Finite number packed as <code>D.MMSS</code> (supports fractional seconds such as <code>45.30155</code>).</li>
+                <li><strong>Returns:</strong> Decimal degrees as a <code>number</code> (<code>0</code> without negative zero).</li>
+                <li><strong>Errors:</strong> Throws if <code>dmmss</code> is not a finite number, if minutes are <code>&gt;= 60</code>, or if seconds are <code>&gt;= 60</code>.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-surveying.html#bearings-and-dms">Bearings and D.MMSS</a> ·
+                  <a href="./guide-excel.html#dms-vs-decimal">D.MMSS vs decimal in Excel</a>
+                </li>
+              </ul>
             </article>
 
-            <!-- 4. adjustNetwork() -->
-            <article class="example-card" data-tab-widget data-lang-card>
-              <div class="example-meta">
-                <h3 id="adjustNetwork"><code>adjustNetwork()</code> — multi-loop networks</h3>
-                <p>
-                  Balances any set of stations and legs, including cross-ties and bearing-only or
-                  distance-only measurements.
-                </p>
-              </div>
-              <div class="tab-bar">
-                <div class="tab-group" role="tablist" aria-label="adjustNetwork language">
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="js"
-                    aria-selected="true"
-                    aria-controls="ex-net-js"
-                    data-tab-target="ex-net-js"
-                  >
-                    JS
-                  </button>
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="ts"
-                    aria-selected="false"
-                    aria-controls="ex-net-ts"
-                    data-tab-target="ex-net-ts"
-                  >
-                    TS
-                  </button>
-                </div>
-                <button type="button" class="copy-btn" data-copy-active>Copy</button>
-              </div>
-              <pre id="ex-net-js" class="code-block" role="tabpanel"><code>import { adjustNetwork } from 'least-squares-plus';
-
-const net = adjustNetwork(
-  {
-    fixedPoints: { A: { east: 0, north: 0 } },
-    legs: [
-      { from: 'A', to: 'B', bearing: 0, distance: 100 },
-      { from: 'B', to: 'C', bearing: 90, distance: 100 },
-      { from: 'C', to: 'A', bearing: 225, distance: 141.45 },
-      { from: 'B', to: 'D', bearing: 90, distance: 50 },
-      { from: 'D', to: 'C', bearing: 90, distance: 50.02 },
-    ],
-  },
-  { loss: 'l2', distanceScaling: 'absolute' },
-);
-
-console.log(net.points);</code></pre>
-              <pre id="ex-net-ts" class="code-block" role="tabpanel" hidden><code>import { adjustNetwork, type NetworkInput, type NetworkResult } from 'least-squares-plus';
-
-const input: NetworkInput = {
-  fixedPoints: { A: { east: 0, north: 0 }, D: { east: 100, north: 0 } },
-  legs: [
-    { from: 'A', to: 'B', distance: 60, distanceTolerance: 0.02 },
-    { from: 'B', to: 'D', distance: 80, distanceTolerance: 0.02 },
-  ],
-  initialPoints: { B: { east: 36, north: 48 } },
-};
-
-const result: NetworkResult = adjustNetwork(input, { loss: { type: 'huber', k: 1.345 } });
-console.log(result.points.B);</code></pre>
+            <!-- 4. toDms -->
+            <article class="example-card is-wide">
+              <h3 id="toDms"><code>toDms(decimalDegrees, secondDecimals?)</code></h3>
+              <pre class="code-block"><code>export function toDms(decimalDegrees: number, secondDecimals?: number): number;</code></pre>
+              <p>
+                Converts decimal degrees back into compact surveyor <strong>D.MMSS</strong>
+                notation. Rounds total seconds first so carry-over rolls cleanly (for example,
+                <code>45° 59' 59.99999"</code> becomes <code>46</code> instead of
+                <code>45.5960</code>).
+              </p>
+              <ul>
+                <li><strong><code>decimalDegrees</code>:</strong> Finite angle in decimal degrees.</li>
+                <li><strong><code>secondDecimals</code>:</strong> Optional integer from <code>0</code> to <code>10</code> (default: <code>4</code>).</li>
+                <li><strong>Returns:</strong> Packed <code>D.MMSS</code> number with trailing floating-point dust stripped.</li>
+                <li><strong>Errors:</strong> Throws if <code>decimalDegrees</code> is not a finite number, or if <code>secondDecimals</code> is not an integer between <code>0</code> and <code>10</code>.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-surveying.html#bearings-and-dms">Bearings and D.MMSS</a> ·
+                  <a href="./guide-cases.html#case-traverse">Case 1: Boundary traverse</a>
+                </li>
+              </ul>
             </article>
 
-            <!-- 5. fitPolygon() -->
-            <article class="example-card" data-tab-widget data-lang-card>
-              <div class="example-meta">
-                <h3 id="fitPolygon"><code>fitPolygon()</code> — rigid fenceline fit</h3>
-                <p>
-                  Finds the best 2D shift and clockwise rotation to align measured corners onto
-                  target corners without stretching or scaling.
-                </p>
-              </div>
-              <div class="tab-bar">
-                <div class="tab-group" role="tablist" aria-label="fitPolygon language">
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="js"
-                    aria-selected="true"
-                    aria-controls="ex-poly-js"
-                    data-tab-target="ex-poly-js"
-                  >
-                    JS
-                  </button>
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="ts"
-                    aria-selected="false"
-                    aria-controls="ex-poly-ts"
-                    data-tab-target="ex-poly-ts"
-                  >
-                    TS
-                  </button>
-                </div>
-                <button type="button" class="copy-btn" data-copy-active>Copy</button>
-              </div>
-              <pre id="ex-poly-js" class="code-block" role="tabpanel"><code>import { fitPolygon } from 'least-squares-plus';
-
-const fit = fitPolygon({
-  measured: [
-    { east: 0, north: 0 },
-    { east: 10, north: 0 },
-    { east: 10, north: 5 },
-  ],
-  target: [
-    { east: 5, north: 2 },
-    { east: 5, north: -8 },
-    { east: 10, north: -8 },
-  ],
-});
-
-console.log(fit.rotationDeg, fit.shiftEast, fit.shiftNorth); // 90, 5, 2</code></pre>
-              <pre id="ex-poly-ts" class="code-block" role="tabpanel" hidden><code>import { fitPolygon, type FitPolygonInput, type FitPolygonResult } from 'least-squares-plus';
-
-const input: FitPolygonInput = {
-  measured: [
-    { east: 0, north: 0, tolerance: 0.05 },
-    { east: 10, north: 0, tolerance: 0.05 },
-    { east: 10, north: 5, tolerance: 0.05 },
-  ],
-  target: [
-    { east: 5, north: 2 },
-    { east: 5, north: -8 },
-    { east: 10, north: -8 },
-  ],
-};
-
-const fit: FitPolygonResult = fitPolygon(input, { loss: 'l2' });
-console.log(fit.rotationDeg, fit.residuals);</code></pre>
+            <!-- 5. adjustTraverse -->
+            <article class="example-card is-wide">
+              <h3 id="adjustTraverse"><code>adjustTraverse(legs, options?)</code></h3>
+              <pre class="code-block"><code>export function adjustTraverse(
+  legs: TraverseLegInput[],
+  options?: TraverseOptions,
+): TraverseResult;</code></pre>
+              <p>
+                Adjusts a single ordered closed or open <strong>Traverse</strong> starting from a
+                <strong>Fixed Point</strong>. Delegates to <a href="#adjustNetwork"><code>adjustNetwork</code></a>
+                internally with auto-named <strong>Stations</strong> <code>P1..Pn</code>.
+              </p>
+              <ul>
+                <li><strong><code>legs</code>:</strong> Non-empty array of <code>{ bearing, distance, bearingTolerance?, distanceTolerance? }</code>. Bearing defaults to <code>0.01°</code> tolerance; distance defaults to <code>0.01</code>. Closed <strong>Traverses</strong> require at least 2 <strong>Legs</strong>.</li>
+                <li><strong><code>options.startPoint</code>:</strong> Starting <strong>Fixed Point</strong> <code>{ east, north }</code> (default: <code>{ east: 0, north: 0 }</code>).</li>
+                <li><strong><code>options.endPoint</code>:</strong> Optional ending <strong>Fixed Point</strong> for an open <strong>Traverse</strong>. Omit to close back onto <code>startPoint</code>.</li>
+                <li><strong><code>options.lockBearings</code>:</strong> Boolean shorthand to lock all <strong>Bearings</strong> so only distances move (default: <code>false</code>).</li>
+                <li><strong><code>options.distanceScaling</code>:</strong> <code>'absolute'</code> (default) or <code>'proportional'</code> (scales distance <strong>Tolerance</strong> by leg length relative to mean leg length).</li>
+                <li><strong><code>options</code> (solver):</strong> All <a href="#solver-options"><code>SolverOptions</code></a> fields.</li>
+                <li><strong>Returns:</strong> <code>{ legs, points, misclosureBefore, misclosureAfter, ...diagnostics }</code>. Each leg has <code>{ bearing: { observed, adjusted, residual }, distance: { observed, adjusted, residual } }</code>. Each <strong>Misclosure</strong> has <code>{ east, north, distance }</code>.</li>
+                <li><strong>Errors:</strong> Throws if <code>legs</code> is empty, if a closed <strong>Traverse</strong> has fewer than 2 legs, if any bearing is non-finite, if any distance is non-positive or non-finite, if any tolerance is negative, if <code>startPoint</code>/<code>endPoint</code> are invalid, or if solver options are invalid.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-surveying.html#traverse-misclosure">Traverse Misclosure</a> ·
+                  <a href="./learn-surveying.html#distance-scaling">Distance scaling</a> ·
+                  <a href="./guide-cases.html#case-traverse">Case 1: Boundary traverse</a>
+                </li>
+              </ul>
             </article>
 
-            <!-- 6. dms() / toDms() -->
-            <article class="example-card" data-tab-widget data-lang-card>
-              <div class="example-meta">
-                <h3><code id="dms">dms()</code> &amp; <code id="toDms">toDms()</code> — surveyor bearings</h3>
-                <p>
-                  Convert compact D.MMSS angles (<code>45.3015</code> for
-                  <code>45° 30' 15"</code>) into decimal bearings and back again.
-                </p>
-              </div>
-              <div class="tab-bar">
-                <div class="tab-group" role="tablist" aria-label="dms language">
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="js"
-                    aria-selected="true"
-                    aria-controls="ex-dms-js"
-                    data-tab-target="ex-dms-js"
-                  >
-                    JS
-                  </button>
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="ts"
-                    aria-selected="false"
-                    aria-controls="ex-dms-ts"
-                    data-tab-target="ex-dms-ts"
-                  >
-                    TS
-                  </button>
-                </div>
-                <button type="button" class="copy-btn" data-copy-active>Copy</button>
-              </div>
-              <pre id="ex-dms-js" class="code-block" role="tabpanel"><code>import { dms, toDms } from 'least-squares-plus';
-
-const decimal = dms(45.3015);              // 45.50416666666667
-const back = toDms(decimal);               // 45.3015
-const rounded = toDms(dms(45.3015467), 2); // 45.301547
-
-console.log(decimal, back, rounded);</code></pre>
-              <pre id="ex-dms-ts" class="code-block" role="tabpanel" hidden><code>import { dms, toDms } from 'least-squares-plus';
-
-const bearingDeg: number = dms(45.3015);
-const compact: number = toDms(bearingDeg);
-const rounded: number = toDms(dms(45.3015467), 2);
-
-console.log(bearingDeg, compact, rounded);</code></pre>
+            <!-- 6. adjustNetwork -->
+            <article class="example-card is-wide">
+              <h3 id="adjustNetwork"><code>adjustNetwork(input, options?)</code></h3>
+              <pre class="code-block"><code>export function adjustNetwork(
+  input: NetworkInput,
+  options?: NetworkOptions,
+): NetworkResult;</code></pre>
+              <p>
+                Adjusts any 2D planar Easting/Northing surveying <strong>Network</strong>,
+                including multi-loop blocks with cross-ties and bearing-only or distance-only
+                <strong>Legs</strong>. Computes missing free <strong>Station</strong> starting
+                coordinates automatically via BFS dead-reckoning from <strong>Fixed Points</strong>.
+              </p>
+              <ul>
+                <li><strong><code>input.fixedPoints</code>:</strong> Non-empty map of <strong>Station</strong> names to exact <code>{ east, north }</code> coordinates.</li>
+                <li><strong><code>input.initialPoints</code>:</strong> Optional starting <code>{ east, north }</code> guesses for free <strong>Stations</strong> (needed for distance-only stations).</li>
+                <li><strong><code>input.legs</code>:</strong> Non-empty array of <code>{ from, to, bearing?, distance?, bearingTolerance?, distanceTolerance? }</code>. Each leg must include a bearing, a distance, or both. Defaults: <code>bearingTolerance: 0.01</code>, <code>distanceTolerance: 0.01</code>.</li>
+                <li><strong><code>options.lockBearings</code>:</strong> Boolean (default: <code>false</code>).</li>
+                <li><strong><code>options.distanceScaling</code>:</strong> <code>'absolute'</code> (default) or <code>'proportional'</code>.</li>
+                <li><strong><code>options</code> (solver):</strong> All <a href="#solver-options"><code>SolverOptions</code></a> fields.</li>
+                <li><strong>Returns:</strong> <code>{ points: Record&lt;string, Point2D&gt;, legs: NetworkLegResult[], ...diagnostics }</code>.</li>
+                <li><strong>Errors:</strong> Throws if <code>fixedPoints</code> is empty or has blank names, if <code>legs</code> is empty, if any leg has <code>from === to</code> or lacks both bearing and distance, if any distance is non-positive, if any <strong>Station</strong> is disconnected from all <strong>Fixed Points</strong>, if a distance-only network has only 1 <strong>Fixed Point</strong>, or if BFS cannot compute starting coordinates for a station without <code>initialPoints</code>. Also throws if two stations collapse to the same point during solving.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-surveying.html#networks">Multi-loop Networks</a> ·
+                  <a href="./learn-surveying.html#lock-bearings">Locking all Bearings</a>
+                </li>
+              </ul>
             </article>
 
-            <!-- 7. Curve fitting (wide card) -->
-            <article class="example-card is-wide" data-tab-widget data-lang-card>
-              <div class="example-meta">
-                <h3>Curve fitting — <code id="fitLinear">fitLinear</code>, <code id="fitLinearL1">fitLinearL1</code>, <code id="fitPolynomial">fitPolynomial</code>, <code id="fitNonlinear">fitNonlinear</code></h3>
-                <p>
-                  All four helpers take plain <code>{ x, y }</code> arrays, accept optional
-                  per-point tolerances, support L2, L1, and Huber, and return a
-                  <code>predict(x)</code> helper alongside <code>fitted</code> and
-                  <code>residuals</code>.
-                </p>
-              </div>
-              <div class="tab-bar">
-                <div class="tab-group" role="tablist" aria-label="curve fitting language">
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="js"
-                    aria-selected="true"
-                    aria-controls="ex-curves-js"
-                    data-tab-target="ex-curves-js"
-                  >
-                    JS
-                  </button>
-                  <button
-                    type="button"
-                    class="tab-btn"
-                    role="tab"
-                    data-lang="ts"
-                    aria-selected="false"
-                    aria-controls="ex-curves-ts"
-                    data-tab-target="ex-curves-ts"
-                  >
-                    TS
-                  </button>
-                </div>
-                <button type="button" class="copy-btn" data-copy-active>Copy</button>
-              </div>
-              <pre id="ex-curves-js" class="code-block" role="tabpanel"><code>import { fitLinear, fitLinearL1, fitPolynomial, fitNonlinear } from 'least-squares-plus';
-
-const clean = fitLinear({ x: [0, 1, 2, 3], y: [1, 3, 5, 7] });
-const robust = fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] }); // stays on y = 2x
-const quad = fitPolynomial({ x: [0, 1, 2, 3], y: [1, 2, 5, 10] }, { degree: 2 });
-const expFit = fitNonlinear({
-  x: [0, 1, 2, 3],
-  y: [2, 2 * Math.exp(0.5), 2 * Math.exp(1), 2 * Math.exp(1.5)],
-  model: (x, [a, b]) =&gt; a * Math.exp(b * x),
-  initialParams: [1, 0.1],
-});
-
-console.log(clean.predict(4), robust.slope, quad.coefficients, expFit.params);</code></pre>
-              <pre id="ex-curves-ts" class="code-block" role="tabpanel" hidden><code>import {
-  fitLinear,
-  fitLinearL1,
-  fitPolynomial,
-  fitNonlinear,
-  type LinearFitResult,
-  type PolynomialFitResult,
-  type NonlinearFitResult,
-} from 'least-squares-plus';
-
-const clean: LinearFitResult = fitLinear({ x: [0, 1, 2, 3], y: [1, 3, 5, 7] });
-const robust: LinearFitResult = fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] });
-const quad: PolynomialFitResult = fitPolynomial(
-  { x: [0, 1, 2, 3], y: [1, 2, 5, 10] },
-  { degree: 2 },
-);
-const expFit: NonlinearFitResult = fitNonlinear({
-  x: [0, 1, 2, 3],
-  y: [2, 2 * Math.exp(0.5), 2 * Math.exp(1), 2 * Math.exp(1.5)],
-  model: (x: number, [a, b]: number[]): number =&gt; a * Math.exp(b * x),
-  initialParams: [1, 0.1],
-});
-
-console.log(clean.rSquared, robust.intercept, quad.predict(4), expFit.predict(4));</code></pre>
+            <!-- 7. adjustRightTriangle -->
+            <article class="example-card is-wide">
+              <h3 id="adjustRightTriangle"><code>adjustRightTriangle(sides, options?)</code></h3>
+              <pre class="code-block"><code>export function adjustRightTriangle(
+  sides: { a: AdjustInputEntry; b: AdjustInputEntry; c: AdjustInputEntry },
+  options?: SolverOptions,
+): RightTriangleResult;</code></pre>
+              <p>
+                Adjusts the three measured sides of a right-angle triangle so
+                <code>a² + b² = c²</code> while respecting each side's <strong>Tolerance</strong>
+                (<code>0</code> locks a side exact).
+              </p>
+              <ul>
+                <li><strong><code>sides</code>:</strong> Object <code>{ a, b, c }</code> where each side is a positive finite number (default <code>tolerance: 1</code>) or <code>{ value, tolerance? }</code>.</li>
+                <li><strong><code>options</code>:</strong> Optional <a href="#solver-options"><code>SolverOptions</code></a>.</li>
+                <li><strong>Returns:</strong> <code>{ values: { a, b, c }, residuals: { a, b, c }, ...diagnostics }</code>. Each residual is <code>adjusted - observed</code>.</li>
+                <li><strong>Errors:</strong> Throws if <code>sides</code> is not an object, if any side is missing, non-positive, or non-finite, if any tolerance is negative, or if all sides are over-constrained with contradictory locked values.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-shapes.html#right-triangles">Right-angle triangles</a> ·
+                  <a href="./learn-why.html">1. Why Measurements Disagree</a>
+                </li>
+              </ul>
             </article>
-          </div>
 
-          <!-- Shared options & diagnostic fields -->
+            <!-- 8. fitPolygon -->
+            <article class="example-card is-wide">
+              <h3 id="fitPolygon"><code>fitPolygon(input, options?)</code></h3>
+              <pre class="code-block"><code>export function fitPolygon(
+  input: { measured: MeasuredPoint2D[]; target: Point2D[] },
+  options?: SolverOptions,
+): FitPolygonResult;</code></pre>
+              <p>
+                Finds the best rigid 2D shift and rotation aligning <code>measured</code> corners
+                onto <code>target</code> corners without stretching or scaling. Rotation
+                (<code>rotationDeg</code>) is clockwise from North in <code>(-180, 180]</code>.
+              </p>
+              <ul>
+                <li><strong><code>input.measured</code>:</strong> Array of at least 2 points <code>{ east, north, tolerance? }</code>. Default <code>tolerance: 1</code>; <code>0</code> locks a corner.</li>
+                <li><strong><code>input.target</code>:</strong> Array of <code>{ east, north }</code> target points matching <code>measured.length</code>.</li>
+                <li><strong><code>options</code>:</strong> Optional <a href="#solver-options"><code>SolverOptions</code></a>.</li>
+                <li><strong>Returns:</strong> <code>{ shiftEast, shiftNorth, rotationDeg, fittedPoints, residuals, ...diagnostics }</code>. Each residual is <code>{ east, north, distance }</code> using <code>fitted - target</code>.</li>
+                <li><strong>Errors:</strong> Throws if <code>measured</code> has fewer than 2 points, if <code>target.length !== measured.length</code>, if any coordinate is non-finite, or if any tolerance is negative.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-shapes.html#rigid-fit">Rigid polygon best-fit</a> ·
+                  <a href="./learn-shapes.html#spotting-bumped-peg">Spotting a bumped peg</a> ·
+                  <a href="./guide-cases.html#case-fenceline">Case 3: Fenceline set-out</a>
+                </li>
+              </ul>
+            </article>
+
+            <!-- 9. fitLinear -->
+            <article class="example-card is-wide">
+              <h3 id="fitLinear"><code>fitLinear(data, options?)</code></h3>
+              <pre class="code-block"><code>export function fitLinear(
+  data: { x: number[]; y: number[] },
+  options?: CurveFitOptions,
+): LinearFitResult;</code></pre>
+              <p>
+                Fits a straight line <code>y = slope * x + intercept</code> to <code>{ x, y }</code>
+                data using weighted <strong>L2</strong> (default), <strong>L1</strong>, or Huber
+                loss.
+              </p>
+              <ul>
+                <li><strong><code>data</code>:</strong> Equal-length finite numeric arrays <code>x</code> and <code>y</code> with at least 2 points.</li>
+                <li><strong><code>options.tolerances</code>:</strong> Optional per-point <strong>Tolerance</strong> array matching <code>y.length</code> (default: <code>1</code> each; <code>0</code> locks).</li>
+                <li><strong><code>options</code> (solver):</strong> All <a href="#solver-options"><code>SolverOptions</code></a> fields.</li>
+                <li><strong>Returns:</strong> <code>{ slope, intercept, predict(x), fitted, residuals, rSquared, ...diagnostics }</code>. Residuals are <code>fitted - y</code>.</li>
+                <li><strong>Errors:</strong> Throws if <code>x</code>/<code>y</code> are missing, unequal length, contain non-finite numbers, or have fewer than 2 points, or if <code>tolerances</code> has wrong length or negative values.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-curves.html#straight-lines">Fitting straight lines</a> ·
+                  <a href="./guide-cases.html#case-pricing">Case 4: Fuel-economy typo</a>
+                </li>
+              </ul>
+            </article>
+
+            <!-- 10. fitLinearL1 -->
+            <article class="example-card is-wide">
+              <h3 id="fitLinearL1"><code>fitLinearL1(data, options?)</code></h3>
+              <pre class="code-block"><code>export function fitLinearL1(
+  data: { x: number[]; y: number[] },
+  options?: Omit&lt;CurveFitOptions, 'loss'&gt;,
+): LinearFitResult;</code></pre>
+              <p>
+                Convenience shorthand for <code>fitLinear(data, { ...options, loss: 'l1' })</code>.
+                Uses <strong>L1 (Least Absolute Error)</strong> so a single gross outlier does not
+                pull the fitted line away from the rest of the points.
+              </p>
+              <ul>
+                <li><strong><code>data</code>:</strong> Same as <a href="#fitLinear"><code>fitLinear</code></a> (at least 2 points).</li>
+                <li><strong><code>options</code>:</strong> Same as <a href="#fitLinear"><code>fitLinear</code></a> except <code>loss</code> is fixed to <code>'l1'</code>.</li>
+                <li><strong>Returns:</strong> Same <code>LinearFitResult</code> as <a href="#fitLinear"><code>fitLinear</code></a>.</li>
+                <li><strong>Errors:</strong> Same validation errors as <a href="#fitLinear"><code>fitLinear</code></a>.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-loss.html#l1">L1 (Least Absolute Error)</a> ·
+                  <a href="./guide-cases.html#case-pricing">Case 4: Fuel-economy typo</a>
+                </li>
+              </ul>
+            </article>
+
+            <!-- 11. fitPolynomial -->
+            <article class="example-card is-wide">
+              <h3 id="fitPolynomial"><code>fitPolynomial(data, options)</code></h3>
+              <pre class="code-block"><code>export function fitPolynomial(
+  data: { x: number[]; y: number[] },
+  options: CurveFitOptions &amp; { degree: number },
+): PolynomialFitResult;</code></pre>
+              <p>
+                Fits a polynomial <code>c0 + c1*x + c2*x² + ... + c_degree*x^degree</code> to
+                <code>{ x, y }</code> data. Returns <code>coefficients</code> in ascending power
+                order.
+              </p>
+              <ul>
+                <li><strong><code>data</code>:</strong> Equal-length finite numeric arrays with at least <code>degree + 1</code> points.</li>
+                <li><strong><code>options.degree</code>:</strong> Required non-negative integer (<code>1</code> = line, <code>2</code> = quadratic, <code>3</code> = cubic).</li>
+                <li><strong><code>options.tolerances</code>:</strong> Optional per-point <strong>Tolerance</strong> array (default: <code>1</code> each; <code>0</code> locks).</li>
+                <li><strong><code>options</code> (solver):</strong> All <a href="#solver-options"><code>SolverOptions</code></a> fields.</li>
+                <li><strong>Returns:</strong> <code>{ coefficients, predict(x), fitted, residuals, rSquared, ...diagnostics }</code>.</li>
+                <li><strong>Errors:</strong> Throws if <code>options</code> is missing, if <code>degree</code> is not a non-negative integer, if fewer than <code>degree + 1</code> points are provided, or if <code>x</code>/<code>y</code>/<code>tolerances</code> are invalid.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-curves.html#polynomial-curves">Polynomial curves</a> ·
+                  <a href="./learn-curves.html#coefficients-order">Coefficient order</a> ·
+                  <a href="./learn-curves.html#overfitting">Overfitting</a> ·
+                  <a href="./guide-cases.html#case-calibration">Case 2: Thermistor curve</a>
+                </li>
+              </ul>
+            </article>
+
+            <!-- 12. fitNonlinear -->
+            <article class="example-card is-wide">
+              <h3 id="fitNonlinear"><code>fitNonlinear(input)</code></h3>
+              <pre class="code-block"><code>export function fitNonlinear(input: {
+  x: number[];
+  y: number[];
+  model: (x: number, params: number[]) =&gt; number;
+  initialParams: number[];
+  jacobian?: (params: number[]) =&gt; number[][];
+  tolerances?: number[];
+} &amp; SolverOptions): NonlinearFitResult;</code></pre>
+              <p>
+                Fits any custom nonlinear formula <code>y ≈ model(x, params)</code> to
+                <code>{ x, y }</code> data. Uses central finite differences automatically when no
+                analytic <code>jacobian</code> is supplied.
+              </p>
+              <ul>
+                <li><strong><code>input.x</code> / <code>input.y</code>:</strong> Equal-length finite numeric arrays with at least <code>initialParams.length</code> points.</li>
+                <li><strong><code>input.model</code>:</strong> Function <code>(x, params) =&gt; number</code> predicting <code>y</code> at one <code>x</code> value.</li>
+                <li><strong><code>input.initialParams</code>:</strong> Non-empty array of finite starting parameter guesses.</li>
+                <li><strong><code>input.jacobian</code>:</strong> Optional analytic derivative matrix <code>J[i][j] = ∂model(x[i], params) / ∂params[j]</code>.</li>
+                <li><strong><code>input.tolerances</code>:</strong> Optional per-point <strong>Tolerance</strong> array (default: <code>1</code> each; <code>0</code> locks).</li>
+                <li><strong><code>input</code> (solver):</strong> All <a href="#solver-options"><code>SolverOptions</code></a> fields.</li>
+                <li><strong>Returns:</strong> <code>{ params, predict(x), fitted, residuals, ...diagnostics }</code>.</li>
+                <li><strong>Errors:</strong> Throws if <code>model</code> is not a function, if <code>initialParams</code> is empty or contains non-finite values, if <code>jacobian</code> is supplied and not a function, or if <code>x</code>/<code>y</code>/<code>tolerances</code> are invalid.</li>
+                <li>
+                  <strong>Learn:</strong>
+                  <a href="./learn-curves.html#custom-curves">Custom nonlinear curves</a> ·
+                  <a href="./learn-core.html#convergence">Convergence</a>
+                </li>
+              </ul>
+            </article>
+          </section>
+
           <div class="ref-grid">
             <div>
-              <h3 class="ref-subheading">Shared solver options</h3>
+              <h2 id="solver-options" class="ref-subheading">Shared <code>SolverOptions</code></h2>
               <div class="table-wrap">
                 <table class="ref-table">
                   <thead>
@@ -641,40 +460,44 @@ console.log(clean.rSquared, robust.intercept, quad.predict(4), expFit.predict(4)
                     <tr>
                       <td><code>loss</code></td>
                       <td><code>'l2'</code></td>
-                      <td><code>'l2'</code>, <code>'l1'</code>, or <code>{ type: 'huber', k? }</code> (blends L2 for small errors with L1 past cutoff <code>k = 1.345</code>).</td>
+                      <td><code>'l2'</code>, <code>'l1'</code>, or <code>{ type: 'huber', k? }</code> (blends L2 for small errors with L1 past cutoff <code>k = 1.345</code>; <code>k</code> must be positive and finite).</td>
                     </tr>
                     <tr>
                       <td><code>maxIterations</code></td>
                       <td><code>100</code></td>
-                      <td>Maximum solver steps before stopping.</td>
+                      <td>Positive integer cap on solver steps before stopping.</td>
                     </tr>
                     <tr>
                       <td><code>costTolerance</code></td>
                       <td><code>1e-12</code></td>
-                      <td>Stop when relative cost change is at or below this value.</td>
+                      <td>Stop when relative cost change is at or below this value (<code>&gt;= 0</code>).</td>
                     </tr>
                     <tr>
                       <td><code>stepTolerance</code></td>
                       <td><code>1e-10</code></td>
-                      <td>Stop when the step size shrinks past this relative limit.</td>
+                      <td>Stop when step size shrinks past <code>stepTolerance * (1 + ‖p‖)</code> (<code>&gt;= 0</code>).</td>
                     </tr>
                     <tr>
                       <td><code>gradientTolerance</code></td>
                       <td><code>1e-10</code></td>
-                      <td>Stop when the largest remaining slope is at or below this value.</td>
+                      <td>Stop when the largest gradient entry is at or below this value (<code>&gt;= 0</code>).</td>
                     </tr>
                     <tr>
                       <td><code>initialDamping</code></td>
                       <td><code>1e-3</code></td>
-                      <td>Starting Levenberg-Marquardt damping factor.</td>
+                      <td>Starting Levenberg-Marquardt damping factor (must be positive and finite).</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
+              <p>
+                See <a href="./learn-core.html#stopping-options">Stopping options</a> and
+                <a href="./learn-loss.html">L2 vs L1 vs Huber</a> for guidance on choosing values.
+              </p>
             </div>
 
             <div>
-              <h3 class="ref-subheading">Diagnostic fields on every result</h3>
+              <h2 id="diagnostics" class="ref-subheading">Shared <code>CoreDiagnostics</code></h2>
               <div class="table-wrap">
                 <table class="ref-table">
                   <thead>
@@ -703,15 +526,19 @@ console.log(clean.rSquared, robust.intercept, quad.predict(4), expFit.predict(4)
                     <tr>
                       <td><code>cost</code></td>
                       <td><code>number</code></td>
-                      <td>Final weighted mismatch score over free measurements.</td>
+                      <td>Final weighted mismatch score over free <strong>Measurements</strong> (L2: <code>Σ (r/tol)²</code>; L1: <code>Σ |r/tol|</code>).</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
+              <p>
+                See <a href="./learn-core.html#convergence">Convergence in Learn 2</a> for how to
+                read these four fields.
+              </p>
             </div>
           </div>
-        </div>
-      </section>
+        </article>
+
         <!-- partial:prev-next:start -->
         <nav class="docs-prev-next" aria-label="Page pagination">
           <a class="docs-prev-next-card is-prev" href="./guide-cases.html">

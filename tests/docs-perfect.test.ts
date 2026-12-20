@@ -8,32 +8,16 @@ const DOCS_DIR = resolve(REPO_ROOT, 'docs');
 const URLS_FILE = resolve(DOCS_DIR, 'urls.txt');
 
 /**
- * Pages listed in header/sidebar navigation that will be created in Tickets 16–18.
- * Ticket 18 will clear this list to `[]` so every nav link resolves on disk.
+ * Pages listed in header/sidebar navigation that are not yet created.
+ * Cleared in Ticket 18 so every nav link resolves on disk.
  */
-const PENDING_PAGES = new Set([
-  'guide-excel.html',
-  'guide-cases.html',
-]);
+const PENDING_PAGES = new Set<string>([]);
 
 /**
  * Runtime exports from `src/index.ts` that do not yet have dedicated `id="<name>"`
- * headings in `docs/api.html`. Ticket 18 will add every entry and clear this list to `[]`.
+ * headings in `docs/api.html`. Cleared in Ticket 18 for 100% export coverage.
  */
-const PENDING_EXPORTS = new Set([
-  'VERSION',
-  'adjust',
-  'dms',
-  'toDms',
-  'adjustNetwork',
-  'adjustTraverse',
-  'adjustRightTriangle',
-  'fitPolygon',
-  'fitLinear',
-  'fitLinearL1',
-  'fitNonlinear',
-  'fitPolynomial',
-]);
+const PENDING_EXPORTS = new Set<string>([]);
 
 function listDocsHtmlFiles(): string[] {
   return readdirSync(DOCS_DIR)
@@ -165,5 +149,28 @@ describe('/perfect-docs automated checks (Ticket 15)', () => {
       unexpectedMissing,
       `Unexpected undocumented exports missing id="<name>" in docs/api.html: ${unexpectedMissing.join(', ')}`,
     ).toEqual([]);
+  });
+
+  test('every runtime export entry in docs/api.html links back to at least one learn-*.html page', () => {
+    const indexSource = readFileSync(resolve(REPO_ROOT, 'src', 'index.ts'), 'utf8');
+    const apiHtml = readFileSync(resolve(DOCS_DIR, 'api.html'), 'utf8');
+    const runtimeExports = parseRuntimeExportsFromIndex(indexSource);
+
+    const missingLearnLinks: string[] = [];
+    for (const name of runtimeExports) {
+      const entryPattern = new RegExp(
+        `<article[^>]*>[\\s\\S]*?<h3[^>]*\\bid=["']${name}["'][\\s\\S]*?<\\/article>`,
+      );
+      const match = entryPattern.exec(apiHtml);
+      if (!match) {
+        missingLearnLinks.push(`${name}: missing <article> entry wrapper`);
+        continue;
+      }
+      if (!/href=["']\.\/learn-[^"']+\.html(?:#[^"']*)?["']/.test(match[0])) {
+        missingLearnLinks.push(`${name}: missing link to ./learn-*.html`);
+      }
+    }
+
+    expect(missingLearnLinks).toEqual([]);
   });
 });
