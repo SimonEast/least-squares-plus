@@ -3,10 +3,10 @@
 - **Budget mode:** `plenty`
 - **Budget telemetry command:** `none`
 - **Last updated:** 2026-12-20
-- **Pinned baseline:** Ticket `08` (Shared Excel Paste/Copy & SVG Plot Engine in `docs/playground/`, `155/155` tests passing) verified `PASS`, merged to `main`, and pushed; Tickets `09` and `10` (`Review: gate`) running in parallel on `agent/09-surveying-demos` and `agent/10-shapes-curves-demos`; Ticket `11` (`Status: open`) queued after `10`.
+- **Pinned baseline:** Tickets `01`–`08` merged to `main` (`155/155` tests passing); Tickets `09` and `10` (`Review: gate`) both passed fresh `/verify-simon` (`PASS`), closed out to `Status: ready-for-review`, and combined onto preview branch `agent/09-10-interactive-demos` (`13/13` test files, `193/193` tests passing) awaiting CEO `"Approved"`; Ticket `11` (`Status: open`, shared header/footer partials) queued after `10`.
 
 ## Current Strategic Focus & Active Tracks
-- **2026-12-20:** Running Tickets `09` (Traverse & Network calculators + 6 Key Ideas cards) and `10` (Fenceline Fit, Curves, Right Triangle `L2`/`L1`/`Huber`, Safe Formula Presets + README `#playground` link) in parallel on top of Ticket `08`'s shared paste/copy + SVG engine.
+- **2026-12-20:** All 6 interactive showcase calculators (Tickets `09` & `10`) are complete, verified `PASS`, combined on `agent/09-10-interactive-demos`, and pushed for CEO review via `npm run serve`.
 
 ## Active Queue
 - [x] `#1 [Task]` Bootstrap `.agents/overseer/` and `AGENTS.md` Git push policy (2026-12-20)
@@ -21,13 +21,14 @@
 - [x] `#10 [Task]` `/plan-simon` Tickets `08`–`10` (CEO approved plan → `Status: ready`, 2026-12-20)
 - [x] `#11 [Task]` Ticket `07`: Two-page showcase website in `docs/` (`Status: resolved`, merged to `main`, `137/137` tests 2026-12-20)
 - [x] `#12 [Task]` Ticket `08`: Shared Excel Paste/Copy & SVG Plot Engine (`PASS`, `155/155` tests, merged to `main`, `Status: ready-for-review` 2026-12-20)
-- [/] `#13 [Task]` Ticket `09`: Interactive Traverse & Multi-Loop Network calculators + 6 Key Ideas cards (`Review: gate`, running on `agent/09-surveying-demos`)
-- [/] `#14 [Task]` Ticket `10`: Fenceline Fit, Curves, Right Triangle (`L2`/`L1`/`Huber`), Safe Formula Presets & README `#playground` link (`Review: gate`, running on `agent/10-shapes-curves-demos`)
+- [x] `#13 [Task]` Ticket `09`: Interactive Traverse & Multi-Loop Network calculators + 6 Key Ideas cards (`Review: gate`, `PASS`, `Status: ready-for-review` on `agent/09-surveying-demos` & combined `agent/09-10-interactive-demos` 2026-12-20)
+- [x] `#14 [Task]` Ticket `10`: Fenceline Fit, Curves, Right Triangle (`L2`/`L1`/`Huber`), Safe Formula Presets & README `#playground` link (`Review: gate`, `PASS`, `Status: ready-for-review` on `agent/10-shapes-curves-demos` & combined `agent/09-10-interactive-demos` 2026-12-20)
 - [ ] `#15 [Task]` Adaptive retro
 
 ## Pending CEO Decisions / `ready-for-review`
-- **Tickets `03`, `04`, `05`, `08` (`Review: batch`, `Status: ready-for-review` on `main`):** Already merged and passing (`155/155` tests).
-- **Ticket `11` (`Status: open`, `Type: chore`):** Lightweight shared header/footer partials for `docs/` HTML pages (queued after Ticket `10`).
+- **Tickets `09` & `10` (`Review: gate`, `Status: ready-for-review` on `agent/09-10-interactive-demos`):** Combined preview branch with all 6 live calculators (`193/193` tests passing) ready for CEO `"Approved"` to merge into `main`.
+- **Tickets `03`, `04`, `05`, `08` (`Review: batch`, `Status: ready-for-review` on `main`):** Already merged and passing (`155/155` tests on `main`).
+- **Ticket `11` (`Status: open`, `Type: chore`):** Lightweight shared header/footer partials for `docs/` HTML pages (queued after Tickets `09` & `10`).
 
 ## Deferred Cleanup Queue
 - `git worktree remove /home/spark/work/least-squares-plus-t01-012648 && git branch -d agent/01-solver-api-discovery && git push origin --delete agent/01-solver-api-discovery` *(merged to `main` 2026-12-20)*
@@ -40,4 +41,4 @@
 - `git worktree remove /home/spark/work/least-squares-plus-t08-040816 && git branch -d agent/08-paste-and-svg-engine` *(merged to `main` 2026-12-20)*
 
 ## Rolling Handoff Note
-- **2026-12-20:** Merged verified Ticket `08` (`155/155` tests passing) onto `main`, pushed `main`, and launched Tickets `09` and `10` in parallel worktrees.
+- **2026-12-20:** Combined verified Tickets `09` and `10` onto `agent/09-10-interactive-demos` (`947db2b`, `13/13` test files, `193/193` tests passing), pushed preview branches, and handed off to CEO for `"Approved"` review via `npm run serve`.
