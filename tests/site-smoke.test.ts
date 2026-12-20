@@ -7,10 +7,13 @@ import { describe, expect, test } from 'vitest';
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 const DOCS_DIR = resolve(REPO_ROOT, 'docs');
 const SITE_INDEX = resolve(DOCS_DIR, 'index.html');
+const SITE_API = resolve(DOCS_DIR, 'api.html');
+const SITE_FAVICON = resolve(DOCS_DIR, 'favicon.svg');
 const SITE_STYLES = resolve(DOCS_DIR, 'styles.css');
 const SITE_MAIN = resolve(DOCS_DIR, 'main.js');
 const SITE_LIB_DIR = resolve(DOCS_DIR, 'lib');
 const SITE_LIB_ENTRY = resolve(SITE_LIB_DIR, 'index.js');
+const SERVE_SCRIPT = resolve(REPO_ROOT, 'scripts', 'serve-docs.mjs');
 
 /** Recursively collect every `.js` file inside a directory. */
 function listJsFiles(dir: string): string[] {
@@ -77,52 +80,53 @@ function extractEsmSpecifiers(jsSource: string): string[] {
 describe('showcase site files and subpath safety', () => {
   test.each([
     ['docs/index.html', SITE_INDEX],
+    ['docs/api.html', SITE_API],
+    ['docs/favicon.svg', SITE_FAVICON],
     ['docs/styles.css', SITE_STYLES],
     ['docs/main.js', SITE_MAIN],
     ['docs/lib/index.js', SITE_LIB_ENTRY],
+    ['scripts/serve-docs.mjs', SERVE_SCRIPT],
   ])('%s exists', (_label, filePath) => {
     expect(existsSync(filePath)).toBe(true);
   });
 
-  test('docs/index.html and docs/main.js contain zero root-relative /lib/ or /dist/ paths', () => {
-    const html = readIfPresent(SITE_INDEX);
-    const mainJs = readIfPresent(SITE_MAIN);
-
+  test.each([
+    ['docs/index.html', SITE_INDEX],
+    ['docs/api.html', SITE_API],
+  ])('%s uses only subpath-safe relative local references that resolve on disk', (_label, htmlPath) => {
+    const html = readIfPresent(htmlPath);
     expect(html.length).toBeGreaterThan(0);
-    expect(mainJs.length).toBeGreaterThan(0);
 
-    // Check HTML attributes for leading root-relative asset paths (/lib/, /dist/, /styles.css, /main.js)
     const htmlRefs = extractHtmlAssetRefs(html);
     for (const ref of htmlRefs) {
       expect(ref, `HTML ref "${ref}" must not be root-relative`).not.toMatch(/^\/(?:lib|dist)\//);
       expect(ref, `HTML ref "${ref}" must not start with "/"`).not.toMatch(/^\/(?!\/)/);
     }
 
-    // Check JS imports and string literals for root-relative /lib/ or /dist/ paths
-    expect(mainJs).not.toMatch(/["']\/(?:lib|dist)\//);
-  });
+    const localRefs = htmlRefs.filter((ref) => ref.startsWith('./') && !ref.startsWith('./#'));
+    expect(localRefs).toContain('./favicon.svg');
+    expect(localRefs).toContain('./styles.css');
+    expect(localRefs).toContain('./main.js');
 
-  test('all local relative references in docs/index.html and docs/main.js resolve on disk', () => {
-    const html = readIfPresent(SITE_INDEX);
-    const mainJs = readIfPresent(SITE_MAIN);
-
-    const htmlRefs = extractHtmlAssetRefs(html).filter(
-      (ref) => ref.startsWith('./') && !ref.startsWith('./#'),
-    );
-    expect(htmlRefs).toContain('./styles.css');
-    expect(htmlRefs).toContain('./main.js');
-
-    for (const ref of htmlRefs) {
+    for (const ref of localRefs) {
       const cleanRef = ref.split('#')[0]!.split('?')[0]!;
       expect(existsSync(resolve(DOCS_DIR, cleanRef)), `Missing HTML asset: ${cleanRef}`).toBe(true);
     }
+  });
+
+  test('docs/main.js uses subpath-safe relative ESM imports and guards empty numeric inputs', () => {
+    const mainJs = readIfPresent(SITE_MAIN);
+    expect(mainJs.length).toBeGreaterThan(0);
+    expect(mainJs).not.toMatch(/["']\/(?:lib|dist)\//);
 
     const jsSpecs = extractEsmSpecifiers(mainJs).filter((spec) => spec.startsWith('./'));
     expect(jsSpecs).toContain('./lib/index.js');
-
     for (const spec of jsSpecs) {
       expect(existsSync(resolve(DOCS_DIR, spec)), `Missing JS import: ${spec}`).toBe(true);
     }
+
+    // Ensure empty strings trigger validation instead of silently coercing to 0
+    expect(mainJs).toMatch(/raw === ''/);
   });
 });
 
@@ -176,23 +180,44 @@ describe('docs/lib browser bundle hygiene', () => {
   });
 });
 
-describe('HTML landmarks, CSS tokens, README link, and npm packing', () => {
-  test('docs/index.html includes responsive viewport meta and semantic landmarks', () => {
-    const html = readIfPresent(SITE_INDEX);
+describe('HTML landmarks, copy polish, CSS layout, README link, and npm packing', () => {
+  test.each([
+    ['docs/index.html', SITE_INDEX],
+    ['docs/api.html', SITE_API],
+  ])('%s includes viewport meta, favicon, semantic landmarks, and no internal notes', (_label, htmlPath) => {
+    const html = readIfPresent(htmlPath);
 
     expect(html).toMatch(/<meta\s+name=["']viewport["'][^>]*width=device-width/i);
+    expect(html).toMatch(/<link\s+rel=["']icon["'][^>]*href=["']\.\/favicon\.svg["']/i);
     expect(html).toMatch(/<header\b/i);
     expect(html).toMatch(/<main\b/i);
     expect(html).toMatch(/<footer\b/i);
-    expect(html).toMatch(/id=["']playground["']/);
+    expect(html).toContain('Least Squares Plus');
+
+    // No internal implementation notes or "observations" jargon in visitor copy
+    expect(html).not.toContain('./lib/index.js');
+    expect(html).not.toMatch(/tickets?\s*0?[89]|ticket\s*10/i);
+    expect(html).not.toMatch(/css\s+tokens?|css\s+custom\s+properties/i);
+    expect(html).not.toMatch(/\bobservations\b/i);
   });
 
-  test('docs/styles.css defines the shared CSS custom property tokens', () => {
+  test('docs/index.html includes #playground, API link, and accurate pre-JS triangle fallback digits', () => {
+    const html = readIfPresent(SITE_INDEX);
+
+    expect(html).toMatch(/id=["']playground["']/);
+    expect(html).toContain('./api.html');
+    expect(html).toContain('2.953');
+    expect(html).toContain('4.035');
+    expect(html).toContain('5.000');
+  });
+
+  test('docs/styles.css defines required tokens and 2x2 concepts grid', () => {
     const css = readIfPresent(SITE_STYLES);
 
     for (const token of ['--bg', '--surface', '--text', '--muted', '--accent', '--border', '--danger']) {
       expect(css, `Expected CSS token ${token} in docs/styles.css`).toContain(`${token}:`);
     }
+    expect(css).toMatch(/\.concepts-grid\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s);
   });
 
   test('README.md links to https://simoneast.github.io/least-squares-plus/', () => {
@@ -200,14 +225,16 @@ describe('HTML landmarks, CSS tokens, README link, and npm packing', () => {
     expect(readme).toContain('https://simoneast.github.io/least-squares-plus/');
   });
 
-  test('package.json files excludes docs/ and npm pack --dry-run excludes docs/', () => {
+  test('package.json defines serve script and excludes docs/ and scripts/ from npm pack', () => {
     const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8')) as {
       files?: string[];
+      scripts?: Record<string, string>;
     };
 
+    expect(pkg.scripts?.serve).toBe('node scripts/serve-docs.mjs');
     expect(pkg.files).toBeDefined();
     expect(pkg.files).not.toContain('docs');
-    expect(pkg.files).not.toContain('docs/');
+    expect(pkg.files).not.toContain('scripts');
 
     const packOutput = execFileSync(
       process.platform === 'win32' ? 'npm.cmd' : 'npm',
@@ -217,5 +244,6 @@ describe('HTML landmarks, CSS tokens, README link, and npm packing', () => {
     const parsed = JSON.parse(packOutput) as Array<{ files: Array<{ path: string }> }>;
     const packedPaths = parsed[0]?.files.map((entry) => entry.path) ?? [];
     expect(packedPaths.some((p) => p.startsWith('docs/'))).toBe(false);
+    expect(packedPaths.some((p) => p.startsWith('scripts/'))).toBe(false);
   });
 });

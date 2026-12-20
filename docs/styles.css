@@ -1,7 +1,7 @@
 /*
- * least-squares-plus — Showcase Website Stylesheet
+ * Least Squares Plus — Shared Website Stylesheet
  * Pure modern CSS with zero external dependencies or web fonts.
- * Shared design tokens below are exposed on :root for Tickets 08–10 (#playground).
+ * Shared design tokens are exposed on :root for both index.html and api.html.
  */
 
 :root {
@@ -19,7 +19,6 @@
   --danger-soft: #fef3f2;
   --code-bg: #161d19;
   --code-text: #e6efe9;
-  --code-muted: #9bb0a3;
   --shadow-sm: 0 1px 2px rgba(24, 32, 28, 0.05);
   --shadow-md: 0 8px 24px rgba(24, 32, 28, 0.07);
   --radius-sm: 6px;
@@ -105,7 +104,7 @@ pre code {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(246, 247, 245, 0.92);
+  background: rgba(246, 247, 245, 0.94);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
@@ -169,26 +168,28 @@ pre code {
   color: var(--muted);
 }
 
-.site-nav a:hover {
-  color: var(--text);
+.site-nav a:hover,
+.site-nav a.is-active {
+  color: var(--accent);
   text-decoration: none;
+}
+
+.site-nav a.is-active {
+  font-weight: 600;
 }
 
 /* ---------- Hero ---------- */
 
 .hero {
-  padding: 48px 0 40px;
+  padding: 40px 0 28px;
 }
 
-.hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-  gap: 36px;
-  align-items: start;
+.hero-compact {
+  padding: 40px 0 30px;
 }
 
 .eyebrow {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 14px;
@@ -206,35 +207,67 @@ pre code {
 }
 
 .hero h1 {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   font-size: clamp(2rem, 3.6vw, 2.75rem);
   line-height: 1.15;
   letter-spacing: -0.025em;
 }
 
 .hero-lead {
-  margin: 0 0 24px;
-  font-size: 1.08rem;
-  line-height: 1.6;
+  margin: 0 0 20px;
+  font-size: 1.06rem;
+  line-height: 1.62;
   color: var(--muted);
-  max-width: 58ch;
+  max-width: 74ch;
 }
 
-/* Install panel */
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 
-.install-panel {
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  text-decoration: none;
+}
+
+.btn-secondary {
   background: var(--surface);
+  color: var(--text);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
 }
+
+.btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* ---------- Tabs & Buttons ---------- */
 
 .tab-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   padding: 8px 12px;
   background: var(--surface-alt);
   border-bottom: 1px solid var(--border);
@@ -254,15 +287,15 @@ pre code {
   font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 600;
-  padding: 5px 11px;
+  padding: 6px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.tab-btn:hover {
+.tab-btn:hover:not(:disabled) {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.75);
 }
 
 .tab-btn[aria-selected="true"] {
@@ -270,6 +303,23 @@ pre code {
   background: var(--surface);
   border-color: var(--border);
   box-shadow: var(--shadow-sm);
+}
+
+.tab-btn:disabled {
+  color: var(--muted);
+  opacity: 0.62;
+  cursor: default;
+}
+
+.tab-soon {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: rgba(24, 32, 28, 0.06);
+  border-radius: 999px;
+  padding: 1px 6px;
+  margin-left: 5px;
+  vertical-align: middle;
 }
 
 .tab-btn:focus-visible,
@@ -289,7 +339,7 @@ input:focus-visible {
   font-family: var(--font-sans);
   font-size: 0.8rem;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   white-space: nowrap;
@@ -319,75 +369,79 @@ input:focus-visible {
   tab-size: 2;
 }
 
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 20px;
+/* ---------- Sections ---------- */
+
+.section {
+  padding: 40px 0;
+  border-top: 1px solid var(--border);
 }
 
-.btn-primary,
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 16px;
-  border-radius: var(--radius-sm);
-  font-size: 0.92rem;
-  font-weight: 600;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+.section-playground {
+  padding: 12px 0 40px;
 }
 
-.btn-primary {
-  background: var(--accent);
-  color: #fff;
+.section-heading {
+  margin-bottom: 22px;
 }
 
-.btn-primary:hover {
-  background: var(--accent-hover);
-  text-decoration: none;
+.section-heading h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.45rem, 2.4vw, 1.85rem);
+  letter-spacing: -0.02em;
 }
 
-.btn-secondary {
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
+.section-heading p {
+  margin: 0;
+  color: var(--muted);
 }
 
-.btn-secondary:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  text-decoration: none;
-}
+/* ---------- Full-Width Calculator Playground ---------- */
 
-/* ---------- Hero Live Triangle Preview ---------- */
-
-.preview-card {
+.playground-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
-  padding: 20px;
+  overflow: hidden;
 }
 
-.preview-header {
+.playground-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.playground-panel {
+  padding: 24px;
+}
+
+.playground-panel-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
-.preview-header h2 {
+.playground-panel-header h3 {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+}
+
+.playground-panel-header p {
   margin: 0;
-  font-size: 1.05rem;
-  line-height: 1.3;
+  font-size: 0.92rem;
+  color: var(--muted);
 }
 
-.preview-sub {
-  margin: 2px 0 0;
-  font-size: 0.84rem;
-  color: var(--muted);
+.tri-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
 }
 
 .tri-figure {
@@ -396,8 +450,7 @@ input:focus-visible {
   background: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 12px;
-  margin-bottom: 14px;
+  padding: 18px 14px;
 }
 
 .tri-svg {
@@ -407,24 +460,28 @@ input:focus-visible {
   display: block;
 }
 
+.tri-table-wrap {
+  overflow-x: auto;
+}
+
 .tri-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.86rem;
+  font-size: 0.92rem;
 }
 
 .tri-table th {
   text-align: left;
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
-  padding: 0 6px 8px 0;
+  padding: 0 10px 10px 0;
   border-bottom: 1px solid var(--border);
 }
 
 .tri-table td {
-  padding: 8px 6px 8px 0;
+  padding: 10px 10px 10px 0;
   border-bottom: 1px solid var(--surface-alt);
   vertical-align: middle;
 }
@@ -436,12 +493,12 @@ input:focus-visible {
 }
 
 .tri-table input[type="number"] {
-  width: 78px;
-  padding: 5px 7px;
+  width: 104px;
+  padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   color: var(--text);
   background: var(--bg);
 }
@@ -458,7 +515,7 @@ input:focus-visible {
 
 .tri-residual {
   font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -467,16 +524,12 @@ input:focus-visible {
 }
 
 .tri-status {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 9px 12px;
+  margin-top: 16px;
+  padding: 10px 14px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -486,42 +539,19 @@ input:focus-visible {
   border: 1px solid rgba(180, 35, 24, 0.25);
 }
 
-/* ---------- Sections ---------- */
-
-.section {
-  padding: 44px 0;
-  border-top: 1px solid var(--border);
-}
-
-.section-heading {
-  max-width: 68ch;
-  margin-bottom: 24px;
-}
-
-.section-heading h2 {
-  margin: 0 0 8px;
-  font-size: clamp(1.45rem, 2.4vw, 1.85rem);
-  letter-spacing: -0.02em;
-}
-
-.section-heading p {
-  margin: 0;
-  color: var(--muted);
-}
-
-/* ---------- Concept Cards ---------- */
+/* ---------- Four Core Ideas (2x2 Grid) ---------- */
 
 .concepts-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .concept-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 18px;
+  padding: 20px 22px;
   box-shadow: var(--shadow-sm);
 }
 
@@ -537,35 +567,57 @@ input:focus-visible {
 
 .concept-card h3 {
   margin: 0 0 8px;
-  font-size: 1.02rem;
+  font-size: 1.06rem;
   line-height: 1.3;
 }
 
 .concept-card p {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.94rem;
   color: var(--muted);
 }
 
 .concept-formula {
   margin-top: 12px;
-  padding: 7px 10px;
+  padding: 8px 11px;
   background: var(--surface-alt);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
-  font-size: 0.79rem;
+  font-size: 0.81rem;
   color: var(--text);
 }
 
-/* ---------- API Tour Cards ---------- */
+/* ---------- Developer Section (Homepage) ---------- */
+
+.dev-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.dev-copy p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.install-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+/* ---------- API Tour Cards (api.html) ---------- */
 
 .examples-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
 .examples-grid {
@@ -599,7 +651,7 @@ input:focus-visible {
 
 .example-meta p {
   margin: 0;
-  font-size: 0.89rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -611,7 +663,7 @@ input:focus-visible {
   flex: 1;
 }
 
-/* ---------- Options Reference Table ---------- */
+/* ---------- Options Reference Table (api.html) ---------- */
 
 .table-wrap {
   background: var(--surface);
@@ -657,41 +709,7 @@ input:focus-visible {
 
 .ref-subheading {
   margin: 0 0 10px;
-  font-size: 1.02rem;
-}
-
-/* ---------- Playground Host Shell (Tickets 08–10) ---------- */
-
-.playground-shell {
-  background: var(--surface);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-lg);
-  padding: 28px;
-}
-
-.playground-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 18px;
-}
-
-.playground-slot {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
-}
-
-.playground-slot h3 {
-  margin: 0 0 4px;
-  font-size: 0.95rem;
-}
-
-.playground-slot p {
-  margin: 0;
-  font-size: 0.84rem;
-  color: var(--muted);
+  font-size: 1.04rem;
 }
 
 /* ---------- Footer ---------- */
@@ -720,21 +738,11 @@ input:focus-visible {
 /* ---------- Responsive ---------- */
 
 @media (max-width: 960px) {
-  .hero-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .concepts-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
+  .tri-layout,
+  .dev-grid,
   .examples-grid,
   .ref-grid {
     grid-template-columns: 1fr;
-  }
-
-  .playground-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -753,12 +761,19 @@ input:focus-visible {
     font-size: 0.86rem;
   }
 
-  .concepts-grid,
-  .playground-grid {
+  .playground-panel {
+    padding: 16px;
+  }
+
+  .playground-panel-header {
+    flex-direction: column;
+  }
+
+  .concepts-grid {
     grid-template-columns: 1fr;
   }
 
   .tri-table input[type="number"] {
-    width: 68px;
+    width: 82px;
   }
 }

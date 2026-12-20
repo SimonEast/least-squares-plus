@@ -42,6 +42,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "build:site": "npm run build && node -e \"const fs = require('node:fs'); const path = require('node:path'); const src = 'dist'; const dest = 'docs/lib'; fs.rmSync(dest, { recursive: true, force: true }); const copyJs = (from, to) => { fs.mkdirSync(to, { recursive: true }); for (const entry of fs.readdirSync(from, { withFileTypes: true })) { const a = path.join(from, entry.name); const b = path.join(to, entry.name); if (entry.isDirectory()) copyJs(a, b); else if (entry.name.endsWith('.js')) { const code = fs.readFileSync(a, 'utf8').replace(/\\n?\\/\\/# sourceMappingURL=.*$/m, '\\n'); fs.writeFileSync(b, code, 'utf8'); } } }; copyJs(src, dest);\"",
+    "serve": "node scripts/serve-docs.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --no-color",
     "test:interactive": "vitest run",

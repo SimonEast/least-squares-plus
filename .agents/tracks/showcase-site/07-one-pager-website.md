@@ -78,16 +78,26 @@ Build a clean, fast, friendly one-pager showcase website in `docs/` (ready for G
   - `docs/index.html`, `docs/styles.css`, `docs/main.js`: static responsive one-pager with shared CSS custom properties (`--bg`, `--surface`, `--text`, `--muted`, `--accent`, `--border`, `--danger`), install tabs (npm + jsDelivr), live right-triangle preview via `./lib/index.js`, 4 concept cards, tabbed JS/TS API tour cards with copy buttons, solver reference tables, and `<section id="playground">` host shell (`#playground-root`).
   - `docs/lib/`: staged compiled ES2022 browser bundle (`VERSION === '0.1.0'`).
   - `README.md`: added live website link (`https://simoneast.github.io/least-squares-plus/`) near the top.
-  - `tests/site-smoke.test.ts`: 12 smoke tests covering file presence, subpath safety, relative reference resolution, `docs/lib/index.js` import + `VERSION` match, zero Node-only imports/`eval()`, semantic landmarks/viewport meta, CSS tokens, README link, and `npm pack --dry-run` exclusion.
+  - `tests/site-smoke.test.ts`: 18 smoke tests covering `docs/index.html`, `docs/api.html`, `docs/favicon.svg`, `scripts/serve-docs.mjs`, subpath safety, relative reference resolution, `docs/lib/index.js` import + `VERSION` match, zero Node-only imports/`eval()`, no internal implementation leaks or `"observations"` wording, 2×2 `.concepts-grid`, pre-JS triangle fallback digits, empty-input validation, README link, and `npm pack --dry-run` excluding both `docs/` and `scripts/`.
+- **CEO review refinements (Pass 2):**
+  1. Split into two pages: `docs/index.html` (homepage welcoming end-users & developers, full-width `#playground` tab bar right below the hero with live Right Triangle tab + upcoming disabled tabs, 2×2 Four Core Ideas grid, compact For Developers install panel) and `docs/api.html` (full tabbed JS/TS API tour + Shared Solver Options & Diagnostics tables).
+  2. Added `docs/favicon.svg` (geometric right-triangle/axes motif) linked via `./favicon.svg` in both HTML pages.
+  3. Used Title Case **Least Squares Plus** in `<title>`, navbar brand, and hero heading (keeping `least-squares-plus` in code/npm/jsDelivr snippets).
+  4. Normalized body copy to lowercase (`traverse`, `network`, `bearing`, `measurement`, `tolerance`, `residual`) and replaced `"observations"` with `"measurements"`.
+  5. Removed internal technical notes (`./lib/index.js`, CSS tokens, Ticket `08`–`10` notes) from visitor-facing HTML.
+  6. Removed `max-width` restriction on `.section-heading` / section `h2` headings.
+  7. Updated `.concepts-grid` to a 2×2 desktop grid (1 column on mobile).
+  8. Added zero-dependency `scripts/serve-docs.mjs` + `"serve": "node scripts/serve-docs.mjs"` in `package.json` (serves `docs/` at `http://localhost:4173/` with path-traversal containment; excluded from `package.json` `files`).
+  9. Synced pre-JS fallback triangle digits (`2.953`, `4.035`, `5.000`) and added `readRequiredNumber()` in `docs/main.js` so blank tolerance/value inputs show a validation message instead of silently coercing to `0`.
 
 ## Steps to verify
-1. Run `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` — expect 10/10 test files (131/131 tests) passing with zero source-map warnings.
-2. Run `npm pack --dry-run` — verify `docs/` is absent and packed size stays under `60 kB` (`53.2 kB`).
-3. Serve `docs/` locally under a subpath (or open `http://localhost:<port>/docs/`), confirm:
-   - Hero right-triangle preview solves live on load and updates immediately when editing `a`, `b`, `c` or setting tolerances to `0` (locked value turns accent-colored).
-   - Entering an invalid value (e.g. `0` or negative side length) shows a clean error banner instead of throwing uncaught errors.
-   - Install tabs (`npm` / `Browser <script type="module">`) and JS/TS API tour tabs (both per-card and `All JS` / `All TS`) switch cleanly and Copy buttons work.
-   - Layout adapts cleanly on desktop and mobile widths (`<= 600px`).
+1. Run `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` — expect 10/10 test files (137/137 tests) passing with zero warnings.
+2. Run `npm pack --dry-run` — verify both `docs/` and `scripts/` are absent and packed size stays under `60 kB` (`53.2 kB`).
+3. Run `npm run serve` and open `http://localhost:4173/`:
+   - Confirm the favicon renders, **Least Squares Plus** appears in the tab/nav/hero, and the full-width **Right Triangle** calculator sits prominently below the hero with pre-JS digits `2.953`, `4.035`, `5.000`.
+   - Clear a tolerance input box and verify a validation message appears instead of silently locking the side to `0`.
+   - Verify the **Four ideas** cards sit in a balanced 2×2 grid on desktop and stack cleanly on mobile (`<= 600px`).
+   - Click **JavaScript Library & API** (`./api.html`), switch JS/TS tabs (per-card and global), copy a snippet, and confirm zero console errors.
 
 ## Overseer note [2026-12-20]
 - Strategic review (`Review: gate`): Clean, zero-dependency static site in `docs/` using `docs/lib/` as requested by the CEO, with subpath-safe `./` paths, zero `innerHTML`/`eval()`, and a stable `#playground` mount container + CSS tokens ready for Tickets `08`–`10`. Ready for CEO `"Approved"` to merge into `main` and proceed to Tickets `08`–`10`.
