@@ -22,15 +22,75 @@
         </a>
         <nav class="site-nav" aria-label="Primary navigation">
           <a href="./index.html#playground">Calculators</a>
-          <a href="./api.html" class="is-active">JavaScript Library &amp; API</a>
+          <a href="./learn-why.html">Learn</a>
+          <a href="./api.html" class="is-active">API Reference</a>
           <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
         </nav>
       </div>
     </header>
     <!-- partial:header:end -->
 
-    <main id="top">
-      <section class="hero hero-compact">
+    <div class="container docs-layout">
+      <!-- partial:docs-sidebar:start -->
+      <aside class="docs-sidebar" aria-label="Documentation navigation">
+        <details class="docs-mobile-nav">
+          <summary class="docs-mobile-nav-summary">Documentation menu</summary>
+          <nav class="docs-sidebar-links" aria-label="Documentation sections (mobile)">
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Quick Starts</div>
+              <a href="./start-web.html">Online Calculators</a>
+              <a href="./start-code.html">First Script</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Learn</div>
+              <a href="./learn-why.html">1. Why Measurements Disagree</a>
+              <a href="./learn-core.html">2. Core Concepts</a>
+              <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+              <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+              <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+              <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Guides</div>
+              <a href="./guide-excel.html">Excel to Code</a>
+              <a href="./guide-cases.html">Real-World Case Studies</a>
+            </div>
+            <div class="docs-nav-group">
+              <div class="docs-nav-heading">Reference</div>
+              <a href="./api.html" class="is-active" aria-current="page">API Reference</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="docs-sidebar-nav docs-sidebar-links" aria-label="Documentation sections">
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Quick Starts</div>
+            <a href="./start-web.html">Online Calculators</a>
+            <a href="./start-code.html">First Script</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Learn</div>
+            <a href="./learn-why.html">1. Why Measurements Disagree</a>
+            <a href="./learn-core.html">2. Core Concepts</a>
+            <a href="./learn-loss.html">3. L2 vs L1 vs Huber</a>
+            <a href="./learn-curves.html">4. Lines &amp; Curves</a>
+            <a href="./learn-surveying.html">5. Surveying Adjustments</a>
+            <a href="./learn-shapes.html">6. Triangles &amp; Rigid Fit</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Guides</div>
+            <a href="./guide-excel.html">Excel to Code</a>
+            <a href="./guide-cases.html">Real-World Case Studies</a>
+          </div>
+          <div class="docs-nav-group">
+            <div class="docs-nav-heading">Reference</div>
+            <a href="./api.html" class="is-active" aria-current="page">API Reference</a>
+          </div>
+        </nav>
+      </aside>
+      <!-- partial:docs-sidebar:end -->
+
+      <main class="docs-main" id="top">
+        <section class="hero hero-compact">
         <div class="container">
           <div class="eyebrow">
             <span class="badge">Zero runtime dependencies</span>
@@ -652,7 +712,17 @@ console.log(clean.rSquared, robust.intercept, quad.predict(4), expFit.predict(4)
           </div>
         </div>
       </section>
-    </main>
+        <!-- partial:prev-next:start -->
+        <nav class="docs-prev-next" aria-label="Page pagination">
+          <a class="docs-prev-next-card is-prev" href="./guide-cases.html">
+            <span class="docs-prev-next-label">&larr; Previous · Guides</span>
+            <span class="docs-prev-next-title">Real-World Case Studies</span>
+          </a>
+          <span class="docs-prev-next-spacer" aria-hidden="true"></span>
+        </nav>
+        <!-- partial:prev-next:end -->
+      </main>
+    </div>
 
     <!-- partial:footer:start -->
     <footer class="site-footer">
