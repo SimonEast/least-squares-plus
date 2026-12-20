@@ -1,6 +1,6 @@
 # 03 — Core Math Engine, `adjust()`, and `dms()` / `toDms()`
 
-- **Status:** claimed
+- **Status:** ready-for-review
 - **Type:** feature
 - **Review:** batch
 - **Track:** core-solver
@@ -48,11 +48,11 @@ Build the zero-dependency, universal (Node + browser) TypeScript/JavaScript math
    - Verify zero Node-only imports inside `src/`.
 
 ## Acceptance Criteria
-- [ ] Zero Node-only runtime imports in `src/` (pure ES2022, runs identically in Node and browser).
-- [ ] `src/core/linalg.ts` and `src/core/solver.ts` implement zero-dependency damped LM/Gauss-Newton with real convergence stopping, `tolerance: 0` locking, and `'l2'` / `'l1'` / `'huber'` modes.
-- [ ] `adjust(inputs, formula, options?)` works ergonomically from both TypeScript and plain JavaScript, validates inputs with friendly error messages, and handles locked inputs cleanly.
-- [ ] `dms()` and `toDms()` accurately convert `D.MMSS` ↔ decimal degrees with proper rounding carry-over and validation.
-- [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100% (including existing `tests/prototypes.test.ts` and a compiled `dist/index.js` plain-JS import test).
+- [x] Zero Node-only runtime imports in `src/` (pure ES2022, runs identically in Node and browser).
+- [x] `src/core/linalg.ts` and `src/core/solver.ts` implement zero-dependency damped LM/Gauss-Newton with real convergence stopping, `tolerance: 0` locking, and `'l2'` / `'l1'` / `'huber'` modes.
+- [x] `adjust(inputs, formula, options?)` works ergonomically from both TypeScript and plain JavaScript, validates inputs with friendly error messages, and handles locked inputs cleanly.
+- [x] `dms()` and `toDms()` accurately convert `D.MMSS` ↔ decimal degrees with proper rounding carry-over and validation.
+- [x] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100% (including existing `tests/prototypes.test.ts` and a compiled `dist/index.js` plain-JS import test).
 
 ## Changes made [2026-12-20]
 - **Why:** Deliver the zero-dependency, universal (Node + browser) ES2022 math engine, Layer 1 `adjust()` API, and `dms()` / `toDms()` surveyor bearing helpers with real convergence stopping, `tolerance: 0` locking, and `l2` / `l1` / `huber` loss support.
@@ -76,15 +76,19 @@ Build the zero-dependency, universal (Node + browser) TypeScript/JavaScript math
 5. Edge cases to spot-check: invalid `dms(45.60)` / `dms(45.5960)` throw clear errors; contradictory locks throw `Locked measurement ...`; `adjust()` rejects `NaN` and negative tolerances with everyday-English messages.
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` (delegated back to parent Overseer).
+- [x] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` — **PASS** (`Subagent ID: c_7b4a2740c8eb1fe4`, 2026-12-20; 45/45 tests passing, zero Node-only imports in `src/`, plain-JS `dist/index.js` smoke verified, zero blocking findings).
 
 ## Code improvement opportunities
 - Consider switching `tolerance: 0` derived constraints in `solveLeastSquares` to an Augmented Lagrangian update if future Ticket 04/05 problems have very tight curvature or multiple coupled nonlinear equality constraints.
-- In Ticket 06 (`npm-release-and-docs`), once prototypes are decoupled or retired, remove `ml-levenberg-marquardt` from `package.json` `dependencies` so the published package has zero runtime dependencies.
+- In Ticket 06 (`npm-release-and-docs`), move `ml-levenberg-marquardt` from `dependencies` to `devDependencies` so the published package has zero runtime dependencies.
 - `tests/core-solver.test.ts` could add a few more NIST benchmarks (e.g., `Chwirut2` or `Gauss1`) as regression coverage when convenient.
+- Non-blocking notes from `/verify-simon`:
+  - `src/core/solver.ts:713-778`: mark `converged: false` if the outer IRLS loop exhausts `MAX_IRLS_ITERATIONS` (30) without outer step/cost convergence.
+  - `src/adjust.ts:149`: document or guard `formula` probe length (`n` vs `n - k`) for callers writing array-reducing formulas (`vals => vals.reduce(...)`).
+  - Deduplicate L2/L1/Huber cost accumulation in `src/adjust.ts:184-209` against `computeReportedCost` in `src/core/solver.ts`, and convert grouped invalid-input assertions to `test.each()`.
 
 ## Completion checklist (do not skip)
-- [x] All acceptance criteria implemented and locally verified (`typecheck`, `build`, `vitest`, zero Node imports)
+- [x] All acceptance criteria verified individually
 - [x] Ticket `## Changes made` and `## Steps to verify` populated
-- [ ] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
-- [ ] `Status:` updated to `ready-for-review` (since `Review: batch`)
+- [x] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
+- [x] `Status:` updated to `ready-for-review` (since `Review: batch`)
