@@ -1,5 +1,6 @@
 api.html
 api.html#VERSION
+api.html#accuracy-and-shortcuts
 api.html#adjust
 api.html#adjustNetwork
 api.html#adjustRightTriangle

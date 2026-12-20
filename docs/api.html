@@ -795,6 +795,43 @@
               </p>
             </div>
           </div>
+
+          <section class="api-section" id="accuracy-and-shortcuts">
+            <h2>Accuracy &amp; known limits</h2>
+            <p class="api-section-intro">
+              Verified across all 7 domains against <strong>NumPy 2.1.3</strong> and
+              <strong>SciPy 1.15.2</strong> (<code>scripts/cross-verify-scipy.py</code>):
+              exact match on Kabsch SVD rigid polygon fit (<code>0</code> delta),
+              <code>1e-15</code>&ndash;<code>1e-9</code> on smooth L2/nonlinear problems, and
+              <code>&le; 9.7e-6</code> on L1 and penalty-locked constraints.
+            </p>
+            <ul class="api-meta">
+              <li class="api-meta-row">
+                <span class="api-meta-term">2D flat grid</span>
+                <span class="api-meta-detail">Surveying helpers use flat Easting/Northing with no Earth curvature, ellipsoid, or map-projection scale factor.</span>
+              </li>
+              <li class="api-meta-row">
+                <span class="api-meta-term">L1 smoothing</span>
+                <span class="api-meta-detail">Uses a <code>1e-6</code> floor on standardized <strong>Residuals</strong> (<code>1e-12</code> squared) so downhill steps stay stable near zero.</span>
+              </li>
+              <li class="api-meta-row">
+                <span class="api-meta-term">Numeric slopes</span>
+                <span class="api-meta-detail">Without an analytic <code>jacobian</code>, uses central finite differences with step <code>cbrt(eps) &times; max(1, |p|)</code> (~<code>6.06e-6</code>).</span>
+              </li>
+              <li class="api-meta-row">
+                <span class="api-meta-term"><code>rSquared</code></span>
+                <span class="api-meta-detail">Always computed from unweighted squared gaps, so it can dip under <code>'l1'</code> or Huber when ignoring an outlier.</span>
+              </li>
+              <li class="api-meta-row">
+                <span class="api-meta-term">Uncertainty</span>
+                <span class="api-meta-detail">Covariance matrices, error ellipses, and chi-square tests are not yet included in v0.1.</span>
+              </li>
+            </ul>
+            <p>
+              Full table and plain-language notes:
+              <a href="./learn-core.html#accuracy-and-shortcuts">Accuracy, deliberate shortcuts, and cross-library checks</a>.
+            </p>
+          </section>
         </article>
 
         <!-- partial:prev-next:start -->
