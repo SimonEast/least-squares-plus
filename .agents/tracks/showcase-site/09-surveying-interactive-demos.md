@@ -49,6 +49,8 @@ Add live, paste-from-Excel **Traverse** (`adjustTraverse`) and **Multi-Loop Netw
    - Controls: `D.MMSS` vs `Decimal`, **L2** / **L1** / **Huber** / **Huber**, `lockBearings`, `distanceScaling` (`absolute` vs `proportional`), with sensible `maxIterations: 250` for L1 multi-loop convergence.
    - Instant outputs: Live 2D SVG network diagram (highlighting Fixed Points, cross-ties, and largest residual leg), adjusted Station coordinates table, adjusted Legs + Residuals table, and **Copy Results for Excel (TSV)** button.
 
+3. **Expand Homepage Concept Cards (`docs/index.html`):** Rename "Four ideas to know before you start" to "Key ideas to know before you start" and add 2 concise cards (keeping an even 2×3 grid) explaining **Locking measurements (`tolerance: 0` & `lockBearings`)** and **Distance scaling (`absolute` vs `proportional`)** alongside the existing 4 cards (which already cover `L2`, `L1`, and `Huber`).
+
 ## In Scope / Out of Scope
 - **In scope:** Traverse & Network interactive calculators, presets, instant re-computation on edit/paste, live SVG plots, TSV copy-back, and unit tests for the controller layer.
 - **Out of scope:** Fenceline/Polygon, Curve Fitting, Right Triangle, and `adjust()` presets (Ticket `10`); saving/sharing links or file uploads (future v0.2).
