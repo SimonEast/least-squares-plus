@@ -1,6 +1,6 @@
 # 03 — Core Math Engine, `adjust()`, and `dms()` / `toDms()`
 
-- **Status:** ready
+- **Status:** ready-for-review
 - **Type:** feature
 - **Review:** batch
 - **Track:** core-solver
@@ -48,17 +48,47 @@ Build the zero-dependency, universal (Node + browser) TypeScript/JavaScript math
    - Verify zero Node-only imports inside `src/`.
 
 ## Acceptance Criteria
-- [ ] Zero Node-only runtime imports in `src/` (pure ES2022, runs identically in Node and browser).
-- [ ] `src/core/linalg.ts` and `src/core/solver.ts` implement zero-dependency damped LM/Gauss-Newton with real convergence stopping, `tolerance: 0` locking, and `'l2'` / `'l1'` / `'huber'` modes.
-- [ ] `adjust(inputs, formula, options?)` works ergonomically from both TypeScript and plain JavaScript, validates inputs with friendly error messages, and handles locked inputs cleanly.
-- [ ] `dms()` and `toDms()` accurately convert `D.MMSS` ↔ decimal degrees with proper rounding carry-over and validation.
-- [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100% (including existing `tests/prototypes.test.ts` and a compiled `dist/index.js` plain-JS import test).
+- [x] Zero Node-only runtime imports in `src/` (pure ES2022, runs identically in Node and browser).
+- [x] `src/core/linalg.ts` and `src/core/solver.ts` implement zero-dependency damped LM/Gauss-Newton with real convergence stopping, `tolerance: 0` locking, and `'l2'` / `'l1'` / `'huber'` modes.
+- [x] `adjust(inputs, formula, options?)` works ergonomically from both TypeScript and plain JavaScript, validates inputs with friendly error messages, and handles locked inputs cleanly.
+- [x] `dms()` and `toDms()` accurately convert `D.MMSS` ↔ decimal degrees with proper rounding carry-over and validation.
+- [x] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100% (including existing `tests/prototypes.test.ts` and a compiled `dist/index.js` plain-JS import test).
+
+## Changes made [2026-12-20]
+- **Why:** Deliver the zero-dependency, universal (Node + browser) ES2022 math engine, Layer 1 `adjust()` API, and `dms()` / `toDms()` surveyor bearing helpers with real convergence stopping, `tolerance: 0` locking, and `l2` / `l1` / `huber` loss support.
+- **Special things to note:**
+  - Locked derived measurements (`tolerance: 0`) use a 3-stage progressive penalty continuation (`[1e-2, 1e-4, 1e-6] * minFreeTolerance`) in Householder QR so damped LM slides smoothly along curved constraints to the exact constrained optimum instead of stalling along a steep penalty canyon; locked free inputs in `adjust()` are eliminated directly as constants (`residual === 0`).
+  - Residual sign convention strictly follows `GLOSSARY.md`: `residual = adjusted - observed`.
+  - Existing prototype scripts (`main.js`, `closure-adjust.js`, `test2.js`) and `tests/prototypes.test.ts` remain untouched and passing.
+- **Change outline:**
+  - `src/core/linalg.ts` — pure ES2022 vector/matrix helpers, Householder QR (`solveLeastSquaresQR`), and Cholesky (`solveCholesky`) with explicit validation.
+  - `src/core/solver.ts` — `solveLeastSquares()` damped Levenberg-Marquardt / Gauss-Newton solver (Marquardt-scaled augmented QR step, central finite-difference Jacobian fallback, custom `residualFn`, real convergence thresholds, IRLS `l1`/`huber` outer loop, progressive `tolerance: 0` locking + post-solve verification).
+  - `src/adjust.ts` — public Layer 1 `adjust(inputs, formula, options?)` with automatic `k` detection, constant elimination for locked free inputs, and everyday-English runtime validation.
+  - `src/dms.ts` — `dms(dmmss)` and `toDms(decimalDegrees, secondDecimals?)` with IEEE 754 epsilon handling, rounding carry-over, and invalid `MM`/`SS` rejection.
+  - `src/index.ts` — re-exports `VERSION`, `adjust`, `dms`, `toDms`, and public TypeScript interfaces/types.
+  - `tests/core-solver.test.ts`, `tests/adjust.test.ts`, `tests/dms.test.ts` — comprehensive Vitest suites including NIST StRD `Misra1a` (both official starting points) and `DanWood`, L1/Huber blunder resistance, locking edge cases, `dms`/`toDms` carry-over and errors, and a plain-JS ESM import check against compiled `dist/index.js`.
+
+## Steps to verify
+1. Run `export PATH="/home/spark/.local/node22/bin:$PATH"`.
+2. Run `npm run typecheck && npm run build && npx vitest run --no-color` — confirm exit code `0` and all 4 test files (45 tests) pass.
+3. Confirm zero Node-only imports in `src/` via `grep -rnE "node:|from '(fs|path|process|os|crypto|buffer|util|http|https)'|process\." src/`.
+4. Smoke-test plain-JS consumption from Node against compiled `dist/index.js`: import `{ adjust, dms, toDms }`, run a locked-hypotenuse right triangle, and verify `converged: true`, `adjusted[2] ≈ 5.0`, and `toDms(dms(45.3015)) === 45.3015`.
+5. Edge cases to spot-check: invalid `dms(45.60)` / `dms(45.5960)` throw clear errors; contradictory locks throw `Locked measurement ...`; `adjust()` rejects `NaN` and negative tolerances with everyday-English messages.
 
 ## Verification brake
-- [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.
+- [x] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD` — **PASS** (`Subagent ID: c_7b4a2740c8eb1fe4`, 2026-12-20; 45/45 tests passing, zero Node-only imports in `src/`, plain-JS `dist/index.js` smoke verified, zero blocking findings).
+
+## Code improvement opportunities
+- Consider switching `tolerance: 0` derived constraints in `solveLeastSquares` to an Augmented Lagrangian update if future Ticket 04/05 problems have very tight curvature or multiple coupled nonlinear equality constraints.
+- In Ticket 06 (`npm-release-and-docs`), move `ml-levenberg-marquardt` from `dependencies` to `devDependencies` so the published package has zero runtime dependencies.
+- `tests/core-solver.test.ts` could add a few more NIST benchmarks (e.g., `Chwirut2` or `Gauss1`) as regression coverage when convenient.
+- Non-blocking notes from `/verify-simon`:
+  - `src/core/solver.ts:713-778`: mark `converged: false` if the outer IRLS loop exhausts `MAX_IRLS_ITERATIONS` (30) without outer step/cost convergence.
+  - `src/adjust.ts:149`: document or guard `formula` probe length (`n` vs `n - k`) for callers writing array-reducing formulas (`vals => vals.reduce(...)`).
+  - Deduplicate L2/L1/Huber cost accumulation in `src/adjust.ts:184-209` against `computeReportedCost` in `src/core/solver.ts`, and convert grouped invalid-input assertions to `test.each()`.
 
 ## Completion checklist (do not skip)
-- [ ] All acceptance criteria verified individually
-- [ ] Ticket `## Changes made` and `## Steps to verify` populated
-- [ ] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
-- [ ] `Status:` updated to `ready-for-review` (since `Review: batch`)
+- [x] All acceptance criteria verified individually
+- [x] Ticket `## Changes made` and `## Steps to verify` populated
+- [x] Fresh `/verify-simon` `PASS` recorded in `## Verification brake`
+- [x] `Status:` updated to `ready-for-review` (since `Review: batch`)
