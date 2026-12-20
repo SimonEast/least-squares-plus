@@ -2,7 +2,7 @@
 
 - **Ticket:** [01 — Solver Evaluation & Public API Discovery](./01-solver-and-api-discovery.md)
 - **Track:** `architecture-and-solvers`
-- **Status:** Draft for gate review (pending `/verify-simon` and CEO approval)
+- **Status:** Updated with CEO API grilling decisions (ready for final `"Approved"` gate)
 - **Date:** 2026-12-20
 - **Baseline commit:** `da8aba58d6268938c292954a1bef84b65bd55b86`
 
@@ -10,28 +10,30 @@
 
 ## Executive Summary + Action Steps
 
-### Executive Summary (Plain Language)
-`least-squares-plus` is currently three small experimental JavaScript scripts (`main.js`, `closure-adjust.js`, `test2.js`) that rely on `ml-levenberg-marquardt`. That package works for tiny demos, but it has two problems that make it a poor foundation for a real npm library: it tries to stop when error hits *zero* (real surveying measurements almost never have zero error, so it just runs until it hits the maximum loop count), and it doesn't give us error estimates, clean diagnostics, or proper handling of mixed units like degrees and meters.
+### Executive Summary
+`least-squares-plus` is currently three small experimental JavaScript scripts (`main.js`, `closure-adjust.js`, `test2.js`) built on `ml-levenberg-marquardt`. That package works for quick experiments, but it has two real drawbacks for a proper npm library: it expects error to drop to *zero* (real surveying data almost never has zero error, so it just runs until it hits `maxIterations`), and it pulls in 6 runtime packages without giving clean convergence checks or proper handling of mixed units like degrees and metres.
 
-**Our recommendation is to build a small, zero-dependency TypeScript math core from scratch** instead of pulling in external solver packages. The math needed for surveying networks, triangle adjustments, curve fitting, and outlier-resistant (L1) fitting is compact (~250–350 lines of clean, well-commented TypeScript total). Keeping it in-house gives us:
-- **Exact control over stopping rules** so real, noisy surveying data converges cleanly and tells you *why* it stopped.
-- **Zero extra runtime dependencies** (tiny npm package, works identically in Node, browsers, and bundlers).
-- **Clear, readable math** that matches our `AGENTS.md` goal of transparency over cleverness.
-
-For **surveying traverses and networks**, we recommend switching from the current "calculate the last leg from the rest" trick to **station-coordinate adjustment** (finding the best `(Easting, Northing)` position for each corner so *every* bearing and distance measurement is treated equally). This eliminates the awkward special treatment of the final leg, fixes a unit-mixing bug we spotted in `closure-adjust.js`, and naturally scales from a 3-leg triangle up to full multi-loop networks with known control points and fixed measurements.
-
-For **outlier-resistant (L1 / least absolute error) adjustments**, we recommend **iteratively reweighted least squares (IRLS)** for v0.1 because it reuses our own solver in ~40 lines of code and works for both straight lines and curved/surveying problems. We can optionally add an exact linear-programming L1 solver later if users ask for exact piecewise-linear median fits.
+**What we should build:**
+1. **A small, zero-dependency TypeScript/JavaScript math core (~250–300 lines)** that runs identically in **both Node.js and browsers** (pure ES2022, zero Node-only APIs). It stops as soon as the answer actually settles (convergence threshold), supports both **least squares (`l2`)** and **least absolute error (`l1`)** for blunder resistance, and handles locked measurements cleanly.
+2. **A two-layer public API:**
+   - **Layer 1 — Core `adjust(inputs, formula, options)`:** Lets anyone pass an array of measurements (each with a `tolerance`, where `0` locks it in place) plus their own formula function (like `main.js`).
+   - **Layer 2 — Friendly domain helpers** that plug in the right math automatically:
+     - `adjustRightTriangle(...)` — weighted/locked 3-side right-triangle adjustment.
+     - `adjustTraverse(...)` — symmetric single-loop bearing + distance closure, with per-leg tolerances, `tolerance: 0` locking, `lockBearings: true` shorthand, and an `absolute` vs. `proportional` distance-scaling toggle.
+     - `adjustNetwork(...)` — multi-loop 2D planar Easting/Northing bearing + distance networks (e.g., a 4-sided block with 1–2 cross-ties), aligned with [GeoscienceAustralia/DynAdjust](https://github.com/GeoscienceAustralia/DynAdjust)'s core parametric math while staying light and approachable.
+     - `fitPolygon(...)` — rigid shift + rotate best-fit calculator for lining up measured fencelines/points against title dimensions (supports both `l2` and `l1`).
+     - `fitLinear(...)`, `fitPolynomial(...)`, `fitNonlinear(...)` — general best-fit lines and curves.
+     - `dms(45.3015)` / `toDms(45.504167)` — tiny helpers for `D.MMSS` surveyor bearings.
+3. **Lean v0.1 diagnostics:** Return adjusted values, residuals (`adjusted - observed`), minimized cost (weighted sum of squared/absolute residuals), and convergence status (`converged`, `stopReason`, `iterations`). Defer DynAdjust-style error ellipses, chi-square tests, and dynamic weighting algorithms to v0.2.
 
 ### Action Steps
-1. **Approve this spec (Ticket 01)** — confirm the zero-dependency solver approach, station-coordinate surveying model, and API naming/conventions.
-2. **Finish Ticket 02 (`ts-vitest-foundation`)** — set up TypeScript, Vitest, build scripts, and baseline tests of the existing prototype scripts.
-3. **Build the core math engine (Ticket 03)** — zero-dependency linear algebra helpers (QR / Cholesky) and weighted Levenberg-Marquardt / Gauss-Newton solver with proper stopping rules and standard-error output.
-4. **Ship the four domain modules (Tickets 04–07)**:
-   - Best-fit regression (linear, polynomial, nonlinear) + L1/Huber robust fitting.
-   - Surveying traverses & networks (station-coordinate parametric adjustment).
-   - Triangles & general constrained adjustments.
-   - Public entry point, runtime validation, friendly error messages, and API polish.
-5. **Publish v0.1 + docs + one-pager site (Tickets 08–09)** — README with everyday examples, textbook/NIST benchmark tests, npm package release prep, and a simple GitHub Pages showcase.
+1. **Approve Ticket 01 (`Review: gate`)** — merge this spec into `main` to lock in the v0.1 architecture and API.
+2. **Ticket 02 (`ts-vitest-foundation`)** — *already merged to `main` (`ba9af37`, 7/7 baseline tests passing).*
+3. **Ticket 03 (`core-solver`)** — build the zero-dependency universal TS math engine (QR/Cholesky, damped LM/Gauss-Newton with real convergence thresholds, IRLS `l1`/`huber`, `adjust()`, and `dms()`/`toDms()`).
+4. **Ticket 04 (`surveying-adjustments`)** — build `adjustTraverse` and `adjustNetwork` (2D planar Easting/Northing parametric adjustment, `tolerance: 0` locking, `lockBearings: true`, `distanceScaling: 'absolute' | 'proportional'`).
+5. **Ticket 05 (`triangles-and-best-fit`)** — build `adjustRightTriangle`, `fitPolygon` (rigid shift + rotate for fencelines-to-title), and `fitLinear` / `fitPolynomial` / `fitNonlinear`.
+6. **Ticket 06 (`npm-release-and-docs`)** — package name check (`least-squares-plus`), Node + browser verification, friendly README with everyday examples, and npm v0.1 release prep.
+7. **Ticket 07 (`showcase-site`)** — interactive one-pager website (GitHub Pages) powered directly by the library in the browser.
 
 ---
 
@@ -41,137 +43,90 @@ Reviewing `main.js`, `closure-adjust.js`, `test2.js`, `docs/closure plan.md`, `p
 
 | File | Observation | Impact on Library Design |
 | --- | --- | --- |
-| `package.json` / `package-lock.json` | Depends on `ml-levenberg-marquardt@^5.0.1`, which pulls in `ml-matrix@^6.12.2`, `ml-array-rescale`, `ml-array-max`, `ml-array-min`, `is-any-array` (6 runtime packages total). | Replacing it with a clean zero-dep TS core removes all 6 transitive runtime dependencies and cuts bundle size dramatically. |
-| `main.js`, `closure-adjust.js`, `test2.js` | `ml-levenberg-marquardt`'s `errorTolerance` checks whether total error drops below a threshold (designed for zero-residual fits). In `closure-adjust.js` (lines 185–193), `maxIterations: 100` is the de-facto stopping rule. | Our solver must stop on **stationarity** (gradient norm, step size, or relative cost change), never on absolute cost alone. |
-| `closure-adjust.js` (lines 55, 74–81) | Comment states `weights[i] = 1/σ²` and `sqrtW[i] = 1/σ`, but `tolerancePower = 1` actually computes `weights[i] = 1/σ` and `sqrtW[i] = 1/√σ`. | This mixes units (`deg²/deg` vs. `m²/m`) instead of minimizing dimensionless z-scores `(r / σ)²`. Library must default strictly to `weight = 1 / σ²`. |
-| `main.js` (line 72 vs 76) & `test2.js` (line 70) | `main.js` computes `adjusted - obs` but prints label `"Residuals (obs - adjusted):"`; `test2.js` computes `obs - adjusted`. | Public API must lock one explicit sign convention and document it clearly everywhere (recommended: `residual = adjusted - observed`, matching surveying "correction" sign). |
+| `package.json` / `package-lock.json` | Depends on `ml-levenberg-marquardt@^5.0.1` plus 5 transitive dependencies (`ml-matrix@^6.12.2`, `ml-array-rescale`, `ml-array-max`, `ml-array-min`, `is-any-array`) = **6 runtime packages total**. | Replacing it with a clean zero-dep TS core removes all 6 runtime packages and keeps the browser bundle tiny. |
+| `main.js`, `closure-adjust.js`, `test2.js` | `ml-levenberg-marquardt`'s `errorTolerance` checks whether total error drops near zero. In `closure-adjust.js` (lines 185–193), `maxIterations: 100` is the de-facto stopping rule. | Our solver stops on real convergence (step size, gradient size, or relative cost change), never on absolute error alone. |
+| `closure-adjust.js` (lines 55, 74–81) | Comment states `weights[i] = 1/σ²` and `sqrtW[i] = 1/σ`, but `tolerancePower = 1` actually computes `weights[i] = 1/σ` and `sqrtW[i] = 1/√σ`. | Mixes units (`deg²/deg` vs. `m²/m`) instead of dimensionless ratios `(r / tolerance)²`. Library will consistently use `weight = 1 / tolerance²`. |
+| `main.js` (line 72 vs 76) & `test2.js` (line 70) | `main.js` computes `adjusted - obs` but prints `"Residuals (obs - adjusted):"`; `test2.js` computes `obs - adjusted`. | Lock one sign convention everywhere: **`residual = adjusted - observed`** (the correction added to your measurement). |
 
 ---
 
-## 1. Core WLS / Nonlinear Least Squares Solver
-
-**Question:** Should we build a clean, zero-dependency weighted Gauss-Newton / Levenberg-Marquardt solver in TypeScript instead of `ml-levenberg-marquardt` or another npm package?
+## 1. Core Solver Engine (Universal Node + Browser, Zero Dependencies)
 
 ### Options Compared
 
-| Option | Non-Zero-Residual Convergence | Mixed-Unit Scaling & Diagnostics | Runtime Deps | TS Ergonomics & Clarity | Maintenance Burden |
-| --- | --- | --- | --- | --- | --- |
-| **Build-your-own TS Gauss-Newton / LM** (Cholesky/QR + central finite diff + optional analytic Jacobian) | **Excellent.** Explicit stopping rules: `‖Δx‖`, `‖JᵀWr‖∞`, relative cost change `|ΔC|/max(1,C)`, plus `maxIterations` fallback. | **Full control.** Native covariance `(JᵀWJ)⁻¹`, standard errors, `s₀²` unit variance, z-scores, `stopReason`. | **0** | High — designed for our exact API types and readable per `AGENTS.md`. | Low–medium (~200–250 LOC core linear algebra + LM, covered by NIST/textbook tests). |
-| **`ml-levenberg-marquardt` v5.0.1** (current) | **Poor.** Stops on absolute error tolerance rather than stationarity; community reports note failures on standard NIST problems. | Limited — no covariance/standard errors, no `stopReason`, awkward `model(params)(xIndex)` curried interface. | 6 packages (`ml-matrix` + 4 helpers) | Weak — forces dummy `x: [0, 1, 2]` arrays and manual `√w` baking. | External, slow to fix upstream issues. |
-| **`@mytskine/curve-fitting`** | Good (reportedly passes 17 NIST benchmarks vs. 3/17 for `ml-levenberg-marquardt`). | Curve-fitting focus; lacks general covariance/surveying network ergonomics. | Small / minimal | Moderate — callback style aimed at `(x, y)` curves, not vector residuals. | External, single-maintainer package with low adoption. |
-| **`numopt-js`** | Good (supports GN/LM + constrained GN/LM). | Uses `Float64Array` low-level optimization API; no built-in surveying/statistics result shaping. | Small | Lower for beginners — overkill API surface for `least-squares-plus`. | External, relatively niche. |
+| Option | Stops Properly on Noisy Data? | Runtime Deps | Node + Browser? | Clarity & Control |
+| --- | --- | --- | --- | --- |
+| **Build-your-own TS Gauss-Newton / LM** (QR/Cholesky + central finite diff + optional exact derivatives) | **Yes.** Stops when step size, slope (gradient), or cost change falls below threshold. | **0** | **Yes** (pure ES2022) | Full control over `tolerance`, `tolerance: 0` locking, `l1`/`l2`, and readable code. |
+| **`ml-levenberg-marquardt` v5.0.1** (current) | **No.** Expects zero error; stops at `maxIterations` on real survey data. | 6 packages | Yes (larger) | Awkward curried `model(params)(index)` API; no `stopReason`. |
+| **`@mytskine/curve-fitting`** | Good (passes 17 NIST benchmarks vs. 3/17 for `ml-levenberg-marquardt`). | Minimal | Yes | Curve-fitting callback API; not shaped for general/surveying adjustments. |
+| **`numopt-js`** | Good. | Small | Yes | Low-level `Float64Array` optimization API; heavy for beginners. |
 
-*External package notes verified against npm/GitHub metadata as of 2026-12-20:*
-- [`ml-levenberg-marquardt` on npm](https://www.npmjs.com/package/ml-levenberg-marquardt)
-- [`ml-matrix` on npm](https://www.npmjs.com/package/ml-matrix)
-- [`@mytskine/curve-fitting` on npm](https://www.npmjs.com/package/@mytskine/curve-fitting)
-- [`numopt-js` on GitHub](https://github.com/takuto-NA/numopt-js)
-
-### Recommendation: **Build our own zero-dependency TS solver**
-Implementing a clean, textbook **damped Levenberg-Marquardt (with Gauss-Newton step)** using **QR or Cholesky with diagonal damping (Marquardt scaling)** gives us:
-1. **Proper non-zero-residual stopping criteria** (all configurable with sensible defaults):
-   - **Relative cost change:** `|C_k - C_{k+1}| <= ftol * max(1, C_k)`
-   - **Step norm:** `‖Δp‖ <= xtol * (1 + ‖p‖)`
-   - **Gradient norm:** `‖Jᵀ r_w‖_∞ <= gtol`
-   - **Iteration limit:** `iterations >= maxIterations` (reported clearly as `stopReason: 'max-iterations'`, `converged: false`)
-2. **Accurate Jacobians:**
-   - Support optional **analytic Jacobians** (used internally by our surveying network & linear/polynomial modules for exact derivatives and speed).
-   - Default to **central finite differences** with scale-aware step `h_j = eps^(1/3) * max(1, |p_j|)` (`eps ≈ 2.22e-16` → `h ≈ 6e-6`) when users pass a custom nonlinear function without derivatives.
-3. **Proper weighting and covariance:**
-   - User provides `sigmas` (standard deviations `σ_i > 0`) or `weights` (`w_i`). Internally, weighted residual is `r_w[i] = √w_i * (model_i(p) - obs_i)` where `w_i = 1 / σ_i²`.
-   - At convergence, compute:
-     - **Degrees of freedom:** `dof = m - n` (observations minus free parameters).
-     - **A posteriori variance of unit weight:** `s₀² = C / dof` (when `dof > 0`; `NaN`/`undefined` when `dof === 0`).
-     - **Parameter covariance matrix:** `Cov = (Jᵀ W J)⁻¹` (a priori) and `Cov_post = s₀² · (Jᵀ W J)⁻¹` (a posteriori, scaled by observed fit quality).
-     - **Standard errors:** `σ̂_j = √Cov[j][j]`.
-4. **Linear algebra building blocks (`src/core/linalg.ts`):**
-   - Plain `number[]` / `number[][]` (or flat `Float64Array` behind a tiny Matrix helper — prefer plain typed arrays or simple `number[][]` for readability; for surveying networks up to ~100 stations, both are sub-millisecond).
-   - Householder **QR decomposition** for well-conditioned linear/overdetermined least squares (avoids squaring the condition number in `JᵀJ`).
-   - **Cholesky decomposition** (`LDLᵀ` or `LLᵀ`) with fallback to damped solve for symmetric positive-definite normal equations `(JᵀWJ + λ · diag(JᵀWJ)) Δp = -JᵀWr` and matrix inversion for covariance.
-   - Zero external runtime dependencies!
+### Recommended Core Design
+- **Solver:** Textbook damped **Levenberg-Marquardt / Gauss-Newton** (~200–250 lines of clean TypeScript in `src/core/`):
+  - **Stopping rules (all configurable with sensible defaults):**
+    - Relative cost change: `|C_k - C_{k+1}| <= costTolerance * max(1, C_k)` (default `1e-12`)
+    - Parameter step size: `‖Δp‖ <= stepTolerance * (1 + ‖p‖)` (default `1e-10`)
+    - Slope (gradient) size: `‖Jᵀ r_w‖_∞ <= gradientTolerance` (default `1e-10`)
+    - Iteration cap: `iterations >= maxIterations` (default `100`, reported as `converged: false, stopReason: 'max-iterations'`)
+  - **Derivatives (Jacobian):**
+    - Exact analytic derivatives used internally by `adjustTraverse`, `adjustNetwork`, `fitPolygon`, and linear/polynomial helpers (fast and exact).
+    - Central finite differences (`h_j = eps^(1/3) * max(1, |p_j|) ≈ 6e-6`) used automatically when a user passes a custom `formula` into `adjust()`.
+  - **Linear algebra (`src/core/linalg.ts`):** Small, readable Householder **QR** and **Cholesky** (`LLᵀ` with damping fallback) helpers — zero external dependencies, pure ES2022.
+  - **Future-proofing for v0.2:** Keep the unweighted Jacobian `J` and weighted normal matrix `Jᵀ W J` cleanly accessible internally so v0.2 can add DynAdjust-style variance factor (`s₀²`), standardized residuals, chi-square tests, and 2D error ellipses without rewriting the solver.
 
 ---
 
-## 2. Constrained Adjustments (Surveying Closures & Networks)
+## 2. Surveying Adjustments (2D Planar, DynAdjust-Aligned)
 
-**Question:** Compare Parametric adjustment (unknown station coordinates) vs. Condition equations / Lagrange multipliers vs. Derived-final-leg elimination.
+### Why `closure-adjust.js` Feels Asymmetric (and Cannot Handle Multi-Loop Networks)
+1. Starting at `obs.slice(0, -2)` dumps 100% of the initial misclosure onto the final derived leg on step 0.
+2. `ml-levenberg-marquardt`'s default `gradientDifference` is `10e-2` (`0.1`) — perturbing a bearing by `0.1°` on a 100 m leg shifts position by `~0.175 m`, skewing finite differences alongside tiny bearing tolerances.
+3. Combining that with `tolerancePower = 1` (unit mismatch) and zero-residual stopping causes premature stops.
+4. **Structural limit:** Deriving the "last leg" cannot express a 4-sided block with 1–2 cross-ties across the middle, where two loops share a leg.
 
-### Why the Current Prototype (`closure-adjust.js`) Feels Asymmetric
-Mathematically, minimizing `∑ (r_i / σ_i)²` subject to `ΣΔE = 0, ΣΔN = 0` has the **same unique global minimum** whether you eliminate the final leg analytically or use Lagrange multipliers — *provided the solver converges accurately*. The prototype exhibits asymmetry and fragility because:
-1. Starting at `obs.slice(0, -2)` puts 100% of the initial misclosure error onto the derived final leg on iteration 0.
-2. With `ml-levenberg-marquardt`'s default forward-difference step (`1e-2` in degrees vs. meters!), a `0.01°` perturbation on a 100 m leg shifts position by `~0.017 m`, which badly skews finite-difference Jacobians alongside `σ_θ = 0.0006°` and `σ_d = 0.01 m`.
-3. Combining that with `tolerancePower = 1` (unit mismatch) and zero-residual stopping causes premature stops where the derived leg carries disproportionate leftover error.
-4. **Structural limitation:** derived-final-leg elimination **cannot** handle multi-loop networks, branching traverses, cross-ties, or holding the final leg fixed without rewriting the model.
+### Recommended Method: 2D Planar Parametric Adjustment (Variation of Coordinates)
+This is the same foundational least-squares method used by **Geoscience Australia's DynAdjust** (and Star\*Net / Ghilani & Wolf), kept cleanly 2D planar `(East, North)` for Node + browser speed and simplicity (omitting 3D ellipsoids, geoids, and continental phased segmentation for v0.1).
 
-### Approaches Compared
-
-| Approach | Treats All Legs Symmetrically? | Handles Closed Loops & Open Traverses? | Handles Multi-Loop Networks & Cross-Ties? | Handles Fixed / Held Measurements? | Implementation Complexity |
-| --- | --- | --- | --- | --- | --- |
-| **Parametric adjustment (Variation of Coordinates)** — solve for unknown station `(E, N)` coordinates directly | **Yes — 100% symmetric.** Every leg is an identical observation equation between two stations. | **Yes.** Closed loop = fix 1 start station; open traverse = fix start & end control stations. | **Yes — naturally.** Arbitrary graph topology of stations, legs, ties, and redundant shots. | **Yes.** Fix station coordinates directly, or give an observation a tiny `σ` / explicit `fixed: true` (or constraint). | **Low–moderate.** Exact analytic Jacobian for bearing & distance is just 4 simple trig formulas per leg! |
-| **Condition equations / Lagrange multipliers** — adjust observations subject to `c(l + v) = 0` | Yes. | Yes (2 equations per loop). | Hard — requires automated graph cycle-basis detection to generate independent loop equations. | Easy for observed legs, awkward for arbitrary control networks. | **High** for general networks (cycle finding + saddle-point linear solver). |
-| **Derived-final-leg elimination** (`closure-adjust.js`) | Theoretically at exact optimum; practically fragile with finite-diff LM. | Single loop or single open traverse only. | **No.** | Cannot fix the final leg without reordering inputs. | Low for 1 loop, dead-end for networks. |
-
-### Recommendation: **Parametric Adjustment (Variation of Coordinates)**
-This is the industry-standard method used by Star*Net, Trimble Business Center, Move3, and surveying textbooks (Ghilani & Wolf, *Adjustment Computations*).
-
-For each leg from station `A = (E_A, N_A)` to station `B = (E_B, N_B)`:
-- `ΔE = E_B - E_A`, `ΔN = N_B - N_A`
-- `d = √(ΔE² + ΔN²)` (modeled distance)
-- `θ = atan2(ΔE, ΔN)` in degrees (modeled whole-circle bearing clockwise from North)
-- **Angle wrapping:** always wrap bearing residual `Δθ = ((θ_model - θ_obs) % 360 + 540) % 360 - 180` into `[-180, 180)` so crossings through `0° / 360°` are smooth and never spike by `360°`.
-- **Exact analytic Jacobian** (no finite-difference scaling bugs!):
-  - `∂d/∂E_B = ΔE / d`, `∂d/∂N_B = ΔN / d` (and negatives for station `A`)
-  - `∂θ_deg/∂E_B = (180/π) · (ΔN / d²)`, `∂θ_deg/∂N_B = (180/π) · (-ΔE / d²)` (and negatives for station `A`)
-- **Initial coordinates:** automatic BFS/DFS dead-reckoning traversal from the first fixed control station along observed legs (handles closed loops, open traverses, and connected networks without the user manually typing starting guesses!).
-- **Datum / rank-deficiency check:** for a closed loop with no fixed stations specified, automatically fix the start station at `(0, 0)` (or throw a clear error if a disconnected component has no fixed station).
-- **Fixed / held measurements:**
-  - Fixed station coordinates → omit that station's `(E, N)` from the unknown parameter vector.
-  - Fixed bearing or fixed distance on a leg → either enforce via a high-weight penalty / exact projection for single-leg cases, or better yet, document exact `sigma` semantics (e.g., `sigma: 1e-6` is effectively held) AND support `fixed: true` via an augmented-Lagrangian / small equality-constraint wrapper when strict exact holding is required.
-- **Degenerate guard:** guard against `d ≈ 0` (coincident stations) with a descriptive error rather than dividing by zero.
-- **Closure convenience:** `adjustTraverse(legs, options)` is a thin, friendly wrapper around `adjustNetwork(...)` that auto-names stations `P1, P2, ..., Pn`, fixes `P1` at `(0, 0)`, and reports `closureErrorBefore` and `closureErrorAfter` (which equals `0` because station coordinates are single-valued by definition!).
+- **Model:** Each station has coordinates `(east, north)`. Each leg from station `A` to `B` predicts:
+  - `ΔE = E_B - E_A`, `ΔN = N_B - N_A`
+  - Distance: `d = √(ΔE² + ΔN²)`
+  - Bearing (decimal degrees, clockwise from North): `θ = atan2(ΔE, ΔN) * (180 / π)`
+  - **Angle wrapping:** Bearing residual always wraps cleanly across `0° / 360°`: `((θ_model - θ_obs) % 360 + 540) % 360 - 180`.
+  - **Exact derivatives:**
+    - `∂d/∂E_B = ΔE / d`, `∂d/∂N_B = ΔN / d` (negated for `A`)
+    - `∂θ_deg/∂E_B = (180/π) · (ΔN / d²)`, `∂θ_deg/∂N_B = (180/π) · (-ΔE / d²)` (negated for `A`)
+- **Auto-starting coordinates:** BFS/DFS dead-reckoning from the first fixed station (or `(0, 0)` for a closed loop) so users never have to type initial `(E, N)` guesses.
+- **Locking measurements (`tolerance: 0` & `lockBearings: true`):**
+  - Fixed control stations are held exact (excluded from unknown parameters).
+  - Individual measurements with `tolerance: 0` (or `lockBearings: true` on `adjustTraverse` / `adjustNetwork`) are held tight (negligible/zero movement via exact constraint or tight penalty/elimination, verified to machine precision in tests).
+  - Note: If a distance-only network has no bearings and only 1 fixed point, flag rotational under-constraint clearly.
+- **Distance-scaling toggle (`distanceScaling`):**
+  - `'absolute'` (default): each leg uses its `distanceTolerance` as-is (e.g., `0.01` m on both a 20 m leg and a 200 m leg).
+  - `'proportional'`: scales tolerance proportionally with leg length (e.g., `effectiveTolerance = distanceTolerance * (distance / referenceLength)` or per-unit rate, so a 200 m leg gets 2× the flex of a 100 m leg).
 
 ---
 
-## 3. L1 (Least Absolute Error) Solver
+## 3. Least Absolute Error (`l1`) & Outlier Resistance
 
-**Question:** Compare IRLS (Iteratively Reweighted Least Squares — Huber / smoothed L1) vs. Simplex / Linear Programming for linear and nonlinear L1 adjustments.
-
-### Options Compared
-
-| Approach | Exactness | Nonlinear Support? | Code Size & Complexity | Zero-Dep Fit | Bundle Impact |
-| --- | --- | --- | --- | --- | --- |
-| **IRLS — Huber loss** | Smooth convex hybrid (L2 for `|r| ≤ k·σ`, L1 tail for `|r| > k·σ`). | **Yes — trivial.** Reuses our LM/GN solver directly. | **~25 LOC** | **Perfect** | Negligible (< 0.5 KB) |
-| **IRLS — Smoothed L1 (`√(r² + ε²)`)** | Arbitrarily close to exact L1 as `ε → 0` (e.g. `ε = 1e-6 * scale`). Note: may exhibit slight non-uniqueness on ties/flat plateaus, which `ε` safely regularizes. | **Yes — trivial.** Same ~25 LOC helper works for curves, polynomials, and surveying networks (robust blunder detection!). | **~25 LOC** | **Perfect** | Negligible (< 0.5 KB) |
-| **Exact Simplex / LP** (e.g. Barrodale-Roberts algorithm or `javascript-lp-solver`) | **Exact** linear L1 (`min Σ |r_i|`). | **No** (linear models only; nonlinear requires sequential LP). | High (~300–500 LOC custom, or external dep [`javascript-lp-solver`](https://www.npmjs.com/package/javascript-lp-solver?activeTab=versions)). | External dep adds weight/API surface; custom Simplex is harder to keep readable. | Larger (+10–40 KB min) |
-
-### Recommendation: **IRLS (Huber & Smoothed L1) first; optional exact Simplex LP later**
-1. **Why IRLS wins for v0.1:**
-   - Minimizing `∑ w_i · ρ(r_i / σ_i)` via IRLS updates effective weights each outer iteration:
-     - **L1 (smoothed):** `w_eff[i] = w_i / max(ε, |r_i / σ_i|)`
-     - **Huber (tuning `k`, default `1.345` for 95% Gaussian efficiency):** `w_eff[i] = w_i` if `|r_i / σ_i| ≤ k`, else `w_i * k / |r_i / σ_i|`
-   - Reuses the **exact same** core WLS / LM solver — zero extra dependencies, ~40 lines of crystal-clear code.
-   - Works uniformly across **all 4 domains**: linear regression, polynomial fitting, nonlinear curves, and robust surveying blunder detection (where a single bad shot shouldn't pull the whole traverse off!).
-2. **Trade-off to document honestly for users:**
-   - Smoothed L1 converges to the exact L1 solution to machine-practical accuracy (typically `1e-6` to `1e-8`) for well-posed problems, with a tiny `ε` preventing division by zero when a residual lands exactly on a data point.
-   - Exact linear L1 (Barrodale-Roberts Simplex) can be evaluated as a dedicated v1.x enhancement ticket if users need exact vertex-solution L1 for linear models without smoothing.
+- **v0.1 approach:** **IRLS (Iteratively Reweighted Least Squares)** with clipped smoothed L1 weight `w_eff[i] = w_i / max(ε, |r_i / tolerance_i|)` (and optional Huber `{ type: 'huber', k: 1.345 }`).
+- **Why:** Adds only ~40 lines on top of our own solver, adds zero dependencies, and works uniformly across **every** function (`adjust`, `adjustRightTriangle`, `adjustTraverse`, `adjustNetwork`, `fitPolygon`, `fitLinear`, `fitNonlinear`).
+- **v0.2+ backlog:** Dynamic weighting algorithms for blunder detection and optional exact Simplex LP for linear L1 if needed.
 
 ---
 
-## 4. Ergonomic Public API Design
+## 4. Public API Design (v0.1 — Agreed With CEO)
 
-### Design Principles
-- **Plain objects and arrays** — no mandatory `new Matrix(...)` wrappers for end users.
-- **One residual sign convention everywhere:** `residual = adjusted - observed` (the correction added to the observed measurement). Document clearly in README and JSDoc.
-- **Tolerances (`sigma`) first:** users naturally think in measurement uncertainty (`bearingSigma: 0.0006`, `distanceSigma: 0.01`); library converts internally to `weight = 1 / sigma²`. Direct `weights` supported as an optional alternative.
-- **Consistent result envelope:** every solver returns `converged`, `stopReason`, `iterations`, `cost` (minimized objective), `residuals`, `zScores`, `unitVariance` (`s₀²`), and optional `covariance` / `standardErrors`.
-- **Tree-shakeable ESM named exports** (plus `.d.ts` types and CJS compatibility if needed).
+### Shared Conventions
+- **Universal ES2022 ESM** (Node + browser, zero Node builtins, zero runtime dependencies).
+- **Plain, tree-shakeable functions** with plain-object inputs and outputs.
+- **Wiggle room is called `tolerance`** (bigger = more stretch, same units as measurement).
+- **Locking:** `tolerance: 0` locks an individual measurement; `lockBearings: true` locks all bearings on a traverse or network.
+- **Residual sign:** `residual = adjusted - observed` everywhere.
+- **Lean v0.1 diagnostics:** `{ converged, stopReason, iterations, cost }` on every result (error ellipses & chi-square deferred to v0.2).
 
-### Shared Core Types
+### Layer 1 — Core `adjust()` + Bearing Helpers
 ```ts
-export type LossFunction =
-  | 'l2'                     // Standard weighted least squares (default)
-  | 'l1'                     // Outlier-resistant smoothed L1 (IRLS)
-  | { type: 'huber'; k?: number }; // Hybrid L2/L1 (default k = 1.345)
+export type LossFunction = 'l2' | 'l1' | { type: 'huber'; k?: number };
 
 export type StopReason =
   | 'cost-tolerance'
@@ -180,175 +135,160 @@ export type StopReason =
   | 'max-iterations';
 
 export interface SolverOptions {
-  /** Loss function for outlier handling. Default: 'l2'. */
-  loss?: LossFunction;
-  /** Maximum iterations. Default: 100. */
-  maxIterations?: number;
-  /** Relative cost change stopping tolerance. Default: 1e-12. */
-  costTolerance?: number;
-  /** Parameter step norm stopping tolerance. Default: 1e-10. */
-  stepTolerance?: number;
-  /** Gradient infinity-norm stopping tolerance. Default: 1e-10. */
-  gradientTolerance?: number;
-  /** Initial Levenberg-Marquardt damping λ. Default: 1e-3. */
-  initialDamping?: number;
+  loss?: LossFunction;          // default: 'l2'
+  maxIterations?: number;       // default: 100
+  costTolerance?: number;       // default: 1e-12
+  stepTolerance?: number;       // default: 1e-10
+  gradientTolerance?: number;   // default: 1e-10
 }
 
-export interface AdjustmentDiagnostics {
+export interface CoreDiagnostics {
   converged: boolean;
   stopReason: StopReason;
   iterations: number;
-  /** Minimized weighted objective (for L2: Σ (r_i / σ_i)²). */
+  /** Minimized weighted objective (L2: Σ (r / tolerance)²; L1: Σ |r / tolerance|). */
   cost: number;
-  /** Observations minus free parameters. */
-  degreesOfFreedom: number;
-  /** A posteriori variance of unit weight (cost / dof), or null if dof === 0. */
-  unitVariance: number | null;
-  /** Standard error of unit weight (√unitVariance), or null if dof === 0. */
-  sigma0: number | null;
+}
+
+// Bearing helpers (D.MMSS <-> decimal degrees)
+export function dms(dmmss: number): number;         // e.g. dms(45.3015) -> 45.5041666...
+export function toDms(decimalDeg: number): number;  // e.g. toDms(45.5041666...) -> 45.3015
+
+// Layer 1: General custom adjustment (like main.js, with locking & real convergence)
+export interface AdjustInput {
+  value: number;
+  /** Allowed stretch (same units as value). Default: 1. Use 0 to lock this input. */
+  tolerance?: number;
+}
+
+// Formula receives the free/leading values and returns the derived value(s)
+// (or a constraint residual when used in general mode).
+export function adjust(
+  inputs: Array<number | AdjustInput>,
+  formula: (freeValues: number[]) => number | number[],
+  options?: SolverOptions
+): CoreDiagnostics & {
+  adjusted: number[];
+  residuals: number[];
+};
+```
+
+### Layer 2 — Friendly Domain Helpers
+
+#### 1. Right-Angle Triangle (`adjustRightTriangle`)
+```ts
+const tri = adjustRightTriangle(
+  {
+    a: { value: 3.0, tolerance: 0.1 },
+    b: { value: 4.1, tolerance: 0.1 },
+    c: { value: 5.0, tolerance: 0 }, // locked!
+  },
+  { loss: 'l2' }
+);
+// tri.values -> { a, b, c } with a² + b² === c²
+// tri.residuals -> { a, b, c }
+```
+
+#### 2. Single-Loop Traverse (`adjustTraverse`)
+```ts
+export interface TraverseLegInput {
+  /** Decimal degrees clockwise from North (use dms(D.MMSS) for surveyor notation). */
+  bearing: number;
+  distance: number;
+  /** Allowed bearing stretch in degrees. Use 0 to lock this leg's bearing. */
+  bearingTolerance?: number;
+  /** Allowed distance stretch (same unit as distance). Use 0 to lock this leg's distance. */
+  distanceTolerance?: number;
+}
+
+export interface TraverseOptions extends SolverOptions {
+  /** Shorthand to lock all bearings so only distances adjust. */
+  lockBearings?: boolean;
+  /** 'absolute' (same stretch for every leg) or 'proportional' (longer legs flex more). Default: 'absolute'. */
+  distanceScaling?: 'absolute' | 'proportional';
+}
+
+export interface TraverseResult extends CoreDiagnostics {
+  legs: Array<{
+    bearing: { observed: number; adjusted: number; residual: number };
+    distance: { observed: number; adjusted: number; residual: number };
+  }>;
+  points: Array<{ east: number; north: number }>;
+  closureErrorBefore: number;
+  closureErrorAfter: number;
 }
 ```
 
-### Domain 1 — Surveying Networks & Traverses
+#### 3. Multi-Loop Surveying Network (`adjustNetwork`)
 ```ts
 export interface Point2D {
   east: number;
   north: number;
 }
 
-export interface NetworkObservation {
+export interface NetworkLegInput {
   from: string;
   to: string;
-  /** Observed bearing in decimal degrees (0–360, clockwise from North). */
   bearing?: number;
-  /** Observed horizontal distance (any consistent unit, e.g. meters). */
   distance?: number;
-  /** Bearing standard deviation in degrees (default e.g. 0.001° if omitted when bearing given). */
-  bearingSigma?: number;
-  /** Distance standard deviation in same unit as distance. */
-  distanceSigma?: number;
+  bearingTolerance?: number;   // 0 = locked
+  distanceTolerance?: number;  // 0 = locked
 }
 
 export interface NetworkInput {
-  /** Known fixed control stations (coordinates held exact). */
   fixedPoints: Record<string, Point2D>;
-  /** Optional initial coordinate guesses for unknown stations. */
-  initialPoints?: Record<string, Point2D>;
-  /** Measured bearing and/or distance legs between stations. */
-  observations: NetworkObservation[];
+  legs: NetworkLegInput[];
 }
 
-export interface NetworkResult extends AdjustmentDiagnostics {
+export interface NetworkResult extends CoreDiagnostics {
   points: Record<string, Point2D>;
-  pointStdErrors: Record<string, { east: number; north: number }>;
-  observations: Array<{
+  legs: Array<{
     from: string;
     to: string;
-    bearing?: { observed: number; adjusted: number; residual: number; zScore: number };
-    distance?: { observed: number; adjusted: number; residual: number; zScore: number };
+    bearing?: { observed: number; adjusted: number; residual: number };
+    distance?: { observed: number; adjusted: number; residual: number };
   }>;
-  covariance: number[][];
+}
+```
+
+#### 4. Rigid Shift + Rotate Best-Fit (`fitPolygon` — e.g. Fencelines to Title)
+```ts
+// Aligns measured points/corners to target (title) points/corners by finding the
+// best rigid shift (dEast, dNorth) and rotation (angleDeg) — using L2 or L1!
+export interface FitPolygonInput {
+  measured: Array<Point2D & { tolerance?: number }>;
+  target: Point2D[];
 }
 
-// Convenience wrapper for a single closed or open traverse
-export interface TraverseLeg {
-  bearing: number;
-  distance: number;
-  bearingSigma: number;
-  distanceSigma: number;
+export interface FitPolygonResult extends CoreDiagnostics {
+  shiftEast: number;
+  shiftNorth: number;
+  rotationDeg: number;
+  fittedPoints: Point2D[];
+  residuals: Array<{ east: number; north: number; distance: number }>;
 }
-
-// Example usage:
-const result = adjustTraverse(
-  [
-    { bearing: 0,   distance: 100.0,   bearingSigma: 0.0006, distanceSigma: 0.01 },
-    { bearing: 90,  distance: 100.0,   bearingSigma: 0.0006, distanceSigma: 0.01 },
-    { bearing: 180, distance: 100.0,   bearingSigma: 0.0006, distanceSigma: 0.01 },
-    { bearing: 270, distance: 99.990,  bearingSigma: 0.0006, distanceSigma: 0.01 },
-  ],
-  { loss: 'l2' }
-);
-// result.legs[i].distance.adjusted -> all 4 legs share the 0.010 m misclosure symmetrically!
-// result.closureErrorBefore -> 0.01
-// result.closureErrorAfter  -> 0
 ```
 
-### Domain 2 — Triangles & Trigonometry
-```ts
-// Example 1: Right-triangle (Pythagorean) weighted adjustment (replaces main.js & test2.js)
-const tri = adjustRightTriangle({
-  a: { value: 3.0, sigma: 1.0 },
-  b: { value: 4.1, sigma: 1.0 },
-  c: { value: 5.0, sigma: 0.1 }, // trust hypotenuse 10x more
-});
-// tri.values -> { a, b, c } where a² + b² === c² exactly
-// tri.residuals -> { a, b, c } (adjusted - observed)
-
-// Example 2: General triangle (sides + optional interior angles, a/b/c & A/B/C)
-const genTri = adjustTriangle({
-  sides:  { a: { value: 3.0, sigma: 0.01 }, b: { value: 4.0, sigma: 0.01 }, c: { value: 5.02, sigma: 0.01 } },
-  angles: { C: { value: 90.0, sigma: 0.1 } }, // degrees
-});
-// Enforces law of cosines / angle sum = 180° symmetrically
-```
-
-### Domain 3 — Best-Fit Curves & Lines
-```ts
-// Linear regression (weighted or unweighted, optional L1 / Huber)
-const line = fitLinear(
-  { x: [0, 1, 2, 3, 4], y: [1.1, 2.9, 5.2, 6.8, 9.1] },
-  { sigmas: [0.2, 0.2, 0.2, 0.2, 0.2] }
-);
-// line.slope, line.intercept, line.rSquared, line.predict(x), line.standardErrors
-
-// Polynomial regression
-const poly = fitPolynomial({ x, y }, { degree: 2 });
-// poly.coefficients ([c0, c1, c2]), poly.predict(x), poly.residuals
-
-// General nonlinear weighted least squares (core engine)
-const curve = fitNonlinear({
-  x: [0, 1, 2, 3],
-  y: [2.1, 5.4, 14.8, 40.2],
-  sigmas: [0.1, 0.2, 0.5, 1.0],
-  model: (params, x) => params[0] * Math.exp(params[1] * x),
-  initialParams: [2, 1],
-  // optional: jacobian: (params, x) => [Math.exp(params[1] * x), params[0] * x * Math.exp(params[1] * x)]
-});
-// curve.params, curve.standardErrors, curve.covariance, curve.converged, curve.stopReason
-```
-
-### Domain 4 — Least Absolute Error (L1) & Robust Adjustments
-Rather than a separate confusing API, L1 and Huber are first-class options on **every** fitting and adjustment function:
-```ts
-// Outlier-resistant line fit (L1)
-const robustLine = fitLinear(
-  { x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] }, // point 5 is a gross outlier
-  { loss: 'l1' }
-);
-// Tracks y = 2x instead of getting pulled toward 100!
-
-// Robust surveying network adjustment (blunder-resistant)
-const robustNet = adjustNetwork(networkInput, { loss: { type: 'huber', k: 1.345 } });
-
-// Standalone L1 solver alias for discoverability in docs / imports
-const l1Fit = fitLinearL1({ x, y }); // convenience alias for fitLinear(data, { loss: 'l1' })
-```
+#### 5. General Best-Fit Lines & Curves (`fitLinear`, `fitPolynomial`, `fitNonlinear`)
+- `fitLinear({ x, y }, { tolerances?, loss? })`
+- `fitPolynomial({ x, y }, { degree, tolerances?, loss? })`
+- `fitNonlinear({ x, y, model, initialParams, tolerances?, loss? })`
 
 ---
 
-## 5. Recommended Roadmap & Track Breakdown
+## 5. Implementation Roadmap (Tickets 02–07 + v0.2 Backlog)
 
-Building on the existing tickets (`01` discovery, `02` TS/Vitest foundation):
-
-| Ticket | Track | Scope | Blocked By | Review Tier |
+| Ticket | Track | Scope | Review Tier | Status |
 | --- | --- | --- | --- | --- |
-| **01** (this ticket) | `architecture-and-solvers` | Solver evaluation & public API spec (`spec.md`). | — | `gate` |
-| **02** (exists) | `ts-vitest-foundation` | TS + Vitest + build setup + baseline tests of existing JS prototypes. | — | `batch` |
-| **03** | `core-solver` | Zero-dep `linalg.ts` (Householder QR, Cholesky/damped solve, matrix inverse) + `solveLevenbergMarquardt()` with explicit stopping rules, covariance, central/analytic Jacobian, and IRLS (`l1` / `huber`) wrapper. Benchmarked against analytical/NIST test cases. | 01, 02 | `batch` |
-| **04** | `fitting-and-l1` | `fitLinear`, `fitLinearL1`, `fitPolynomial`, `fitNonlinear` with full diagnostics, `predict()`, and outlier/robust tests. | 03 | `batch` |
-| **05** | `surveying-networks` | `adjustNetwork` & `adjustTraverse` (parametric station-coordinate adjustment, auto initial coords, angle wrapping, analytic Jacobian, fixed control points, closed/open/multi-loop tests, symmetry verification vs `closure-adjust.js`). | 03 | `batch` |
-| **06** | `triangles-and-trig` | `adjustRightTriangle` & `adjustTriangle` (law of cosines / angle sum, weighted sides + angles) replacing `main.js` / `test2.js`. | 03 | `batch` |
-| **07** | `npm-release-and-docs` | Clean `src/index.ts` exports, runtime input validation & friendly error messages, ESM + CJS + `.d.ts` build, remove `ml-levenberg-marquardt` dependency, friendly README with worked examples (v0.1 ready). | 04, 05, 06 | `gate` |
-| **08** | `showcase-site` | Polished one-pager website (interactive browser demos for traverse closure, triangle adjust, best-fit vs L1 outlier resistance) deployed via GitHub Pages. | 07 | `gate` |
+| **02** | `ts-vitest-foundation` | Strict TS, Vitest, ESM build, baseline prototype tests | `batch` | Merged to `main` (`ready-for-review`) |
+| **03** | `core-solver` | Zero-dep universal TS math engine (QR/Cholesky, damped LM with real convergence, IRLS `l1`/`huber`, `adjust()`, `dms()`/`toDms()`) + NIST/unit tests | `batch` | Next after Ticket 01 approved |
+| **04** | `surveying-adjustments` | `adjustTraverse` + `adjustNetwork` (2D planar parametric adjustment, `tolerance: 0` locking, `lockBearings: true`, `distanceScaling: 'absolute' \| 'proportional'`) | `batch` | Blocked by 03 |
+| **05** | `triangles-and-best-fit` | `adjustRightTriangle`, `fitPolygon` (rigid shift+rotate for fencelines to title), `fitLinear`, `fitPolynomial`, `fitNonlinear` | `batch` | Blocked by 03 |
+| **06** | `npm-release-and-docs` | Package name (`least-squares-plus`), Node + browser bundle check, friendly README with examples, npm v0.1 release prep | `gate` | Blocked by 04, 05 |
+| **07** | `showcase-site` | Interactive one-pager demo/docs website (GitHub Pages) powered directly by the library in the browser | `gate` | Blocked by 06 |
 
-*Post-v0.1 candidate:* Exact Simplex / Barrodale-Roberts linear L1 solver, 3D surveying adjustments (`E, N, RL` / elevation), and optional GeoJSON/CSV helpers.
+### v0.2 Backlog (Explicitly Deferred)
+- DynAdjust-style statistical diagnostics: a posteriori variance factor (`s₀²`), chi-square test, standardized residuals for blunder flagging, and 2D station error ellipses.
+- Dynamic weighting algorithms for automated blunder down-weighting.
+- Optional uniform scale factor on `fitPolygon` (2D Helmert similarity transform).
+- Optional exact Simplex LP solver for linear L1 if needed.
