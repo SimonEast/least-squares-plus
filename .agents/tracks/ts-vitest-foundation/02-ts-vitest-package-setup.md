@@ -1,6 +1,6 @@
 # 02 — TypeScript, Vitest & Package Foundation
 
-- **Status:** ready-for-review
+- **Status:** resolved
 - **Type:** task
 - **Review:** batch
 - **Track:** ts-vitest-foundation

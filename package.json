@@ -1,7 +1,7 @@
 {
-  "name": "least-squares-adjust",
+  "name": "least-squares-plus",
   "version": "1.0.0",
-  "description": "",
+  "description": "Clean, universal TypeScript/JavaScript library for weighted least-squares and least-absolute-error adjustments (surveying traverses & networks, triangles, best-fit shapes & curves).",
   "license": "MIT",
   "author": "",
   "type": "module",
