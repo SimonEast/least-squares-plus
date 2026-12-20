@@ -324,4 +324,60 @@ describe('showcase site DOM integration (happy-dom)', () => {
     dispatchControlEvent(firstInput, 'input');
     expect(snippetCode.textContent).toContain('1.99');
   });
+
+  test('concepts grid stays at 6 cards and Card 03, README.md, and api.html explain Huber k=1.345', () => {
+    const cards = Array.from(document.querySelectorAll('.concepts-grid .concept-card'));
+    expect(cards.length).toBe(6);
+
+    const card03Text = cards[2]?.textContent ?? '';
+    expect(card03Text).toMatch(/L2 vs L1 vs Huber/i);
+    expect(card03Text).toMatch(/small/i);
+    expect(card03Text).toMatch(/L2/);
+    expect(card03Text).toMatch(/L1/);
+    expect(card03Text).toMatch(/1\.345/);
+    expect(card03Text).toMatch(/cutoff\s+k/i);
+
+    const readme = readFileSync(resolve(REPO_ROOT, 'README.md'), 'utf8');
+    expect(readme).toMatch(/Huber[\s\S]{0,200}1\.345[\s\S]{0,200}small[\s\S]{0,200}L2[\s\S]{0,200}L1/i);
+
+    const apiHtml = readFileSync(resolve(REPO_ROOT, 'docs', 'api.html'), 'utf8');
+    expect(apiHtml).toMatch(/blends L2 for small errors with L1 past cutoff <code>k = 1\.345<\/code>/i);
+  });
+
+  test('inline demo explanations appear in Line & Curve Fit, Traverse, Network, and Fenceline Fit', () => {
+    // Line & Curve Fit: polynomial degree hint + coefficients order hint
+    const curvesPanel = document.getElementById('calc-panel-curves')!;
+    const modelSelect = curvesPanel.querySelector('#curve-model-select') as HTMLSelectElement;
+    const curvesDegreeHint = curvesPanel.querySelector('.demo-degree-hint') as HTMLElement | null;
+    expect(curvesDegreeHint).not.toBeNull();
+    expect(curvesDegreeHint!.hidden).toBe(true);
+
+    modelSelect.value = 'polynomial';
+    dispatchControlEvent(modelSelect, 'change');
+    expect(curvesDegreeHint!.hidden).toBe(false);
+    expect(curvesDegreeHint!.textContent).toMatch(/degree \+ 1/i);
+    expect(curvesDegreeHint!.textContent).toMatch(/overfit/i);
+
+    const curvesPanelText = curvesPanel.textContent ?? '';
+    expect(curvesPanelText).toMatch(/highest-power-first/i);
+    expect(curvesPanelText).toMatch(/ascending/i);
+    expect(curvesPanelText).toContain('fitPolynomial()');
+
+    // Traverse: misclosure + D.MMSS hints
+    const travText = document.getElementById('calc-panel-traverse')!.textContent ?? '';
+    expect(travText).toMatch(/misclosure is how far/i);
+    expect(travText).toMatch(/D\.MMSS/i);
+    expect(travText).toContain('dms()');
+    expect(travText).toContain('toDms()');
+
+    // Network: D.MMSS hint
+    const netText = document.getElementById('calc-panel-network')!.textContent ?? '';
+    expect(netText).toMatch(/D\.MMSS/i);
+    expect(netText).toContain('dms()');
+
+    // Fenceline Fit: rigid fit hint
+    const polyText = document.getElementById('calc-panel-polygon')!.textContent ?? '';
+    expect(polyText).toMatch(/rigid fit/i);
+    expect(polyText).toMatch(/without stretching/i);
+  });
 });

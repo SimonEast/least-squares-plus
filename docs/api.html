@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page="api">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <!-- partial:header:start -->
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="./index.html">
@@ -26,6 +27,7 @@
         </nav>
       </div>
     </header>
+    <!-- partial:header:end -->
 
     <main id="top">
       <section class="hero hero-compact">
@@ -579,7 +581,7 @@ console.log(clean.rSquared, robust.intercept, quad.predict(4), expFit.predict(4)
                     <tr>
                       <td><code>loss</code></td>
                       <td><code>'l2'</code></td>
-                      <td><code>'l2'</code>, <code>'l1'</code>, or <code>{ type: 'huber', k? }</code> (<code>k = 1.345</code>).</td>
+                      <td><code>'l2'</code>, <code>'l1'</code>, or <code>{ type: 'huber', k? }</code> (blends L2 for small errors with L1 past cutoff <code>k = 1.345</code>).</td>
                     </tr>
                     <tr>
                       <td><code>maxIterations</code></td>
@@ -652,6 +654,7 @@ console.log(clean.rSquared, robust.intercept, quad.predict(4), expFit.predict(4)
       </section>
     </main>
 
+    <!-- partial:footer:start -->
     <footer class="site-footer">
       <div class="container footer-inner">
         <div>
@@ -666,6 +669,7 @@ console.log(clean.rSquared, robust.intercept, quad.predict(4), expFit.predict(4)
         </div>
       </div>
     </footer>
+    <!-- partial:footer:end -->
 
     <script type="module" src="./main.js"></script>
   </body>
