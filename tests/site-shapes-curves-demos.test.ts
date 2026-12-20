@@ -152,6 +152,37 @@ describe('runCurveFitDemo()', () => {
     expect(res.ok).toBe(false);
     expect(res.errors.length).toBeGreaterThan(0);
   });
+
+  test('polynomial model passes loss (l2 / l1 / huber) through to fitPolynomial()', () => {
+    const curvedWithOutlier = [
+      'x\ty\tTolerance',
+      '0\t1.0\t0.15',
+      '1\t2.0\t0.15',
+      '2\t5.0\t0.15',
+      '3\t10.0\t0.15',
+      '4\t35.0\t0.15', // gross outlier
+      '5\t26.0\t0.15',
+      '6\t37.0\t0.15',
+    ].join('\n');
+
+    const l2 = runCurveFitDemo(curvedWithOutlier, { model: 'polynomial', degree: 2, loss: 'l2' });
+    const l1 = runCurveFitDemo(curvedWithOutlier, { model: 'polynomial', degree: 2, loss: 'l1' });
+    const huber = runCurveFitDemo(curvedWithOutlier, { model: 'polynomial', degree: 2, loss: 'huber' });
+
+    expect(l2.ok).toBe(true);
+    expect(l1.ok).toBe(true);
+    expect(huber.ok).toBe(true);
+
+    // Outlier at index 4 pulls L2 further from the true y = x^2 + 1 curve than L1.
+    const cleanMaxL2 = Math.max(
+      ...l2.result.residuals.filter((_: number, i: number) => i !== 4).map((r: number) => Math.abs(r)),
+    );
+    const cleanMaxL1 = Math.max(
+      ...l1.result.residuals.filter((_: number, i: number) => i !== 4).map((r: number) => Math.abs(r)),
+    );
+    expect(cleanMaxL1).toBeLessThan(cleanMaxL2);
+    expect(huber.result.coefficients).not.toEqual(l2.result.coefficients);
+  });
 });
 
 describe('runTriangleDemo()', () => {

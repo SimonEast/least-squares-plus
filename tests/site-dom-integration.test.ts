@@ -6,7 +6,7 @@ import {
   FORMULA_PRESETS,
   mountShapesCurvesTabs,
 } from '../docs/playground/shapes-curves-demos.js';
-import { mountSurveyingTabs } from '../docs/playground/surveying-demos.js';
+import { D_MMSS_HINT_TEXT, mountSurveyingTabs } from '../docs/playground/surveying-demos.js';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 const SITE_INDEX_HTML = readFileSync(resolve(REPO_ROOT, 'docs', 'index.html'), 'utf8');
@@ -379,5 +379,81 @@ describe('showcase site DOM integration (happy-dom)', () => {
     const polyText = document.getElementById('calc-panel-polygon')!.textContent ?? '';
     expect(polyText).toMatch(/rigid fit/i);
     expect(polyText).toMatch(/without stretching/i);
+  });
+
+  test('Line & Curve Fit polynomial loss selector shows only in polynomial mode and updates fit + Show code', () => {
+    const panel = document.getElementById('calc-panel-curves')!;
+    const modelSelect = panel.querySelector('#curve-model-select') as HTMLSelectElement;
+    const lossSelect = panel.querySelector('#curve-loss-select') as HTMLSelectElement | null;
+    expect(lossSelect).not.toBeNull();
+    const lossWrap = lossSelect!.closest('.demo-inline-field') as HTMLElement;
+    const textarea = panel.querySelector('#curve-paste-input') as HTMLTextAreaElement;
+    const statusEl = panel.querySelector('.tri-status') as HTMLElement;
+
+    (panel.querySelector('.show-code-toggle') as HTMLButtonElement).click();
+    const snippetCode = panel.querySelector('.show-code-panel pre code')!;
+
+    // Hidden in linear modes (default linear-l1, linear-l2, linear-huber)
+    for (const linearModel of ['linear-l1', 'linear-l2', 'linear-huber']) {
+      modelSelect.value = linearModel;
+      dispatchControlEvent(modelSelect, 'change');
+      expect(lossWrap.hidden).toBe(true);
+    }
+
+    // Visible in polynomial mode and defaults to l2
+    textarea.value = [
+      'x\ty\tTolerance',
+      '0\t1.0\t0.15',
+      '1\t2.0\t0.15',
+      '2\t5.0\t0.15',
+      '3\t10.0\t0.15',
+      '4\t35.0\t0.15', // outlier
+      '5\t26.0\t0.15',
+      '6\t37.0\t0.15',
+    ].join('\n');
+    modelSelect.value = 'polynomial';
+    dispatchControlEvent(modelSelect, 'change');
+    expect(lossWrap.hidden).toBe(false);
+    expect(lossSelect!.value).toBe('l2');
+    expect(snippetCode.textContent).toContain("loss: 'l2'");
+    const l2Status = statusEl.textContent ?? '';
+
+    // Switching l2 -> l1 updates fit output and snippet
+    lossSelect!.value = 'l1';
+    dispatchControlEvent(lossSelect!, 'change');
+    expect(snippetCode.textContent).toContain("loss: 'l1'");
+    const l1Status = statusEl.textContent ?? '';
+    expect(l1Status).not.toBe(l2Status);
+
+    // Switching l1 -> huber updates snippet
+    lossSelect!.value = 'huber';
+    dispatchControlEvent(lossSelect!, 'change');
+    expect(snippetCode.textContent).toContain("loss: { type: 'huber', k: 1.345 }");
+
+    // Switching back to linear hides the selector again
+    modelSelect.value = 'linear-l2';
+    dispatchControlEvent(modelSelect, 'change');
+    expect(lossWrap.hidden).toBe(true);
+  });
+
+  test.each([
+    ['Traverse', 'calc-panel-traverse', '#trav-dms'],
+    ['Network', 'calc-panel-network', '#net-dms'],
+  ])('%s uses shared D_MMSS_HINT_TEXT and toggles hint off for Decimal degrees', (_name, panelId, selectId) => {
+    const panel = document.getElementById(panelId)!;
+    const dmsSelect = panel.querySelector(selectId) as HTMLSelectElement;
+    const dmsHint = panel.querySelector('.demo-dms-hint') as HTMLElement | null;
+
+    expect(dmsHint).not.toBeNull();
+    expect(dmsHint!.textContent).toBe(D_MMSS_HINT_TEXT);
+    expect(dmsHint!.hidden).toBe(false);
+
+    dmsSelect.value = 'deg';
+    dispatchControlEvent(dmsSelect, 'change');
+    expect(dmsHint!.hidden).toBe(true);
+
+    dmsSelect.value = 'dms';
+    dispatchControlEvent(dmsSelect, 'change');
+    expect(dmsHint!.hidden).toBe(false);
   });
 });

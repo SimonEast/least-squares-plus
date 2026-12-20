@@ -1131,11 +1131,29 @@ function mountCurvesPanel(panel) {
   const degreeValue = el('span', 'demo-mono-badge', '2');
   degreeWrap.append(degreeLabel, degreeSlider, degreeValue);
 
+  const polyLossWrap = el('div', 'demo-inline-field');
+  const polyLossLabel = el('label', 'demo-control-label', 'Loss:');
+  polyLossLabel.htmlFor = 'curve-loss-select';
+  const polyLossSelect = document.createElement('select');
+  polyLossSelect.id = 'curve-loss-select';
+  polyLossSelect.className = 'demo-select';
+  for (const opt of [
+    { value: 'l2', text: 'L2' },
+    { value: 'l1', text: 'L1' },
+    { value: 'huber', text: 'Huber' },
+  ]) {
+    const o = el('option', '', opt.text);
+    o.value = opt.value;
+    polyLossSelect.appendChild(o);
+  }
+  polyLossSelect.value = 'l2';
+  polyLossWrap.append(polyLossLabel, polyLossSelect);
+
   const copyBtn = el('button', 'copy-btn', 'Copy results for Excel (TSV)');
   copyBtn.type = 'button';
   copyBtn.addEventListener('click', () => copyTextWithFeedback(copyBtn, lastTsv));
 
-  controls.append(modelWrap, degreeWrap, copyBtn);
+  controls.append(modelWrap, degreeWrap, polyLossWrap, copyBtn);
 
   const degreeHint = el(
     'p',
@@ -1187,8 +1205,13 @@ function mountCurvesPanel(panel) {
   let latestCurveRows = [];
   let latestModel = 'linear-l1';
   let latestDegree = 2;
+  let latestPolyLoss = 'l2';
   const showCode = createShowCodeWidget(() =>
-    buildCurveSnippet(latestCurveRows, { model: latestModel, degree: latestDegree }),
+    buildCurveSnippet(latestCurveRows, {
+      model: latestModel,
+      degree: latestDegree,
+      loss: latestModel === 'polynomial' ? latestPolyLoss : undefined,
+    }),
   );
 
   panel.append(header, controls, degreeHint, grid, statusEl, equationHint, tableWrap, showCode.element);
@@ -1196,13 +1219,20 @@ function mountCurvesPanel(panel) {
   function render() {
     const model = modelSelect.value;
     const degree = Number(degreeSlider.value);
+    const polyLoss = polyLossSelect.value;
+    const isPoly = model === 'polynomial';
     latestModel = model;
     latestDegree = degree;
-    degreeWrap.hidden = model !== 'polynomial';
-    degreeHint.hidden = model !== 'polynomial';
+    latestPolyLoss = polyLoss;
+    degreeWrap.hidden = !isPoly;
+    polyLossWrap.hidden = !isPoly;
+    degreeHint.hidden = !isPoly;
     degreeValue.textContent = String(degree);
 
-    const outcome = runCurveFitDemo(textarea.value, { model, degree });
+    const outcome = runCurveFitDemo(
+      textarea.value,
+      isPoly ? { model, degree, loss: polyLoss } : { model, degree },
+    );
     if (!outcome.ok) {
       lastTsv = '';
       setStatus(statusEl, true, outcome.errors);
@@ -1238,6 +1268,7 @@ function mountCurvesPanel(panel) {
 
   modelSelect.addEventListener('change', render);
   degreeSlider.addEventListener('input', render);
+  polyLossSelect.addEventListener('change', render);
   textarea.addEventListener('input', render);
 
   outlierBtn.addEventListener('click', () => {

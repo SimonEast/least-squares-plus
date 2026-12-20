@@ -21,6 +21,10 @@ const DEFAULT_DISTANCE_TOLERANCE = 0.01;
 const DEFAULT_MAX_ITERATIONS = 250;
 const DEFAULT_HUBER_K = 1.345;
 
+/** Shared inline explanation for D.MMSS bearing notation in Traverse and Network panels. */
+export const D_MMSS_HINT_TEXT =
+  'D.MMSS packs degrees, minutes, and seconds into one number (for example, 45.3015 = 45° 30′ 15″) — converted with dms() on the way in and toDms() on the way out.';
+
 // ---------------------------------------------------------------------------
 // Built-in Sample Presets
 // ---------------------------------------------------------------------------
@@ -919,11 +923,7 @@ function buildTraversePanel() {
   controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap);
   panel.appendChild(controls);
 
-  const dmsHint = el(
-    'p',
-    'demo-hint',
-    'D.MMSS packs degrees, minutes, and seconds into one number (for example, 45.3015 = 45° 30′ 15″) — converted with dms() on the way in and toDms() on the way out.',
-  );
+  const dmsHint = el('p', 'demo-hint demo-dms-hint', D_MMSS_HINT_TEXT);
   panel.appendChild(dmsHint);
 
   // Input + SVG split grid
@@ -972,6 +972,7 @@ function buildTraversePanel() {
 
   function update() {
     const dmsMode = dmsSelect.value === 'dms';
+    dmsHint.hidden = !dmsMode;
     const options = {
       dmsMode,
       loss: lossSelect.value,
@@ -1113,11 +1114,7 @@ function buildNetworkPanel() {
   controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap, resetBtn);
   panel.appendChild(controls);
 
-  const dmsHint = el(
-    'p',
-    'demo-hint',
-    'D.MMSS packs degrees, minutes, and seconds into one number (for example, 45.3015 = 45° 30′ 15″) — converted with dms() on the way in and toDms() on the way out.',
-  );
+  const dmsHint = el('p', 'demo-hint demo-dms-hint', D_MMSS_HINT_TEXT);
   panel.appendChild(dmsHint);
 
   // Split: two paste boxes on left, SVG plan on right
@@ -1177,8 +1174,10 @@ function buildNetworkPanel() {
   panel.appendChild(showCode.element);
 
   function update() {
+    const dmsMode = dmsSelect.value === 'dms';
+    dmsHint.hidden = !dmsMode;
     const options = {
-      dmsMode: dmsSelect.value === 'dms',
+      dmsMode,
       loss: lossSelect.value,
       lockBearings: lockInput.checked,
       distanceScaling: scaleSelect.value,
