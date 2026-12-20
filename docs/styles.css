@@ -911,7 +911,7 @@ input:focus-visible {
 
   .header-inner {
     flex-wrap: wrap;
-    padding: 10px 0;
+    padding-block: 10px;
   }
 
   .site-nav {
@@ -1171,3 +1171,93 @@ input:focus-visible {
   }
 }
 
+/* ---------- Collapsible "Show code" Widget ---------- */
+
+.show-code-widget {
+  margin-top: 16px;
+}
+
+.show-code-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.show-code-toggle {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.show-code-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.show-code-toggle[aria-expanded="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.show-code-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.show-code-panel {
+  margin-top: 8px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+}
+
+.show-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.show-code-lang {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: rgba(230, 239, 233, 0.75);
+}
+
+.show-code-copy {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--code-text);
+  font-size: 0.76rem;
+  padding: 3px 9px;
+}
+
+.show-code-copy:hover {
+  border-color: var(--accent-soft);
+  color: #ffffff;
+}
+
+.show-code-copy.is-copied {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.show-code-pre {
+  margin: 0;
+  background: var(--code-bg);
+  color: var(--code-text);
+}

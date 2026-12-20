@@ -19,6 +19,13 @@ import {
 } from '../lib/index.js';
 import { formatTsv, parseTablePaste } from './table-paste.js';
 import { renderPlanPlot, renderScatterPlot, renderTrianglePlot } from './svg-plots.js';
+import {
+  buildCurveSnippet,
+  buildFormulaSnippet,
+  buildPolygonSnippet,
+  buildTriangleSnippet,
+  createShowCodeWidget,
+} from './code-snippet.js';
 
 // ---------------------------------------------------------------------------
 // Built-in presets (shared by controllers, UI, and tests)
@@ -69,7 +76,7 @@ export const CURVE_PRESETS = {
     ].join('\n'),
   },
   'curved-calibration': {
-    label: 'Curved sensor calibration (polynomial degree 2–4)',
+    label: 'Curved sensor calibration (polynomial degree 2–6)',
     defaultModel: 'polynomial',
     defaultDegree: 3,
     text: [
@@ -211,11 +218,11 @@ function median(values) {
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-/** Format a polynomial equation `[c0, c1, c2, ...]` for human reading. */
+/** Format a polynomial equation `[c0, c1, c2, ...]` highest-power-first for human reading. */
 function formatPolynomialEquation(coefficients) {
   if (!Array.isArray(coefficients) || coefficients.length === 0) return 'y = —';
   const parts = [];
-  for (let i = 0; i < coefficients.length; i += 1) {
+  for (let i = coefficients.length - 1; i >= 0; i -= 1) {
     const c = coefficients[i];
     if (Math.abs(c) < 1e-6 && coefficients.length > 1) continue;
     const absStr = Math.abs(c).toFixed(3);
@@ -430,7 +437,7 @@ export function runCurveFitDemo(rawXYText, options = {}) {
     if (!Number.isInteger(degree) || degree < 1 || degree > 6) {
       return {
         ok: false,
-        errors: [makeError('Choose a polynomial degree between 2 and 4.', 'degree')],
+        errors: [makeError('Choose a polynomial degree between 2 and 6.', 'degree')],
       };
     }
     if (distinctXCount < degree + 1) {
@@ -878,6 +885,15 @@ function mountTriangleUpgrade() {
     }
   }
 
+  const triPanel = document.getElementById('calc-panel-triangle');
+  let latestTriInputs = TRIANGLE_DEFAULT;
+  const showCode = createShowCodeWidget(() =>
+    buildTriangleSnippet(latestTriInputs, { loss: activeLoss }),
+  );
+  if (triPanel) {
+    triPanel.appendChild(showCode.element);
+  }
+
   function render() {
     const aVal = readStrictInputNumber(triInputs.aVal);
     const aTol = readStrictInputNumber(triInputs.aTol);
@@ -886,14 +902,14 @@ function mountTriangleUpgrade() {
     const cVal = readStrictInputNumber(triInputs.cVal);
     const cTol = readStrictInputNumber(triInputs.cTol);
 
-    const outcome = runTriangleDemo(
-      {
-        a: { value: aVal, tolerance: aTol },
-        b: { value: bVal, tolerance: bTol },
-        c: { value: cVal, tolerance: cTol },
-      },
-      { loss: activeLoss },
-    );
+    latestTriInputs = {
+      a: { value: aVal, tolerance: aTol },
+      b: { value: bVal, tolerance: bTol },
+      c: { value: cVal, tolerance: cTol },
+    };
+
+    const outcome = runTriangleDemo(latestTriInputs, { loss: activeLoss });
+    showCode.refresh();
 
     if (!outcome.ok) {
       setStatus(statusEl, true, outcome.errors);
@@ -1007,7 +1023,11 @@ function mountPolygonPanel(panel) {
   table.append(thead, tbody);
   tableWrap.appendChild(table);
 
-  panel.append(header, controls, grid, statusEl, tableWrap);
+  let latestRows = [];
+  const showCode = createShowCodeWidget(() =>
+    buildPolygonSnippet(latestRows, { loss: activeLoss }),
+  );
+  panel.append(header, controls, grid, statusEl, tableWrap, showCode.element);
 
   function render() {
     const outcome = runPolygonFitDemo(textarea.value, { loss: activeLoss });
@@ -1018,6 +1038,8 @@ function mountPolygonPanel(panel) {
       return;
     }
 
+    latestRows = outcome.rows;
+    showCode.refresh();
     lastTsv = outcome.tsv;
     mountSvg(plotWrap, outcome.svg);
     setStatus(statusEl, false, outcome.summary);
@@ -1059,7 +1081,7 @@ function mountCurvesPanel(panel) {
     el(
       'p',
       '',
-      'Paste two or three columns (x, y, optional Tolerance) from Excel or CSV. Compare Linear L2, L1, and Huber on an outlier, or fit a degree 2–4 polynomial curve.',
+      'Paste two or three columns (x, y, optional Tolerance) from Excel or CSV. Compare Linear L2, L1, and Huber on an outlier, or fit a degree 2–6 polynomial curve.',
     ),
   );
   const presetBtnWrap = el('div', 'demo-preset-buttons');
@@ -1097,7 +1119,7 @@ function mountCurvesPanel(panel) {
   degreeSlider.id = 'curve-degree-slider';
   degreeSlider.type = 'range';
   degreeSlider.min = '2';
-  degreeSlider.max = '4';
+  degreeSlider.max = '6';
   degreeSlider.step = '1';
   degreeSlider.value = '2';
   const degreeValue = el('span', 'demo-mono-badge', '2');
@@ -1144,11 +1166,20 @@ function mountCurvesPanel(panel) {
   table.append(thead, tbody);
   tableWrap.appendChild(table);
 
-  panel.append(header, controls, grid, statusEl, tableWrap);
+  let latestCurveRows = [];
+  let latestModel = 'linear-l1';
+  let latestDegree = 2;
+  const showCode = createShowCodeWidget(() =>
+    buildCurveSnippet(latestCurveRows, { model: latestModel, degree: latestDegree }),
+  );
+
+  panel.append(header, controls, grid, statusEl, tableWrap, showCode.element);
 
   function render() {
     const model = modelSelect.value;
     const degree = Number(degreeSlider.value);
+    latestModel = model;
+    latestDegree = degree;
     degreeWrap.hidden = model !== 'polynomial';
     degreeValue.textContent = String(degree);
 
@@ -1157,9 +1188,12 @@ function mountCurvesPanel(panel) {
       lastTsv = '';
       setStatus(statusEl, true, outcome.errors);
       tbody.textContent = '';
+      showCode.refresh();
       return;
     }
 
+    latestCurveRows = outcome.rows;
+    showCode.refresh();
     lastTsv = outcome.tsv;
     mountSvg(plotWrap, outcome.svg);
     setStatus(statusEl, false, outcome.summary);
@@ -1242,7 +1276,6 @@ function mountFormulaPresetsPanel(panel) {
   });
   controls.append(presetWrap, lossToggle);
 
-  const grid = el('div', 'demo-split-layout');
   const tableWrap = el('div', 'demo-table-wrap');
   const table = el('table', 'tri-table');
   const thead = document.createElement('thead');
@@ -1261,26 +1294,22 @@ function mountFormulaPresetsPanel(panel) {
   table.append(thead, tbody);
   tableWrap.appendChild(table);
 
-  const snippetWrap = el('div', 'demo-snippet-box');
   const snippetDesc = el('p', 'demo-snippet-desc', '');
-  const snippetPre = el('pre', 'code-block demo-snippet-code');
-  const snippetCode = el('code', '', '');
-  snippetPre.appendChild(snippetCode);
-  snippetWrap.append(snippetDesc, snippetPre);
-
-  grid.append(tableWrap, snippetWrap);
-
   const statusEl = el('div', 'tri-status');
   statusEl.setAttribute('aria-live', 'polite');
 
-  panel.append(header, controls, grid, statusEl);
-
   let fieldRefs = [];
+  const showCode = createShowCodeWidget(() => {
+    const values = fieldRefs.map((ref) => readStrictInputNumber(ref.valInput));
+    const tolerances = fieldRefs.map((ref) => readStrictInputNumber(ref.tolInput));
+    return buildFormulaSnippet(activePresetId, values, tolerances, { loss: activeLoss });
+  });
+
+  panel.append(header, controls, snippetDesc, tableWrap, statusEl, showCode.element);
 
   function buildPresetRows() {
     const preset = FORMULA_PRESETS[activePresetId];
     snippetDesc.textContent = preset.description;
-    snippetCode.textContent = preset.snippet;
     tbody.textContent = '';
     fieldRefs = [];
 
@@ -1321,6 +1350,7 @@ function mountFormulaPresetsPanel(panel) {
   function solve() {
     const values = fieldRefs.map((ref) => readStrictInputNumber(ref.valInput));
     const tolerances = fieldRefs.map((ref) => readStrictInputNumber(ref.tolInput));
+    showCode.refresh();
 
     const outcome = runFormulaPresetDemo(activePresetId, values, tolerances, { loss: activeLoss });
     if (!outcome.ok) {

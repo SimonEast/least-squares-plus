@@ -166,10 +166,127 @@ describe('showcase site DOM integration (happy-dom)', () => {
     expect(networkPanel.querySelectorAll('parsererror').length).toBe(0);
   });
 
+  test('tabs appear in requested order with Line & Curve Fit active by default', () => {
+    const tabs = Array.from(document.querySelectorAll('.playground-tablist [role="tab"]'));
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual([
+      'Line & Curve Fit',
+      'Traverse',
+      'Network',
+      'Fenceline Fit',
+      'Right Triangle',
+      'Formula Examples',
+    ]);
+    expect(tabs[0]?.id).toBe('calc-tab-curves');
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+    for (const tab of tabs.slice(1)) {
+      expect(tab.getAttribute('aria-selected')).toBe('false');
+    }
+
+    const curvesPanel = document.getElementById('calc-panel-curves');
+    const trianglePanel = document.getElementById('calc-panel-triangle');
+    expect(curvesPanel?.hidden).toBe(false);
+    expect(trianglePanel?.hidden).toBe(true);
+  });
+
+  test('mobile media query preserves horizontal padding on .header-inner', () => {
+    const css = readFileSync(resolve(REPO_ROOT, 'docs', 'styles.css'), 'utf8');
+    const mobileBlockMatch = css.match(/@media\s*\(max-width:\s*600px\)\s*\{([\s\S]*?\n\})/);
+    expect(mobileBlockMatch).not.toBeNull();
+    const headerInnerMatch = mobileBlockMatch![1].match(/\.header-inner\s*\{([^}]*)\}/);
+    expect(headerInnerMatch).not.toBeNull();
+    expect(headerInnerMatch![1]).toContain('padding-block: 10px');
+    expect(headerInnerMatch![1]).not.toMatch(/padding:\s*10px\s+0\s*;/);
+  });
+
+  test.each([
+    ['Line & Curve Fit', 'calc-panel-curves', 'fitLinearL1'],
+    ['Traverse', 'calc-panel-traverse', 'adjustTraverse'],
+    ['Network', 'calc-panel-network', 'adjustNetwork'],
+    ['Fenceline Fit', 'calc-panel-polygon', 'fitPolygon'],
+    ['Right Triangle', 'calc-panel-triangle', 'adjustRightTriangle'],
+    ['Formula Examples', 'calc-panel-formulas', 'adjust('],
+  ])('tab "%s" has a collapsible Show code widget with Copy code button and live JS snippet', (_name, panelId, expectedToken) => {
+    const panel = document.getElementById(panelId)!;
+    const toggleBtn = panel.querySelector('.show-code-toggle') as HTMLButtonElement | null;
+    const codePanel = panel.querySelector('.show-code-panel') as HTMLElement | null;
+    const copyBtn = panel.querySelector('.show-code-copy') as HTMLButtonElement | null;
+    const codeEl = panel.querySelector('.show-code-panel pre code') as HTMLElement | null;
+
+    expect(toggleBtn).not.toBeNull();
+    expect(codePanel).not.toBeNull();
+    expect(copyBtn).not.toBeNull();
+    expect(codeEl).not.toBeNull();
+
+    // Collapsed by default
+    expect(codePanel!.hidden).toBe(true);
+    expect(toggleBtn!.getAttribute('aria-expanded')).toBe('false');
+    expect(toggleBtn!.textContent?.trim()).toBe('Show code');
+
+    // Expand
+    toggleBtn!.click();
+    expect(codePanel!.hidden).toBe(false);
+    expect(toggleBtn!.getAttribute('aria-expanded')).toBe('true');
+    expect(toggleBtn!.textContent?.trim()).toBe('Hide code');
+    expect(codeEl!.textContent).toContain("from 'least-squares-plus'");
+    expect(codeEl!.textContent).toContain(expectedToken);
+
+    // Collapse again
+    toggleBtn!.click();
+    expect(codePanel!.hidden).toBe(true);
+    expect(toggleBtn!.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('Show code snippets update live when controls change across calculators', () => {
+    // Line & Curve Fit: switch model to polynomial degree 5
+    const curvesPanel = document.getElementById('calc-panel-curves')!;
+    (curvesPanel.querySelector('.show-code-toggle') as HTMLButtonElement).click();
+    const curvesCode = curvesPanel.querySelector('.show-code-panel pre code')!;
+    const modelSelect = curvesPanel.querySelector('#curve-model-select') as HTMLSelectElement;
+    const degreeSlider = curvesPanel.querySelector('#curve-degree-slider') as HTMLInputElement;
+    expect(degreeSlider.max).toBe('6');
+    modelSelect.value = 'polynomial';
+    dispatchControlEvent(modelSelect, 'change');
+    degreeSlider.value = '5';
+    dispatchControlEvent(degreeSlider, 'input');
+    expect(curvesCode.textContent).toContain('fitPolynomial');
+    expect(curvesCode.textContent).toContain('degree: 5');
+
+    // Traverse: toggle lockBearings and switch to decimal degrees
+    const travPanel = document.getElementById('calc-panel-traverse')!;
+    (travPanel.querySelector('.show-code-toggle') as HTMLButtonElement).click();
+    const travCode = travPanel.querySelector('.show-code-panel pre code')!;
+    expect(travCode.textContent).toContain('dms(');
+    const travDms = travPanel.querySelector('#trav-dms') as HTMLSelectElement;
+    const travLock = travPanel.querySelector('#trav-lock-brg') as HTMLInputElement;
+    const travScale = travPanel.querySelector('#trav-scaling') as HTMLSelectElement;
+    travDms.value = 'deg';
+    dispatchControlEvent(travDms, 'change');
+    travLock.checked = true;
+    dispatchControlEvent(travLock, 'change');
+    travScale.value = 'proportional';
+    dispatchControlEvent(travScale, 'change');
+    expect(travCode.textContent).not.toContain('dms(');
+    expect(travCode.textContent).toContain('lockBearings: true');
+    expect(travCode.textContent).toContain("distanceScaling: 'proportional'");
+
+    // Right Triangle: change side a value and loss mode
+    const triPanel = document.getElementById('calc-panel-triangle')!;
+    (triPanel.querySelector('.show-code-toggle') as HTMLButtonElement).click();
+    const triCode = triPanel.querySelector('.show-code-panel pre code')!;
+    const triA = triPanel.querySelector('#tri-a-val') as HTMLInputElement;
+    triA.value = '3.5';
+    dispatchControlEvent(triA, 'input');
+    expect(triCode.textContent).toContain('value: 3.5');
+    (triPanel.querySelector('[data-loss="l1"]') as HTMLButtonElement).click();
+    expect(triCode.textContent).toContain("loss: 'l1'");
+  });
+
   test('Formula Examples dropdown switches code snippet and editable rows across all 3 presets', () => {
     const panel = document.getElementById('calc-panel-formulas')!;
     const presetSelect = panel.querySelector('#formula-preset-select') as HTMLSelectElement;
-    const snippetCode = panel.querySelector('pre code') as HTMLElement;
+    const toggleBtn = panel.querySelector('.show-code-toggle') as HTMLButtonElement;
+    toggleBtn.click();
+    const snippetCode = panel.querySelector('.show-code-panel pre code') as HTMLElement;
     const tbody = panel.querySelector('tbody') as HTMLTableSectionElement;
 
     const presetIds = Object.keys(FORMULA_PRESETS) as Array<keyof typeof FORMULA_PRESETS>;
@@ -181,7 +298,8 @@ describe('showcase site DOM integration (happy-dom)', () => {
       dispatchControlEvent(presetSelect, 'change');
 
       const preset = FORMULA_PRESETS[presetId];
-      expect(snippetCode.textContent).toBe(preset.snippet);
+      expect(snippetCode.textContent).toContain("from 'least-squares-plus'");
+      expect(snippetCode.textContent).toContain('adjust(');
       seenSnippets.add(snippetCode.textContent ?? '');
 
       const rows = Array.from(tbody.querySelectorAll('tr'));
@@ -199,5 +317,11 @@ describe('showcase site DOM integration (happy-dom)', () => {
     }
 
     expect(seenSnippets.size).toBe(3);
+
+    // Editing a value updates the live snippet
+    const firstInput = tbody.querySelector('tr input') as HTMLInputElement;
+    firstInput.value = '1.99';
+    dispatchControlEvent(firstInput, 'input');
+    expect(snippetCode.textContent).toContain('1.99');
   });
 });

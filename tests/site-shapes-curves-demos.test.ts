@@ -109,9 +109,9 @@ describe('runCurveFitDemo()', () => {
     expect(l1.equation).toMatch(/y\s*=/);
   });
 
-  test('curved calibration preset fits polynomial degrees 2..4', () => {
+  test('curved calibration preset fits polynomial degrees 2..6 with highest-power-first equation', () => {
     const presetText = CURVE_PRESETS['curved-calibration'].text;
-    for (const degree of [2, 3, 4]) {
+    for (const degree of [2, 3, 4, 5, 6]) {
       const fit = runCurveFitDemo(presetText, { model: 'polynomial', degree });
       expect(fit.ok).toBe(true);
       expect(fit.result.coefficients).toHaveLength(degree + 1);
@@ -120,15 +120,31 @@ describe('runCurveFitDemo()', () => {
       expectWellFormedXml(fit.svg);
       expect(fit.tsv).toContain('Fitted y');
     }
+
+    const cubic = runCurveFitDemo(presetText, { model: 'polynomial', degree: 3 });
+    expect(cubic.ok).toBe(true);
+    expect(cubic.equation).toMatch(/^y\s*=\s*[−-]?\d+\.\d{3}x³\s+[+−]\s+\d+\.\d{3}x²\s+[+−]\s+\d+\.\d{3}x\s+[+−]\s+\d+\.\d{3}$/);
+
+    const line = runCurveFitDemo('0,1\n1,3\n2,5\n', { model: 'linear-l2' });
+    expect(line.ok).toBe(true);
+    expect(line.equation).toBe('y = 2.000x + 1.000');
   });
 
   test.each([
-    ['3 points with degree 4', '0,1\n1,2\n2,5\n', 4],
-    ['4 rows with only 2 distinct x values and degree 3', '0,1\n0,1.2\n1,2\n1,2.3\n', 3],
-  ])('polynomial degree guard handles %s cleanly without throwing', (_label, text, degree) => {
+    ['3 points with degree 4', '0,1\n1,2\n2,5\n', 4, 'at least 5 distinct x values'],
+    ['4 rows with only 2 distinct x values and degree 3', '0,1\n0,1.2\n1,2\n1,2.3\n', 3, 'at least 4 distinct x values'],
+    ['6 points with degree 6', '0,1\n1,2\n2,5\n3,4\n4,6\n5,7\n', 6, 'at least 7 distinct x values'],
+  ])('polynomial degree guard handles %s cleanly without throwing', (_label, text, degree, expectedMsg) => {
     const res = runCurveFitDemo(text, { model: 'polynomial', degree });
     expect(res.ok).toBe(false);
     expect(res.errors.length).toBeGreaterThan(0);
+    expect(res.errors[0].message).toContain(expectedMsg);
+  });
+
+  test('polynomial degree validation reports 2 to 6 range', () => {
+    const res = runCurveFitDemo(CURVE_PRESETS['curved-calibration'].text, { model: 'polynomial', degree: 7 });
+    expect(res.ok).toBe(false);
+    expect(res.errors[0].message).toContain('between 2 and 6');
   });
 
   test('linear model rejects fewer than 2 points', () => {
