@@ -1,6 +1,6 @@
 # 04 — Surveying Adjustments (`adjustTraverse` & `adjustNetwork`)
 
-- **Status:** ready
+- **Status:** claimed
 - **Type:** feature
 - **Review:** batch
 - **Track:** surveying-adjustments
@@ -53,6 +53,32 @@ Implement 2D planar Easting/Northing surveying adjustments (`adjustTraverse` for
 - [ ] Symmetric closure verified on closed traverses, open traverses, and multi-loop networks with cross-ties.
 - [ ] `tolerance: 0`, `lockBearings: true`, `distanceScaling: 'absolute' | 'proportional'`, `0°/360°` wrapping, and `'l1'`/`'l2'` modes all verified by tests.
 - [ ] `npm run typecheck`, `npm run build`, and `npx vitest run --no-color` all pass 100%.
+
+## Changes made [2026-12-20]
+- **Why:** Implement 2D planar Easting/Northing parametric station-coordinate surveying adjustments (`adjustNetwork` and `adjustTraverse`) on top of Ticket 03's core Levenberg-Marquardt / IRLS solver, supporting multi-loop blocks with cross-ties, angle-wrapped bearings, locking, and proportional distance scaling.
+- **Special things to note:**
+  - Residual sign convention strictly follows `GLOSSARY.md`: `residual = adjusted - observed` (with bearing differences wrapped into `[-180, 180)` across `0° / 360°`).
+  - Default `maxIterations` (`100`) may be tight for multi-loop `l1` IRLS networks with large gross blunders; passing `maxIterations: 250` allows IRLS to reach full convergence.
+  - All-fixed Networks (0 free Stations) bypass the iterative solver and compute residuals/cost directly.
+  - Distance-only Networks with only 1 Fixed Point and no Bearing Measurements are rejected with a clear rotational under-constraint message.
+- **Change outline:**
+  - Added `src/surveying.ts` (`adjustNetwork`, `adjustTraverse`, exact analytic bearing/distance Jacobian, BFS dead-reckoning for unknown Stations, `lockBearings`, `distanceScaling: 'absolute' | 'proportional'`, runtime validation, and surveying types).
+  - Exported `adjustNetwork`, `adjustTraverse`, and all surveying types from `src/index.ts`.
+  - Added `tests/surveying.test.ts` (19 tests covering symmetric square traverse, `0° / 360°` wrapping, `lockBearings: true`, single-leg `0` locking, `distanceScaling`, `dms()` integration, 1 & 2 cross-tie blocks under `l2` and `l1` blunder isolation, all-fixed Network, validation error matrix, plain-JS `dist/index.js` import, and zero Node-only imports check).
+
+## Steps to verify
+1. Run `export PATH="/home/spark/.local/node22/bin:$PATH" && npm run typecheck && npm run build && npx vitest run --no-color` — verify zero TypeScript errors and all 5 test files (64 tests) pass.
+2. Spot-check happy paths in `tests/surveying.test.ts`:
+   - 4-leg square traverse distributes misclosure symmetrically (North/South distance residuals equal and opposite; East/West bearing residuals equal and opposite).
+   - `359.9°` and `0.1°` bearings wrap smoothly across `0° / 360°` without `±360°` jumps.
+   - `lockBearings: true` holds all bearings exact; `bearingTolerance: 0, distanceTolerance: 0` holds a single leg exact.
+   - `distanceScaling: 'proportional'` flexes a 200 m leg more than a 100 m leg, while `'absolute'` splits equally.
+   - 4-sided block with 2 cross-ties under `l1` isolates a `0.50 m` diagonal blunder far better than `l2`.
+3. Verify plain-JS import against compiled `dist/index.js` and confirm `src/surveying.ts` has zero Node-only imports.
+
+## Code improvement opportunities
+- Consider increasing the default `maxIterations` for `'l1'` / Huber IRLS runs in `src/core/solver.ts` (or allocating an outer IRLS budget separate from inner LM steps) so multi-loop networks with gross blunders converge cleanly without callers needing to pass `maxIterations: 250`.
+- For single-leg/multi-leg bearing+distance traverses where both `bearingTolerance` and `distanceTolerance` are equal numeric values, document in the README that `0.01°` over a `100 m` leg equals `~0.0175 m` lateral swing so surveyors aren't surprised when bearings flex more than distances on long legs.
 
 ## Verification brake
 - [ ] Fresh `/verify-simon` subagent audit on `BASE_SHA..HEAD`.

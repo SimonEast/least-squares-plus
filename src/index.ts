@@ -12,6 +12,23 @@ export type { AdjustInput, AdjustInputEntry, AdjustResult } from './adjust.js';
 
 export { dms, toDms } from './dms.js';
 
+export { adjustNetwork, adjustTraverse } from './surveying.js';
+export type {
+  DistanceScaling,
+  MeasurementAdjustment,
+  Misclosure,
+  NetworkInput,
+  NetworkLegInput,
+  NetworkLegResult,
+  NetworkOptions,
+  NetworkResult,
+  Point2D,
+  TraverseLegInput,
+  TraverseLegResult,
+  TraverseOptions,
+  TraverseResult,
+} from './surveying.js';
+
 export type {
   CoreDiagnostics,
   LossFunction,
