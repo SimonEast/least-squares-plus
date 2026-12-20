@@ -1,27 +1,27 @@
 // ====================================================================
 // TRAVERSE CLOSURE ADJUSTMENT - JavaScript version
 //
-// Adjusts 3 bearing-distance pairs (legs of a traverse triangle) by
+// Adjusts bearing-distance pairs (legs of a traverse) by
 // the minimum weighted amount so the traverse closes exactly back to
 // the origin (closure condition: ΣΔE = 0, ΣΔN = 0).
 //
 // Inputs (interleaved):
-//   obs         = [θ1, d1, θ2, d2, θ3, d3]
+//   obs         = [θ1, d1, θ2, d2, θ3, d3, ...]
 //     θ = bearing in decimal degrees (0–360, clockwise from north)
 //     d = distance in any consistent unit
-//   tolerances  = [σθ1, σd1, σθ2, σd2, σθ3, σd3]
+//   tolerances  = [σθ1, σd1, σθ2, σd2, σθ3, σd3, ...]
 //     Standard deviations: larger σ → trusted less → adjusted more.
 //     Must all be > 0. (To effectively fix a free param, set its
 //     gradientDifference entry to 0 in the LM options instead.)
 //
 // Method: Levenberg-Marquardt weighted least squares
-//   Free parameters : [θ1, d1, θ2, d2]  (LM adjusts these directly)
+//   Free parameters : [θ1, d1, θ2, d2, ...]  (LM adjusts these directly)
 //   Derived exactly : [θ3, d3]           (forced to satisfy closure)
 //
-// Because leg 3 is derived from legs 1 & 2, closure is exact by
-// construction — not a soft penalty. This means leg 3 is "special":
+// Because the final leg is derived from previous legs, closure is exact by
+// construction — not a soft penalty. This means final lef is "special":
 // with equal tolerances it tends to absorb a larger share of the
-// adjustment. To redistribute, tighten the tolerances on legs 1 & 2.
+// adjustment. To redistribute, tighten the tolerances on prior legs.
 //
 // Uses ml-levenberg-marquardt
 // ====================================================================
@@ -32,9 +32,7 @@ import { levenbergMarquardt } from 'ml-levenberg-marquardt';
 // 1. Configuration — edit these values
 // ────────────────────────────────────────────────────────────────────
 
-// Observed bearing-distance pairs (interleaved): [θ1, d1, θ2, d2, θ3, d3]
-// This example has a small misclosure: leg 3 is 2 units too long and
-// 1° off-bearing, giving a linear closure error of ~2.7 units.
+// Observed bearing-distance pairs (interleaved): [θ1, d1, θ2, d2, θ3, d3, ...]
 const obs = [
 	// 30.0, 100.0, 
 	// 150.0, 100.0, 
@@ -63,6 +61,7 @@ const tolerancePower = 1;  // 1 = linear, 2 = quadratic (SSR), etc. Higher → m
 if (obs.length % 2 || obs.length != tolerances.length || obs.length < 2) {
   throw new Error('obs and tolerances must each have an even number of values.');
 }
+
 if (tolerances.some(t => t <= 0)) {
   throw new Error(
     'All tolerances must be > 0. ' +
@@ -147,8 +146,8 @@ function computeFinalLeg(legs) {
 // 4. Model function
 // ────────────────────────────────────────────────────────────────────
 
-// The model takes the free parameters [θ1, d1, θ2, d2], derives the
-// final [θ3, d3] from closure, then returns a function that gives the
+// The model takes the free parameters [θ1, d1, θ2, d2, ...], derives the
+// final pair from closure, then returns a function that gives the
 // *weighted* prediction for each observation index (0–5).
 //
 // LM evaluates: residual[i] = scaledY[i] − model(params)(i)
@@ -175,8 +174,8 @@ function model(freeParams) {
 // 5. Data and fit
 // ────────────────────────────────────────────────────────────────────
 
-// x values are just indices 0,1,2,3,4,5 (one for each observed value)
 const data = {
+  // x values are just indices 0,1,2,3,4,5 (one for each observed value)
   x: [...obs.keys()],
   y: weightedObs,
 };
@@ -190,7 +189,7 @@ console.time('Time taken');
 // solution stabilises in well under 50 iterations; 100 is a safe ceiling.
 const result = levenbergMarquardt(data, model, {
   initialValues: obs.slice(0, -2),  // start from the observed θ1, d1, θ2, d2
-  maxIterations: 8,
+  maxIterations: 100,
 });
 
 console.timeEnd('Time taken');
