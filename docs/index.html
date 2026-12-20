@@ -68,11 +68,27 @@
               >
                 Right Triangle
               </button>
-              <button type="button" class="tab-btn" disabled>
-                Traverse <span class="tab-soon">Soon</span>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="calc-tab-traverse"
+                aria-selected="false"
+                aria-controls="calc-panel-traverse"
+                data-tab-target="calc-panel-traverse"
+              >
+                Traverse
               </button>
-              <button type="button" class="tab-btn" disabled>
-                Network <span class="tab-soon">Soon</span>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="calc-tab-network"
+                aria-selected="false"
+                aria-controls="calc-panel-network"
+                data-tab-target="calc-panel-network"
+              >
+                Network
               </button>
               <button type="button" class="tab-btn" disabled>
                 Fenceline Fit <span class="tab-soon">Soon</span>
@@ -225,13 +241,13 @@
         </div>
       </section>
 
-      <!-- Four Core Ideas (2x2 Grid) -->
+      <!-- Six Key Ideas (2x3 Grid) -->
       <section class="section" id="concepts">
         <div class="container">
           <div class="section-heading">
-            <h2>Four ideas to know before you start</h2>
+            <h2>Key ideas to know before you start</h2>
             <p>
-              Every calculator and library function shares these same four terms, so once you know
+              Every calculator and library function shares these same six terms, so once you know
               them here you can read any result.
             </p>
           </div>
@@ -279,6 +295,28 @@
                 <code>converged</code> and <code>stopReason</code> on every result.
               </p>
               <div class="concept-formula">stopReason: 'step-tolerance'</div>
+            </article>
+
+            <article class="concept-card">
+              <div class="concept-kicker">05 · Holding exact</div>
+              <h3>Locking measurements</h3>
+              <p>
+                Set <code>tolerance: 0</code> on any single measurement to hold it completely fixed
+                while the rest adjust around it. In traverses and networks, turn on
+                <code>lockBearings</code> to keep every bearing fixed so only distances move.
+              </p>
+              <div class="concept-formula">{ lockBearings: true }</div>
+            </article>
+
+            <article class="concept-card">
+              <div class="concept-kicker">06 · Long vs short legs</div>
+              <h3>Distance scaling</h3>
+              <p>
+                With <code>absolute</code> scaling, every leg shares the exact distance tolerance
+                you typed. With <code>proportional</code> scaling, longer legs automatically get a
+                little more wiggle room than short ones.
+              </p>
+              <div class="concept-formula">distanceScaling: 'absolute' | 'proportional'</div>
             </article>
           </div>
         </div>

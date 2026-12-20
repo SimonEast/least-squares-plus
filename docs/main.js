@@ -4,6 +4,7 @@
  * on GitHub Pages subpaths (`/least-squares-plus/`) and local preview servers.
  */
 import { VERSION, adjustRightTriangle } from './lib/index.js';
+import { mountSurveyingTabs } from './playground/surveying-demos.js';
 
 const DEFAULT_TRIANGLE = {
   a: { value: 3.0, tolerance: 0.1 },
@@ -48,7 +49,13 @@ const footerVersion = document.getElementById('footer-version');
 if (versionBadge) versionBadge.textContent = `v${VERSION}`;
 if (footerVersion) footerVersion.textContent = `v${VERSION}`;
 
-/* ---------- 2. Accessible tab switching & copy buttons ---------- */
+/* ---------- 2. Mount interactive surveying tabs (index.html) ---------- */
+const playgroundCard = document.querySelector('#playground .playground-card');
+if (playgroundCard) {
+  mountSurveyingTabs(playgroundCard);
+}
+
+/* ---------- 3. Accessible tab switching & copy buttons ---------- */
 function activateTab(widget, targetId) {
   const tabs = widget.querySelectorAll('[role="tab"]');
   const panels = widget.querySelectorAll('[role="tabpanel"]');
