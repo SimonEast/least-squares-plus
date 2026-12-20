@@ -1,6 +1,6 @@
 # 20 — Reusable Interactive & Static SVG Visuals in Learn Pages
 
-- **Status:** claimed
+- **Status:** resolved
 - **Type:** feature
 - **Review:** auto
 - **Track:** docs-site
@@ -42,8 +42,8 @@ Bring the four most visual Learn chapters to life by reusing our existing zero-d
 ## Completion checklist (do not skip)
 - [x] TDD failing tests first (`tests/docs-visuals.test.ts`)
 - [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
 
 ## Changes made [2026-12-21]
 **Why:** Embed four zero-dependency interactive/static SVG figures into the core Learn chapters so readers can see loss behavior, overfitting, traverse misclosure, and rigid polygon alignment visually rather than only in tables.
@@ -73,3 +73,6 @@ Bring the four most visual Learn chapters to life by reusing our existing zero-d
 ## Code improvement opportunities
 - Extract the shared `mountSvg()` helper (currently duplicated in `surveying-demos.js`, `shapes-curves-demos.js`, and `docs-visuals.js`) into `docs/playground/svg-plots.js` if touched again in a future cleanup ticket.
 - Add optional `legendItems` customization to `renderPlanPlot()` so `rigid-fenceline` can show an in-SVG dashed/solid legend matching the other plan plots.
+
+## Verification brake
+- **2026-12-21 — PASS (Batched Tickets 19, 20 & 23)** (`Subagent ID: c_92488c345b025ae9`): Independent `/verify-simon` audit against `c3b0c14..HEAD` confirmed all Acceptance Criteria across Tickets 19, 20, and 23, zero `src/` edits, zero `innerHTML`/`eval`/Node imports in `docs/`, zero boilerplate/leaked placeholders, strict XML 1.0 SVG parsing + live slider interactivity, cleanly scoped `docs/api.html` CSS, `18/18` Vitest files / `296/296` tests passing, and `npm pack --dry-run` clean (30 files / `53.5 kB`).

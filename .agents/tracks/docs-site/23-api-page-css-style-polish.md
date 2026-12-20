@@ -1,6 +1,6 @@
 # 23 — CSS Style Review & Visual Polish of `docs/api.html`
 
-- **Status:** claimed
+- **Status:** resolved
 - **Type:** chore
 - **Review:** auto
 - **Track:** docs-site
@@ -26,15 +26,15 @@ Review and refine the CSS styling and visual hierarchy of `docs/api.html` so it 
 - Keep all 12 runtime export anchors (`id="<exportName>"`) and Learn cross-links intact.
 
 ## Acceptance Criteria
-- [ ] `docs/api.html` has clean visual separation between export groups and entries, balanced parameter/option tables, crisp signature blocks, and comfortable desktop + mobile spacing.
-- [ ] Zero regressions on `docs/index.html` calculators or `docs/learn-*.html` pages.
-- [ ] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` all pass 100%.
+- [x] `docs/api.html` has clean visual separation between export groups and entries, balanced parameter/option tables, crisp signature blocks, and comfortable desktop + mobile spacing.
+- [x] Zero regressions on `docs/index.html` calculators or `docs/learn-*.html` pages.
+- [x] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color && npm pack --dry-run` all pass 100%.
 
 ## Completion checklist (do not skip)
 - [x] Audit `docs/api.html` + `docs/styles.css` and refine styling
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
 
 ## Changes made [2026-12-21]
 **Why:** `docs/api.html` previously used unpadded `.example-card` wrappers inside a narrow `68ch` `.docs-article` measure and two cramped side-by-side 3-column tables, plus a wall-of-text inline quick-jump line.
@@ -64,3 +64,5 @@ Review and refine the CSS styling and visual hierarchy of `docs/api.html` so it 
 - Consider adding a lightweight `tests/site-dom-integration.test.ts` or `tests/docs-perfect.test.ts` assertion checking that `docs/api.html` uses `.api-entry` cards with `.api-entry-head` so future export additions don't regress back to unpadded `.example-card` markup.
 - The legacy `.example-card` CSS block (lines 776–828 in `docs/styles.css`) can be audited in a future cleanup ticket to confirm whether any page still uses `.example-card` now that `docs/api.html` uses `.api-entry`.
 
+## Verification brake
+- **2026-12-21 — PASS (Batched Tickets 19, 20 & 23)** (`Subagent ID: c_92488c345b025ae9`): Independent `/verify-simon` audit against `c3b0c14..HEAD` confirmed all Acceptance Criteria across Tickets 19, 20, and 23, zero `src/` edits, zero `innerHTML`/`eval`/Node imports in `docs/`, zero boilerplate/leaked placeholders, strict XML 1.0 SVG parsing + live slider interactivity, cleanly scoped `docs/api.html` CSS, `18/18` Vitest files / `296/296` tests passing, and `npm pack --dry-run` clean (30 files / `53.5 kB`).
