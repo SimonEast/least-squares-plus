@@ -401,3 +401,60 @@ export function formatTsv(headers, rows) {
 
   return lines.join('\n');
 }
+
+// Pure modifier keys that should not cancel an armed Escape-to-leave-field state.
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
+
+/** Shared user-facing keyboard accessibility hint for calculator textareas. */
+export const TAB_KEY_HINT_TEXT = 'Tab inserts a tab · press Esc then Tab to leave';
+
+/**
+ * Make pressing `Tab` inside a textarea insert a literal tab character (`\t`)
+ * while preserving WCAG 2.1.2 keyboard navigation via an `Escape` → `Tab` release hatch.
+ *
+ * Behavior:
+ * - Normal mode: plain `Tab` prevents default focus change, replaces `selectionStart..selectionEnd`
+ *   with `\t`, places the caret immediately after the tab, and dispatches a bubbling `input` event.
+ * - Modified `Tab` (`Shift+Tab`, `Ctrl+Tab`, `Alt+Tab`, `Meta+Tab`) is never intercepted.
+ * - Escape hatch: pressing `Escape` arms a one-shot release flag so the very next `Tab` or
+ *   `Shift+Tab` leaves the textarea normally; any other non-modifier keydown or `blur` re-arms
+ *   Tab insertion.
+ *
+ * @param {HTMLTextAreaElement} textarea - Target calculator textarea element
+ */
+export function enableTabKeyInTextarea(textarea) {
+  let escapeTabArmed = false;
+
+  textarea.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      escapeTabArmed = true;
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      // Allow Shift/Ctrl/Alt/Meta+Tab and one-shot Escape->Tab through to the browser.
+      if (escapeTabArmed || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) {
+        escapeTabArmed = false;
+        return;
+      }
+
+      event.preventDefault();
+      const start = textarea.selectionStart ?? textarea.value.length;
+      const end = textarea.selectionEnd ?? start;
+      const nextValue = `${textarea.value.slice(0, start)}\t${textarea.value.slice(end)}`;
+      textarea.value = nextValue;
+      textarea.setSelectionRange(start + 1, start + 1);
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+
+    // Any regular typing key cancels the pending Escape hatch so Tab inserts tabs again.
+    if (!MODIFIER_KEYS.has(event.key)) {
+      escapeTabArmed = false;
+    }
+  });
+
+  textarea.addEventListener('blur', () => {
+    escapeTabArmed = false;
+  });
+}
