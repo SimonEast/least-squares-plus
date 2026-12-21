@@ -6,7 +6,7 @@
  * no dynamic code evaluation, and safe DOM creation.
  */
 
-import { adjustNetwork, adjustTraverse, toDms } from '../lib/index.js';
+import { adjustNetwork, adjustTraverse, toDms } from 'least-squares-plus';
 import { renderPlanPlot } from './svg-plots.js';
 import {
   TAB_KEY_HINT_TEXT,

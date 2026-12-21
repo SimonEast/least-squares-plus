@@ -2,10 +2,10 @@
  * Resilient Excel / spreadsheet paste parser and TSV copy formatter.
  *
  * Pure ES2022 browser module with zero external dependencies and zero Node APIs.
- * Uses subpath-safe relative ESM import into `docs/lib/index.js` for D.MMSS bearings.
+ * Uses the `'least-squares-plus'` alias for D.MMSS bearings.
  */
 
-import { dms } from '../lib/index.js';
+import { dms } from 'least-squares-plus';
 
 // Strict finite-number pattern used after optional unit/comma stripping.
 // Rejects trailing junk like "12abc" that parseFloat() would silently accept.

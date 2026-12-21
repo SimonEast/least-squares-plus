@@ -16,7 +16,7 @@ import {
   fitLinearL1,
   fitPolygon,
   fitPolynomial,
-} from '../lib/index.js';
+} from 'least-squares-plus';
 import {
   TAB_KEY_HINT_TEXT,
   enableTabKeyInTextarea,
