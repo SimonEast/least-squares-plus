@@ -4,7 +4,7 @@
  * Pure ES2022 browser module:
  * - Zero dynamic code execution, raw HTML string injection, or Node imports.
  * - Uses `createElement` + `textContent` + strict `DOMParser(..., 'image/svg+xml')`.
- * - Reuses `svg-plots.js` and the real browser bundle `docs/lib/index.js`.
+ * - Reuses `svg-plots.js` and the `'least-squares-plus'` library alias.
  */
 
 import {
@@ -14,7 +14,7 @@ import {
   fitLinearL1,
   fitPolygon,
   fitPolynomial,
-} from '../lib/index.js';
+} from 'least-squares-plus';
 import { renderPlanPlot, renderScatterPlot } from './svg-plots.js';
 
 // Palette aligned with docs/styles.css and docs/playground/svg-plots.js

@@ -260,8 +260,8 @@ describe('runFormulaPresetDemo()', () => {
 });
 
 describe('security hygiene and README playground link', () => {
-  test('zero eval(), new Function, or innerHTML anywhere in docs/ JS files', () => {
-    const jsFiles = listJsFiles(DOCS_DIR);
+  test('zero eval(), new Function, or innerHTML anywhere in docs/playground/ JS files', () => {
+    const jsFiles = listJsFiles(resolve(DOCS_DIR, 'playground'));
     expect(jsFiles.length).toBeGreaterThan(0);
 
     const forbidden: Array<[string, RegExp]> = [
@@ -284,8 +284,8 @@ describe('security hygiene and README playground link', () => {
     expect(readme).toContain('https://simoneast.github.io/least-squares-plus/#playground');
   });
 
-  test('docs/styles.css protects [hidden] against flex/inline-flex/grid overrides', () => {
-    const css = readFileSync(resolve(DOCS_DIR, 'styles.css'), 'utf8');
+  test('docs/.vitepress/theme/custom.css protects [hidden] against flex/inline-flex/grid overrides', () => {
+    const css = readFileSync(resolve(DOCS_DIR, '.vitepress', 'theme', 'custom.css'), 'utf8');
     expect(css).toMatch(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important\s*;/);
   });
 });

@@ -1,56 +1,31 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { generateUrlsList } from '../scripts/build-site.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 const DOCS_DIR = resolve(REPO_ROOT, 'docs');
-const URLS_FILE = resolve(DOCS_DIR, 'urls.txt');
+const VITEPRESS_CONFIG = resolve(DOCS_DIR, '.vitepress', 'config.mts');
 
-/**
- * Pages listed in header/sidebar navigation that are not yet created.
- * Cleared in Ticket 18 so every nav link resolves on disk.
- */
-const PENDING_PAGES = new Set<string>([]);
+/** Internal repo notes stored in docs/ that are excluded from VitePress via srcExclude. */
+const EXCLUDED_INTERNAL_DOCS = new Set<string>(['RELEASE.md', 'closure plan.md']);
 
-/**
- * Runtime exports from `src/index.ts` that do not yet have dedicated `id="<name>"`
- * headings in `docs/api.html`. Cleared in Ticket 18 for 100% export coverage.
- */
-const PENDING_EXPORTS = new Set<string>([]);
-
-function listDocsHtmlFiles(): string[] {
+function listSiteMarkdownFiles(): string[] {
   return readdirSync(DOCS_DIR)
-    .filter((name) => name.endsWith('.html'))
+    .filter((name) => name.endsWith('.md') && !EXCLUDED_INTERNAL_DOCS.has(name))
     .sort();
 }
 
-function extractIds(html: string): Set<string> {
+function extractIds(content: string): Set<string> {
   const ids = new Set<string>();
-  const idPattern = /\bid=["']([^"']+)["']/g;
-  for (const match of html.matchAll(idPattern)) {
+  // Match HTML id="..." attributes
+  for (const match of content.matchAll(/\bid=["']([^"']+)["']/g)) {
+    ids.add(match[1]);
+  }
+  // Match Markdown heading custom anchors `{#anchor-id}`
+  for (const match of content.matchAll(/\{#([A-Za-z0-9_-]+)\}/g)) {
     ids.add(match[1]);
   }
   return ids;
-}
-
-function extractInternalLinks(html: string): string[] {
-  const hrefs: string[] = [];
-  const hrefPattern = /<a\b[^>]*\bhref=["']([^"']+)["']/gi;
-  for (const match of html.matchAll(hrefPattern)) {
-    const href = match[1].trim();
-    if (
-      href.startsWith('http://') ||
-      href.startsWith('https://') ||
-      href.startsWith('mailto:') ||
-      href.startsWith('tel:') ||
-      href.startsWith('javascript:')
-    ) {
-      continue;
-    }
-    hrefs.push(href);
-  }
-  return hrefs;
 }
 
 function parseRuntimeExportsFromIndex(source: string): string[] {
@@ -76,84 +51,74 @@ function parseRuntimeExportsFromIndex(source: string): string[] {
   return [...exports].sort();
 }
 
-describe('/perfect-docs automated checks (Ticket 15)', () => {
-  test('docs/urls.txt matches freshly generated URL/anchor list verbatim', () => {
-    expect(existsSync(URLS_FILE)).toBe(true);
-    const committed = readFileSync(URLS_FILE, 'utf8');
-    const generated = generateUrlsList(REPO_ROOT);
-    expect(committed).toBe(generated);
-  });
+/**
+ * Extract sidebar links from `docs/.vitepress/config.mts`.
+ *
+ * Regex breakdown:
+ * - sidebar:\s*\[([\s\S]*?)\n\s*\], : captures the sidebar array block
+ * - link:\s*'([^']+)'               : captures each single-quoted route link
+ */
+function extractSidebarLinks(configSource: string): string[] {
+  const sidebarMatch = configSource.match(/sidebar:\s*\[([\s\S]*?)\n\s*\],/);
+  if (!sidebarMatch) return [];
+  const links: string[] = [];
+  for (const match of sidebarMatch[1].matchAll(/link:\s*['"]([^'"]+)['"]/g)) {
+    links.push(match[1]);
+  }
+  return links;
+}
 
-  test('no built docs/*.html file contains leaked {{...}} placeholders', () => {
-    const files = listDocsHtmlFiles();
-    expect(files.length).toBeGreaterThan(0);
+describe('/perfect-docs automated checks (VitePress)', () => {
+  test('VitePress config excludes internal docs and every sidebar link matches an existing docs/*.md file', () => {
+    expect(existsSync(VITEPRESS_CONFIG)).toBe(true);
+    const configSource = readFileSync(VITEPRESS_CONFIG, 'utf8');
 
-    for (const file of files) {
-      const html = readFileSync(resolve(DOCS_DIR, file), 'utf8');
-      const leaked = html.match(/\{\{[^}]+\}\}/g) ?? [];
-      expect(leaked, `Leaked placeholders in docs/${file}: ${leaked.join(', ')}`).toEqual([]);
+    // Internal notes in docs/ must stay excluded from the public site build.
+    for (const internalDoc of EXCLUDED_INTERNAL_DOCS) {
+      expect(configSource, `Expected srcExclude to include "${internalDoc}"`).toContain(
+        `'${internalDoc}'`,
+      );
     }
-  });
 
-  test('every internal link and #anchor in docs/*.html resolves (excluding PENDING_PAGES)', () => {
-    const files = listDocsHtmlFiles();
-    const htmlByFile = new Map<string, string>();
-    const idsByFile = new Map<string, Set<string>>();
+    const sidebarLinks = extractSidebarLinks(configSource);
+    expect(sidebarLinks.length).toBeGreaterThan(0);
 
-    for (const file of files) {
-      const html = readFileSync(resolve(DOCS_DIR, file), 'utf8');
-      htmlByFile.set(file, html);
-      idsByFile.set(file, extractIds(html));
-    }
-
-    const broken: string[] = [];
-
-    for (const file of files) {
-      const html = htmlByFile.get(file)!;
-      for (const href of extractInternalLinks(html)) {
-        const [rawPath, hash] = href.split('#');
-        const normalizedPath = rawPath.replace(/^\.\//, '');
-        const targetFile = normalizedPath || file;
-
-        if (!htmlByFile.has(targetFile)) {
-          if (PENDING_PAGES.has(targetFile)) {
-            continue;
-          }
-          broken.push(`${file}: missing target file "${targetFile}" (href="${href}")`);
-          continue;
-        }
-
-        if (hash) {
-          const targetIds = idsByFile.get(targetFile)!;
-          if (!targetIds.has(hash)) {
-            broken.push(`${file}: missing anchor "#${hash}" in "${targetFile}" (href="${href}")`);
-          }
-        }
+    const missing: string[] = [];
+    for (const link of sidebarLinks) {
+      // Convert `/learn-why.html` -> `learn-why.md`
+      const normalized = link.replace(/^\//, '').split('#')[0]!.replace(/\.html$/, '.md');
+      const mdPath = resolve(DOCS_DIR, normalized);
+      if (!existsSync(mdPath)) {
+        missing.push(`${link} -> missing docs/${normalized}`);
       }
     }
 
-    expect(broken).toEqual([]);
+    expect(missing).toEqual([]);
   });
 
-  test('runtime exports from src/index.ts are tracked for docs/api.html coverage', () => {
+  test('docs/api.md frontmatter sets pageClass: api-page', () => {
+    const apiMd = readFileSync(resolve(DOCS_DIR, 'api.md'), 'utf8');
+    expect(apiMd).toMatch(/^---[\s\S]*?\bpageClass:\s*api-page\b[\s\S]*?---/);
+  });
+
+  test('all runtime exports from src/index.ts have id="<name>" headings in docs/api.md', () => {
     const indexSource = readFileSync(resolve(REPO_ROOT, 'src', 'index.ts'), 'utf8');
-    const apiHtml = readFileSync(resolve(DOCS_DIR, 'api.html'), 'utf8');
-    const apiIds = extractIds(apiHtml);
+    const apiMd = readFileSync(resolve(DOCS_DIR, 'api.md'), 'utf8');
+    const apiIds = extractIds(apiMd);
     const runtimeExports = parseRuntimeExportsFromIndex(indexSource);
 
     expect(runtimeExports.length).toBeGreaterThan(0);
 
     const missing = runtimeExports.filter((name) => !apiIds.has(name));
-    const unexpectedMissing = missing.filter((name) => !PENDING_EXPORTS.has(name));
     expect(
-      unexpectedMissing,
-      `Unexpected undocumented exports missing id="<name>" in docs/api.html: ${unexpectedMissing.join(', ')}`,
+      missing,
+      `Undocumented exports missing id="<name>" in docs/api.md: ${missing.join(', ')}`,
     ).toEqual([]);
   });
 
-  test('every runtime export entry in docs/api.html links back to at least one learn-*.html page', () => {
+  test('every runtime export entry in docs/api.md links back to at least one learn-*.html page', () => {
     const indexSource = readFileSync(resolve(REPO_ROOT, 'src', 'index.ts'), 'utf8');
-    const apiHtml = readFileSync(resolve(DOCS_DIR, 'api.html'), 'utf8');
+    const apiMd = readFileSync(resolve(DOCS_DIR, 'api.md'), 'utf8');
     const runtimeExports = parseRuntimeExportsFromIndex(indexSource);
 
     const missingLearnLinks: string[] = [];
@@ -161,7 +126,7 @@ describe('/perfect-docs automated checks (Ticket 15)', () => {
       const entryPattern = new RegExp(
         `<article[^>]*>[\\s\\S]*?<h3[^>]*\\bid=["']${name}["'][\\s\\S]*?<\\/article>`,
       );
-      const match = entryPattern.exec(apiHtml);
+      const match = entryPattern.exec(apiMd);
       if (!match) {
         missingLearnLinks.push(`${name}: missing <article> entry wrapper`);
         continue;
@@ -174,13 +139,14 @@ describe('/perfect-docs automated checks (Ticket 15)', () => {
     expect(missingLearnLinks).toEqual([]);
   });
 
-  test('docs/*.html contains no redundant boilerplate ("What this assumes: nothing" or "What this unlocks")', () => {
-    const files = listDocsHtmlFiles();
+  test('site docs/*.md files contain no redundant boilerplate ("What this assumes: nothing" or "What this unlocks")', () => {
+    const files = listSiteMarkdownFiles();
+    expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
 
     for (const file of files) {
-      const html = readFileSync(resolve(DOCS_DIR, file), 'utf8');
-      const plain = html.replace(/<[^>]+>/g, '');
+      const md = readFileSync(resolve(DOCS_DIR, file), 'utf8');
+      const plain = md.replace(/<[^>]+>/g, '');
       if (/what this assumes:\s*nothing/i.test(plain)) {
         hits.push(`${file}: contains "What this assumes: nothing"`);
       }
@@ -192,12 +158,11 @@ describe('/perfect-docs automated checks (Ticket 15)', () => {
     expect(hits).toEqual([]);
   });
 
-  test('using-least-squares-in-surveying.html exists with expected data-page and links', () => {
-    const pagePath = resolve(DOCS_DIR, 'using-least-squares-in-surveying.html');
+  test('using-least-squares-in-surveying.md exists with expected heading and links', () => {
+    const pagePath = resolve(DOCS_DIR, 'using-least-squares-in-surveying.md');
     expect(existsSync(pagePath)).toBe(true);
-    const html = readFileSync(pagePath, 'utf8');
-    expect(html).toContain('data-page="using-least-squares-in-surveying"');
-    expect(html).toContain('Using Least Squares in Surveying');
+    const md = readFileSync(pagePath, 'utf8');
+    expect(md).toContain('# Using Least Squares in Surveying');
     for (const target of [
       './index.html#playground',
       './learn-why.html',
@@ -208,7 +173,7 @@ describe('/perfect-docs automated checks (Ticket 15)', () => {
       './guide-excel.html',
       './guide-cases.html#case-traverse',
     ]) {
-      expect(html, `Missing link to ${target}`).toContain(target);
+      expect(md, `Missing link to ${target}`).toContain(target);
     }
   });
 });

@@ -1,40 +1,120 @@
-<!doctype html>
-<html lang="en" data-page="index">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Least Squares Plus — Free Calculators &amp; JavaScript Library</title>
-    <meta
-      name="description"
-      content="Free in-browser calculators and a zero-dependency JavaScript and TypeScript library for weighted least-squares (L2) and least-absolute-error (L1) adjustments."
-    />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <!-- partial:header:start -->
-    <header class="site-header">
-      <div class="container header-inner">
-        <a class="brand" href="./index.html">
-          <span class="brand-mark" aria-hidden="true">Σ</span>
-          <span>Least Squares Plus</span>
-        </a>
-        <nav class="site-nav" aria-label="Primary navigation">
-          <a href="./index.html#playground" class="is-active">Calculators</a>
-          <a href="./learn-why.html">Learn</a>
-          <a href="./api.html">API Reference</a>
-          <a href="https://github.com/SimonEast/least-squares-plus">GitHub</a>
-        </nav>
-      </div>
-    </header>
-    <!-- partial:header:end -->
+<script setup lang="ts">
+import { nextTick, onMounted, ref, watch } from 'vue';
+import { withBase } from 'vitepress';
+import { VERSION } from 'least-squares-plus';
+import { mountSurveyingTabs } from '../../../playground/surveying-demos.js';
+import { mountShapesCurvesTabs } from '../../../playground/shapes-curves-demos.js';
 
-    <main id="top">
+const rootRef = ref<HTMLElement | null>(null);
+const initialized = ref(false);
+
+function activateTab(widget: Element, targetId: string) {
+  const tabs = widget.querySelectorAll('[role="tab"]');
+  const panels = widget.querySelectorAll('[role="tabpanel"]');
+
+  for (const tab of tabs) {
+    const isMatch = tab.getAttribute('data-tab-target') === targetId;
+    tab.setAttribute('aria-selected', String(isMatch));
+  }
+  for (const panel of panels) {
+    (panel as HTMLElement).hidden = panel.id !== targetId;
+  }
+}
+
+function initPlayground(root: HTMLElement) {
+  if (initialized.value) return;
+  initialized.value = true;
+
+  // 1. Sync version badge from library source of truth.
+  const versionBadge = root.querySelector('#version-badge');
+  if (versionBadge) versionBadge.textContent = `v${VERSION}`;
+
+  // 2. Mount interactive surveying, shape, curve, and formula calculators.
+  const playgroundCard = root.querySelector('#playground .playground-card') as HTMLElement | null;
+  if (playgroundCard) {
+    mountSurveyingTabs(playgroundCard);
+  }
+  const playgroundEl = root.querySelector('#playground') as HTMLElement | null;
+  if (playgroundEl) {
+    mountShapesCurvesTabs(playgroundEl);
+  }
+
+  // 3. Accessible tab switching & copy buttons for #playground and #developers.
+  for (const widget of root.querySelectorAll('[data-tab-widget]')) {
+    for (const tab of widget.querySelectorAll('[role="tab"]')) {
+      tab.addEventListener('click', () => {
+        if (tab.hasAttribute('disabled')) return;
+        const targetId = tab.getAttribute('data-tab-target');
+        if (targetId) activateTab(widget, targetId);
+      });
+    }
+
+    const copyBtn = widget.querySelector('[data-copy-active]');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const activePanel = widget.querySelector('[role="tabpanel"]:not([hidden])');
+        const text = activePanel?.textContent?.trim() ?? '';
+        if (!text) return;
+
+        const originalLabel = copyBtn.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = 'Copied';
+          copyBtn.classList.add('is-copied');
+        } catch {
+          // Clipboard API may be unavailable on insecure origins; fall back to selection.
+          const range = document.createRange();
+          range.selectNodeContents(activePanel!);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          copyBtn.textContent = 'Selected';
+        }
+        window.setTimeout(() => {
+          copyBtn.textContent = originalLabel;
+          copyBtn.classList.remove('is-copied');
+        }, 1500);
+      });
+    }
+  }
+
+  // 4. Global JS / TS toggle wiring for any [data-global-lang] controls.
+  const globalLangButtons = root.querySelectorAll('[data-global-lang]');
+  for (const btn of globalLangButtons) {
+    btn.addEventListener('click', () => {
+      const lang = btn.getAttribute('data-global-lang');
+      for (const other of globalLangButtons) {
+        other.setAttribute('aria-selected', String(other === btn));
+      }
+      for (const card of root.querySelectorAll('[data-lang-card]')) {
+        const matchingTab = card.querySelector(`[role="tab"][data-lang="${lang}"]`);
+        const targetId = matchingTab?.getAttribute('data-tab-target');
+        if (targetId) activateTab(card, targetId);
+      }
+    });
+  }
+}
+
+onMounted(async () => {
+  await nextTick();
+  if (rootRef.value) {
+    initPlayground(rootRef.value);
+  }
+});
+
+watch(rootRef, (el) => {
+  if (el) initPlayground(el);
+});
+</script>
+
+<template>
+  <ClientOnly>
+    <div ref="rootRef" id="top" class="lsp-home">
       <!-- Hero -->
       <section class="hero">
         <div class="container">
           <div class="eyebrow">
-            <span class="version-pill" id="version-badge">v0.1.0</span>
+            <span class="version-pill" id="version-badge">v{{ VERSION }}</span>
             <span class="badge">Free browser calculators</span>
             <span class="badge">JavaScript &amp; TypeScript library</span>
             <span class="badge">Zero runtime dependencies</span>
@@ -50,7 +130,9 @@
           </p>
           <div class="hero-actions">
             <a class="btn-primary" href="#playground">Try the calculators</a>
-            <a class="btn-secondary" href="./api.html">Explore the JavaScript &amp; TypeScript API →</a>
+            <a class="btn-secondary" :href="withBase('/api.html')"
+              >Explore the JavaScript &amp; TypeScript API →</a
+            >
           </div>
         </div>
       </section>
@@ -398,7 +480,9 @@
                 control over tolerances and stopping limits.
               </p>
               <div class="hero-actions">
-                <a class="btn-primary" href="./api.html">Explore the JavaScript &amp; TypeScript API →</a>
+                <a class="btn-primary" :href="withBase('/api.html')"
+                  >Explore the JavaScript &amp; TypeScript API →</a
+                >
               </div>
             </div>
 
@@ -456,26 +540,6 @@
           </div>
         </div>
       </section>
-    </main>
-
-    <!-- partial:footer:start -->
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <div>
-          <strong>Least Squares Plus</strong> <span id="footer-version">v0.1.0</span> · MIT License
-          · Zero runtime dependencies
-        </div>
-        <div class="footer-links">
-          <a href="./api.html">API Reference</a>
-          <a href="https://github.com/SimonEast/least-squares-plus">Source on GitHub</a>
-          <a href="https://github.com/SimonEast/least-squares-plus#readme">README</a>
-          <a href="https://github.com/SimonEast/least-squares-plus/issues/new?title=Docs%3A%20">Suggest a doc improvement</a>
-          <a href="https://www.npmjs.com/package/least-squares-plus">npm</a>
-        </div>
-      </div>
-    </footer>
-    <!-- partial:footer:end -->
-
-    <script type="module" src="./main.js"></script>
-  </body>
-</html>
+    </div>
+  </ClientOnly>
+</template>
