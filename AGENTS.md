@@ -87,6 +87,7 @@ You MUST review [testing.md](../.agents/testing.md) when writing new tests.
 - For browser playground or docs SVG changes, include `happy-dom` DOM checks and strict XML 1.0 SVG parsing (`DOMParser` with zero `<parsererror>`) so rendering faults are caught in CI.
 
 ## Documentation & Website Sync Mandate
+- **Keep `AGENTS.md` up to date:** All subagents work from this file — whenever a ticket changes repo structure, core commands, build/test tooling, or conventions, update `AGENTS.md` in the same ticket.
 
 - Follow [`.agents/docs-rules.md`](./.agents/docs-rules.md) for every documentation edit and verifier audit alongside `/perfect-docs` (high-school maths, declarative sentences, strict `GLOSSARY.md` terms, no boilerplate filler, collapsible asides, and verified Node 22 outputs).
 - Whenever any ticket adds, renames, or changes public APIs, options, solver concepts, or examples, **update `README.md`, `docs/index.html`, `docs/api.html`, and relevant Learn pages together in the same ticket** so developer docs and the showcase website stay aligned in both technical accuracy and everyday-English wording.
