@@ -3,27 +3,26 @@
 - **Budget mode:** `plenty`
 - **Budget telemetry command:** `none`
 - **Last updated:** 2026-12-22
-- **Pinned baseline:** Tickets `01`–`27` are **all `Status: resolved`** and merged onto `main` (`18/18` test files, `316/316` tests passing; `npm run build:site` builds VitePress cleanly in ~5.5s with zero dead links; `npm pack --dry-run` strictly 30 files / `54.9 kB`). `least-squares-plus@0.1.0` is live on npm; `src/` includes additive `standardizedResidual` / `standardizedResiduals` ready whenever CEO wants to publish `v0.2.0`.
+- **Pinned baseline:** Tickets `01`–`28` are **all `Status: resolved`** and merged onto `main` (`18/18` test files, `317/317` tests passing; `npm run build:site` builds VitePress cleanly with zero dead links; `npm pack --dry-run` strictly 30 files / `54.9 kB`). VitePress site is LIVE via GitHub Actions at `https://simoneast.github.io/least-squares-plus/`. `least-squares-plus@0.1.0` is live on npm; `src/` includes additive `standardizedResidual` / `standardizedResiduals` ready whenever CEO wants to publish `v0.2.0`.
 
 ## Current Strategic Focus & Active Tracks
-- **2026-12-22:** Completed the full **VitePress migration** (Tickets `25`, `26`, `27`): scaffolded VitePress (`appearance: false`, `cleanUrls: false`, local search, GitHub `editLink`, footer feedback link, `.github/workflows/deploy.yml`), wrapped the interactive calculators (`PlaygroundApp.vue`) and Learn SVG visuals (`DocsVisual.vue`) in `<ClientOnly>` + `onMounted()`, converted all 13 HTML pages to clean Markdown (deleting ~8,100 net lines of raw HTML/partials/generated `docs/lib/`), adapted tests, and updated `AGENTS.md` + `.agents/docs-rules.md`.
+- **2026-12-22:** Completed Ticket `28` (full-width homepage without sidebar, fixed `api.html` `.vp-doc a.*` button/pill text color specificity, removed red warning highlight from informational `.api-meta-row.is-errors` rows) and created reusable global `vitepress-docs` skill in `SimonEast/.agents` (codifying VitePress setup, `--vp-c-*` theming / phased dark mode, and 8 real friction lessons). Next up: Ticket `29` (Phase 1 dark mode toggle using `--vp-c-*` tokens + light surface fallback cards for unadapted calculators & SVG figures).
 
 ## Active Queue
-- [x] `#1`–`#40` Tickets `01`–`24`, `GLOSSARY.md`, `v0.1.0` npm launch, NumPy/SciPy verification, `standardizedResidual`, `AGENTS.md` refresh, cleanup pass (2026-12-20 to 2026-12-22)
-- [x] `#41 [Task]` Created global `perfect-docs-simon` skill in `SimonEast/.agents` (`505998f`, 2026-12-22)
-- [x] `#42 [Research]` VitePress migration feasibility report (`.agents/tracks/docs-site/vitepress-migration-research.md`, `41f9459`, 2026-12-22)
-- [x] `#43 [Task]` Ticket `25`: Scaffold VitePress, theme CSS, Vite/Vitest library alias & `.github/workflows/deploy.yml` (`Status: resolved`, verify-simon `PASS`, merged `9632de6`, 2026-12-22)
-- [x] `#44 [Task]` Ticket `26`: Wrap interactive calculators (`PlaygroundApp.vue`) & Learn visuals (`DocsVisual.vue`), convert all 13 pages to Markdown (`Status: resolved`, verify-simon `PASS`, merged 2026-12-22)
-- [x] `#45 [Task]` Ticket `27`: Retire old build/partial plumbing, add `srcExclude`, adapt site/docs tests & refresh `AGENTS.md` + `.agents/docs-rules.md` (`Status: resolved`, verify-simon `PASS`, merged 2026-12-22)
+- [x] `#1`–`#45` Tickets `01`–`27`, `GLOSSARY.md`, `v0.1.0` npm launch, NumPy/SciPy verification, `standardizedResidual`, `AGENTS.md` refresh, `perfect-docs-simon` skill, VitePress migration live on GitHub Pages (2026-12-20 to 2026-12-22)
+- [x] `#46 [Task]` Ticket `28`: Full-width homepage without sidebar, `api.html` button/pill text color fix & neutral informational Errors row (`Status: resolved`, verify-simon `PASS`, merged 2026-12-22)
+- [x] `#47 [Task]` Created global `vitepress-docs` skill in `SimonEast/.agents` (`b10296b`, registered in `workflow-architecture.md`, 2026-12-22)
+- [ ] `#48 [Task]` Ticket `29`: Phased dark mode support using `--vp-c-*` tokens + light-surface fallback for unadapted components (`Status: open`, awaiting CEO green-light)
 
 ## Pending CEO Decisions / `ready-for-review`
-- **One-time GitHub Pages setting:** Switch `SimonEast/least-squares-plus` → **Settings → Pages → Build and deployment → Source** to **GitHub Actions** so `.github/workflows/deploy.yml` publishes `docs/.vitepress/dist` automatically on every push to `main`.
+- **Ticket `29` (Phased Dark Mode):** Ready to start Phase 1 (`appearance: true`, `--vp-c-*` tokens, light-surface fallback cards for `.playground-card` & `.docs-figure`).
 - **Optional npm `v0.2.0` release:** `src/` includes the additive `standardizedResidual` / `standardizedResiduals` API (still `0.1.0` in `package.json`).
 
 ## Deferred Cleanup Queue
 - `git worktree remove /home/spark/work/least-squares-plus-t24 && git branch -d agent/24-site-polish-ux` *(merged 2026-12-22)*
 - `git worktree remove /home/spark/work/least-squares-plus-t25 && git branch -d agent/25-vitepress-scaffold` *(merged 2026-12-22)*
 - `git worktree remove /home/spark/work/least-squares-plus-t26-27 && git branch -d agent/26-27-vitepress-cutover` *(merged 2026-12-22)*
+- `git worktree remove /home/spark/work/least-squares-plus-t28 && git branch -d agent/28-vitepress-visual-fixes` *(merged 2026-12-22)*
 
 ## Rolling Handoff Note
-- **2026-12-22:** All 27 tickets resolved and pushed (`18/18` test files, `316/316` tests, VitePress build clean). Ready for CEO to flip GitHub Pages source to **GitHub Actions** and inspect the live VitePress site!
+- **2026-12-22:** Ticket `28` verified (`PASS`), merged, and pushed; `vitepress-docs` skill created and pushed to `SimonEast/.agents`. Ready to kick off Ticket `29` (Phase 1 dark mode) whenever CEO gives the nod.
