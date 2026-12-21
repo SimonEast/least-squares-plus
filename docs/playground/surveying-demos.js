@@ -8,7 +8,12 @@
 
 import { adjustNetwork, adjustTraverse, toDms } from '../lib/index.js';
 import { renderPlanPlot } from './svg-plots.js';
-import { formatTsv, parseTablePaste } from './table-paste.js';
+import {
+  TAB_KEY_HINT_TEXT,
+  enableTabKeyInTextarea,
+  formatTsv,
+  parseTablePaste,
+} from './table-paste.js';
 import {
   buildNetworkSnippet,
   buildTraverseSnippet,
@@ -936,8 +941,12 @@ function buildTraversePanel() {
   legsTextarea.rows = 8;
   legsTextarea.spellcheck = false;
   legsTextarea.value = activePreset.legsText;
+  const tabHint = el('p', 'demo-hint demo-tab-hint', TAB_KEY_HINT_TEXT);
+  tabHint.id = 'trav-tab-hint';
+  legsTextarea.setAttribute('aria-describedby', tabHint.id);
+  enableTabKeyInTextarea(legsTextarea);
   legsTextarea.addEventListener('input', () => update());
-  inputCol.append(legsLabel, legsTextarea);
+  inputCol.append(legsLabel, legsTextarea, tabHint);
 
   const errorBanner = el('div', 'demo-error');
   errorBanner.hidden = true;
@@ -1121,6 +1130,9 @@ function buildNetworkPanel() {
   const split = el('div', 'demo-split');
   const inputCol = el('div', 'demo-input-col');
 
+  const tabHint = el('p', 'demo-hint demo-tab-hint', TAB_KEY_HINT_TEXT);
+  tabHint.id = 'net-tab-hint';
+
   const fixedLabel = el('label', 'demo-textarea-label', 'Fixed Points (Station, East, North)');
   fixedLabel.htmlFor = 'net-fixed-input';
   const fixedTextarea = el('textarea', 'demo-textarea');
@@ -1128,6 +1140,8 @@ function buildNetworkPanel() {
   fixedTextarea.rows = 4;
   fixedTextarea.spellcheck = false;
   fixedTextarea.value = activePreset.fixedText;
+  fixedTextarea.setAttribute('aria-describedby', tabHint.id);
+  enableTabKeyInTextarea(fixedTextarea);
   fixedTextarea.addEventListener('input', () => update());
 
   const legsLabel = el(
@@ -1141,12 +1155,14 @@ function buildNetworkPanel() {
   legsTextarea.rows = 8;
   legsTextarea.spellcheck = false;
   legsTextarea.value = activePreset.legsText;
+  legsTextarea.setAttribute('aria-describedby', tabHint.id);
+  enableTabKeyInTextarea(legsTextarea);
   legsTextarea.addEventListener('input', () => update());
 
   const errorBanner = el('div', 'demo-error');
   errorBanner.hidden = true;
   errorBanner.setAttribute('role', 'alert');
-  inputCol.append(fixedLabel, fixedTextarea, legsLabel, legsTextarea, errorBanner);
+  inputCol.append(fixedLabel, fixedTextarea, legsLabel, legsTextarea, tabHint, errorBanner);
 
   const plotCol = el('div', 'demo-plot-col');
   const svgSlot = el('div', 'demo-svg-slot');

@@ -90,4 +90,32 @@ describe('shared site layout partials (Tickets 11 & 15)', () => {
       expect(html).not.toContain('{{FOOTER_ALT_LINK}}');
     }
   });
+
+  test('version pill appears only on docs/index.html hero and not in shared header', () => {
+    const partials = loadSitePartials(REPO_ROOT);
+    const renderedHeader = renderPartial(partials.header, 'index');
+    expect(renderedHeader).not.toContain('id="version-badge"');
+    expect(renderedHeader).not.toContain('version-pill');
+
+    const indexHtml = readFileSync(resolve(DOCS_DIR, 'index.html'), 'utf8');
+    const apiHtml = readFileSync(resolve(DOCS_DIR, 'api.html'), 'utf8');
+    const learnHtml = readFileSync(resolve(DOCS_DIR, 'learn-why.html'), 'utf8');
+
+    expect(indexHtml).toContain('id="version-badge"');
+    expect(indexHtml).toContain('class="version-pill"');
+    const heroMatch = indexHtml.match(/<section class="hero">[\s\S]*?<\/section>/);
+    expect(heroMatch?.[0]).toContain('id="version-badge"');
+
+    expect(apiHtml).not.toContain('id="version-badge"');
+    expect(learnHtml).not.toContain('id="version-badge"');
+  });
+
+  test('shared footer includes Suggest a doc improvement GitHub Issues link', () => {
+    const partials = loadSitePartials(REPO_ROOT);
+    const renderedFooter = renderPartial(partials.footer, 'index');
+    expect(renderedFooter).toContain('Suggest a doc improvement');
+    expect(renderedFooter).toContain(
+      'href="https://github.com/SimonEast/least-squares-plus/issues/new?title=Docs%3A%20"',
+    );
+  });
 });

@@ -456,4 +456,131 @@ describe('showcase site DOM integration (happy-dom)', () => {
     dispatchControlEvent(dmsSelect, 'change');
     expect(dmsHint!.hidden).toBe(false);
   });
+
+  describe('accessible Tab-inserts-tab in calculator textareas', () => {
+    function dispatchKey(
+      el: HTMLTextAreaElement,
+      key: string,
+      modifiers: Partial<{ shiftKey: boolean; ctrlKey: boolean; altKey: boolean; metaKey: boolean }> = {},
+    ): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...modifiers,
+      });
+      el.dispatchEvent(event);
+      return event;
+    }
+
+    test.each([
+      'poly-paste-input',
+      'curve-paste-input',
+      'trav-legs-input',
+      'net-fixed-input',
+      'net-legs-input',
+    ])('%s has an aria-describedby hint explaining Tab and Esc', (textareaId) => {
+      const textarea = document.getElementById(textareaId) as HTMLTextAreaElement | null;
+      expect(textarea).not.toBeNull();
+
+      const describedBy = textarea!.getAttribute('aria-describedby');
+      expect(describedBy).toBeTruthy();
+      const hintIds = describedBy!.trim().split(/\s+/);
+      const hintTexts = hintIds
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+      expect(hintTexts).toMatch(/Tab/i);
+      expect(hintTexts).toMatch(/Esc/i);
+    });
+
+    test.each([
+      'poly-paste-input',
+      'curve-paste-input',
+      'trav-legs-input',
+      'net-fixed-input',
+      'net-legs-input',
+    ])('%s inserts a literal tab at the caret and fires a bubbling input event', (textareaId) => {
+      const textarea = document.getElementById(textareaId) as HTMLTextAreaElement;
+      textarea.value = 'ab';
+      textarea.setSelectionRange(1, 1);
+
+      let inputEvents = 0;
+      const onInput = () => {
+        inputEvents += 1;
+      };
+      textarea.addEventListener('input', onInput);
+
+      const event = dispatchKey(textarea, 'Tab');
+      textarea.removeEventListener('input', onInput);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(textarea.value).toBe('a\tb');
+      expect(textarea.selectionStart).toBe(2);
+      expect(textarea.selectionEnd).toBe(2);
+      expect(inputEvents).toBe(1);
+    });
+
+    test('Tab replaces selected text range and preserves surrounding text', () => {
+      const textarea = document.getElementById('trav-legs-input') as HTMLTextAreaElement;
+      textarea.value = '90, 100';
+      textarea.setSelectionRange(2, 4);
+
+      const event = dispatchKey(textarea, 'Tab');
+      expect(event.defaultPrevented).toBe(true);
+      expect(textarea.value).toBe('90\t100');
+      expect(textarea.selectionStart).toBe(3);
+      expect(textarea.selectionEnd).toBe(3);
+    });
+
+    test.each([
+      ['Shift+Tab', { shiftKey: true }],
+      ['Ctrl+Tab', { ctrlKey: true }],
+      ['Alt+Tab', { altKey: true }],
+      ['Meta+Tab', { metaKey: true }],
+    ])('%s is not intercepted and leaves text unchanged', (_label, modifiers) => {
+      const textarea = document.getElementById('poly-paste-input') as HTMLTextAreaElement;
+      textarea.value = 'ab';
+      textarea.setSelectionRange(1, 1);
+
+      const event = dispatchKey(textarea, 'Tab', modifiers);
+      expect(event.defaultPrevented).toBe(false);
+      expect(textarea.value).toBe('ab');
+    });
+
+    test('Escape releases the next Tab without preventing default or inserting a tab, then re-arms', () => {
+      const textarea = document.getElementById('curve-paste-input') as HTMLTextAreaElement;
+      textarea.value = '1 2';
+      textarea.setSelectionRange(1, 1);
+
+      dispatchKey(textarea, 'Escape');
+      const releasedTab = dispatchKey(textarea, 'Tab');
+      expect(releasedTab.defaultPrevented).toBe(false);
+      expect(textarea.value).toBe('1 2');
+
+      // Next Tab after the released Tab inserts a tab again.
+      const rearmedTab = dispatchKey(textarea, 'Tab');
+      expect(rearmedTab.defaultPrevented).toBe(true);
+      expect(textarea.value).toBe('1\t 2');
+    });
+
+    test('typing a non-modifier key or blurring after Escape re-arms Tab insertion', () => {
+      const textarea = document.getElementById('net-legs-input') as HTMLTextAreaElement;
+      textarea.value = 'A B';
+      textarea.setSelectionRange(1, 1);
+
+      // Re-arm via regular keydown
+      dispatchKey(textarea, 'Escape');
+      dispatchKey(textarea, 'x');
+      const tabAfterTyping = dispatchKey(textarea, 'Tab');
+      expect(tabAfterTyping.defaultPrevented).toBe(true);
+      expect(textarea.value).toBe('A\t B');
+
+      // Re-arm via blur
+      dispatchKey(textarea, 'Escape');
+      textarea.dispatchEvent(new Event('blur'));
+      const tabAfterBlur = dispatchKey(textarea, 'Tab');
+      expect(tabAfterBlur.defaultPrevented).toBe(true);
+      expect(textarea.value).toBe('A\t\t B');
+    });
+  });
 });

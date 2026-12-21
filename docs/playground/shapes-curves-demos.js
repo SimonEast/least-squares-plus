@@ -17,7 +17,12 @@ import {
   fitPolygon,
   fitPolynomial,
 } from '../lib/index.js';
-import { formatTsv, parseTablePaste } from './table-paste.js';
+import {
+  TAB_KEY_HINT_TEXT,
+  enableTabKeyInTextarea,
+  formatTsv,
+  parseTablePaste,
+} from './table-paste.js';
 import { renderPlanPlot, renderScatterPlot, renderTrianglePlot } from './svg-plots.js';
 import {
   buildCurveSnippet,
@@ -996,7 +1001,11 @@ function mountPolygonPanel(panel) {
   textarea.rows = 8;
   textarea.spellcheck = false;
   textarea.value = POLYGON_PRESET_TEXT;
-  inputCol.append(textareaLabel, textarea);
+  const tabHint = el('p', 'demo-hint demo-tab-hint', TAB_KEY_HINT_TEXT);
+  tabHint.id = 'poly-tab-hint';
+  textarea.setAttribute('aria-describedby', tabHint.id);
+  enableTabKeyInTextarea(textarea);
+  inputCol.append(textareaLabel, textarea, tabHint);
 
   const plotWrap = el('div', 'demo-plot-box');
   grid.append(inputCol, plotWrap);
@@ -1171,7 +1180,11 @@ function mountCurvesPanel(panel) {
   textarea.rows = 8;
   textarea.spellcheck = false;
   textarea.value = CURVE_PRESETS['outlier-line'].text;
-  inputCol.append(textareaLabel, textarea);
+  const tabHint = el('p', 'demo-hint demo-tab-hint', TAB_KEY_HINT_TEXT);
+  tabHint.id = 'curve-tab-hint';
+  textarea.setAttribute('aria-describedby', tabHint.id);
+  enableTabKeyInTextarea(textarea);
+  inputCol.append(textareaLabel, textarea, tabHint);
 
   const plotWrap = el('div', 'demo-plot-box');
   grid.append(inputCol, plotWrap);
