@@ -19,20 +19,24 @@ Requires Node 22+ (in cloud VMs, prepend `$HOME/.local/node22/bin` to `PATH`).
 
 - `npm run typecheck` — TypeScript strict check (`tsc --noEmit`)
 - `npm run build` — compile `src/` into `dist/` (ESM + `.d.ts` + sourcemaps)
-- `npm run build:site` — compile `src/` and rebuild `docs/` (injects `site-partials/`, syncs `docs/lib/` from `dist/`, regenerates `docs/urls.txt`)
+- `npm run build:site` — compile `src/` and build the VitePress site into `docs/.vitepress/dist/`
 - `npx vitest run --no-color` — run the full test suite (prefer this over bare `npm test` in automated runs)
-- `npm run serve` — serve `docs/` locally for browser inspection
-- `npm pack --dry-run` — verify npm tarball contents (excludes `docs/` and `scripts/`)
+- `npm run serve` — run the VitePress local dev server with hot reload (`vitepress dev docs`)
+- `npm run preview:site` — preview the built VitePress site (`vitepress preview docs`)
+- `npm pack --dry-run` — verify npm tarball contents (excludes `docs/`, `.github/`, and `scripts/`)
 - `python3 scripts/cross-verify-scipy.py` — independent cross-library math check against NumPy & SciPy
 
 ## Repo structure
 
 - `src/` — zero-dependency TypeScript library source (`index.ts`, `adjust.ts`, `surveying.ts`, `triangles.ts`, `fit-polygon.ts`, `fit-curves.ts`, `dms.ts`, and `src/core/` for `solver.ts` & `linalg.ts`)
 - `dist/` — compiled ESM output and `.d.ts` declarations (published to npm)
-- `docs/` — GitHub Pages website: interactive playground (`index.html`, `docs/playground/*.js`), API reference (`api.html`), progressive Learn/Guide/Surveying pages, synced `docs/lib/` browser bundle, and generated `docs/urls.txt`
-- `site-partials/` — shared header/footer/nav templates injected by `scripts/build-site.mjs`
-- `scripts/` — site builder (`build-site.mjs`), local doc server (`serve-docs.mjs`), and NumPy/SciPy verification script (`cross-verify-scipy.py`)
+- `docs/` — VitePress documentation & playground site (deployed to GitHub Pages via `.github/workflows/deploy.yml`):
+  - `docs/*.md` — Markdown pages (`index.md`, `api.md`, `start-*`, `learn-*`, `guide-*`, `using-least-squares-in-surveying.md`); internal notes (`RELEASE.md`, `closure plan.md`) are excluded via `srcExclude`
+  - `docs/.vitepress/` — VitePress config (`config.mts`), custom theme (`theme/custom.css`, `theme/index.ts`), and thin `<ClientOnly>` Vue wrappers (`PlaygroundApp.vue`, `DocsVisual.vue`)
+  - `docs/playground/*.js` — zero-dependency ES2022 interactive calculator, SVG plot, paste, and visual modules (aliased to `src/index.ts` in Vite & Vitest)
+- `scripts/` — independent NumPy/SciPy verification script (`cross-verify-scipy.py`)
 - `tests/` — Vitest unit, `happy-dom` DOM/SVG, README snippet, `/perfect-docs`, and cross-library regression suites
+- `.github/workflows/deploy.yml` — GitHub Pages build and deploy workflow for VitePress
 - `GLOSSARY.md` — canonical domain vocabulary (`Measurement`, `Tolerance`, `Residual`, `Bearing`, `D.MMSS`, `Station`, `Fixed Point`, `Leg`, `Traverse`, `Misclosure`, `Network`)
 - `README.md`, `CHANGELOG.md` — npm/GitHub developer docs and release history
 - `.agents/` — issue tracker (`.agents/tracks/`), overseer state (`.agents/overseer/`), and documentation standards (`.agents/docs-rules.md`)
@@ -90,8 +94,8 @@ You MUST review [testing.md](../.agents/testing.md) when writing new tests.
 - **Keep `AGENTS.md` up to date:** All subagents work from this file — whenever a ticket changes repo structure, core commands, build/test tooling, or conventions, update `AGENTS.md` in the same ticket.
 
 - Follow [`.agents/docs-rules.md`](./.agents/docs-rules.md) for every documentation edit and verifier audit alongside `/perfect-docs` (high-school maths, declarative sentences, strict `GLOSSARY.md` terms, no boilerplate filler, collapsible asides, and verified Node 22 outputs).
-- Whenever any ticket adds, renames, or changes public APIs, options, solver concepts, or examples, **update `README.md`, `docs/index.html`, `docs/api.html`, and relevant Learn pages together in the same ticket** so developer docs and the showcase website stay aligned in both technical accuracy and everyday-English wording.
-- Always run `npm run build:site` whenever `src/` or `site-partials/` changes so `docs/lib/` and generated pages stay in sync, and verify all tests pass (`npx vitest run --no-color`).
+- Whenever any ticket adds, renames, or changes public APIs, options, solver concepts, or examples, **update `README.md`, `PlaygroundApp.vue` / `docs/index.md`, `docs/api.md`, and relevant Learn pages together in the same ticket** so developer docs and the showcase website stay aligned in both technical accuracy and everyday-English wording.
+- Always run `npm run build:site` whenever `src/`, `docs/*.md`, or `docs/.vitepress/` changes so the VitePress production build stays green, and verify all tests pass (`npx vitest run --no-color`).
 
 ## Verification Batching Policy (This Repo Only)
 

@@ -13,6 +13,9 @@ export default defineConfig({
   base: '/least-squares-plus/',
   cleanUrls: false,
 
+  // Keep internal repo notes in docs/ out of the published website.
+  srcExclude: ['RELEASE.md', 'closure plan.md'],
+
   // Light-only initially so custom SVG plots and .api-* colours keep crisp contrast.
   appearance: false,
 
@@ -23,7 +26,7 @@ export default defineConfig({
       { text: 'API Reference', link: '/api.html' },
     ],
 
-    // Matches the DOCS_NAV order from scripts/build-site.mjs.
+    // Ordered sidebar matching the Learn/Guide/Reference structure.
     sidebar: [
       {
         text: 'Quick Starts',

@@ -41,8 +41,9 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "build:site": "npm run build && node scripts/build-site.mjs",
-    "serve": "node scripts/serve-docs.mjs",
+    "build:site": "npm run build && vitepress build docs",
+    "serve": "vitepress dev docs",
+    "preview:site": "vitepress preview docs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --no-color",
     "test:interactive": "vitest run",

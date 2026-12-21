@@ -148,14 +148,13 @@ describe('docs interactive SVG visuals (docs-visuals.js)', () => {
   });
 
   test.each([
-    ['learn-loss.html', 'loss-slider'],
-    ['learn-curves.html', 'degree-slider'],
-    ['learn-surveying.html', 'traverse-closure'],
-    ['learn-shapes.html', 'rigid-fenceline'],
-  ])('%s embeds data-visual="%s" and loads docs-visuals.js', (filename, visualKey) => {
-    const html = readFileSync(resolve(REPO_ROOT, 'docs', filename), 'utf8');
-    expect(html).toContain(`data-visual="${visualKey}"`);
-    expect(html).toContain('src="./playground/docs-visuals.js"');
+    ['learn-loss.md', 'loss-slider'],
+    ['learn-curves.md', 'degree-slider'],
+    ['learn-surveying.md', 'traverse-closure'],
+    ['learn-shapes.md', 'rigid-fenceline'],
+  ])('%s embeds <DocsVisual name="%s" />', (filename, visualKey) => {
+    const md = readFileSync(resolve(REPO_ROOT, 'docs', filename), 'utf8');
+    expect(md).toContain(`<DocsVisual name="${visualKey}" />`);
   });
 
   test('docs-visuals.js avoids innerHTML, eval, new Function, and Node imports', () => {

@@ -9,22 +9,29 @@ import {
 import { D_MMSS_HINT_TEXT, mountSurveyingTabs } from '../docs/playground/surveying-demos.js';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
-const SITE_INDEX_HTML = readFileSync(resolve(REPO_ROOT, 'docs', 'index.html'), 'utf8');
+const PLAYGROUND_VUE = readFileSync(
+  resolve(REPO_ROOT, 'docs', '.vitepress', 'theme', 'components', 'PlaygroundApp.vue'),
+  'utf8',
+);
 
 /** Match DMS bearing display format `D° MM’ SS”` (optionally prefixed with `+` or `-` and 0.1" fraction). */
 const DMS_DISPLAY_PATTERN = /[+-]?\d+° \d{2}’ \d{2}(?:\.\d)?”/;
 
 /**
- * Load `docs/index.html` into the happy-dom document and mount both playground
- * modules exactly as `docs/main.js` does at runtime.
+ * Extract the `<template>` markup from `PlaygroundApp.vue`, strip Vue wrapper
+ * tags (`<ClientOnly>`), and mount both playground modules in `happy-dom`.
  */
 function mountShowcaseSite(): void {
-  const htmlWithoutExternalAssets = SITE_INDEX_HTML.replace(
-    /<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi,
-    '',
-  ).replace(/<script\b[^>]*src=["']\.\/main\.js["'][^>]*><\/script>/gi, '');
-  const parsed = new DOMParser().parseFromString(htmlWithoutExternalAssets, 'text/html');
-  document.head.innerHTML = parsed.head.innerHTML;
+  const templateMatch = PLAYGROUND_VUE.match(/<template>([\s\S]*)<\/template>/);
+  expect(templateMatch).not.toBeNull();
+
+  const rawHtml = templateMatch![1]
+    .replace(/<\/?ClientOnly>/g, '')
+    .replace(/v\{\{\s*VERSION\s*\}\}/g, 'v0.1.0');
+  const parsed = new DOMParser().parseFromString(
+    `<!DOCTYPE html><html><body>${rawHtml}</body></html>`,
+    'text/html',
+  );
   document.body.innerHTML = parsed.body.innerHTML;
 
   const playgroundCard = document.querySelector('#playground .playground-card');
@@ -188,16 +195,6 @@ describe('showcase site DOM integration (happy-dom)', () => {
     expect(trianglePanel?.hidden).toBe(true);
   });
 
-  test('mobile media query preserves horizontal padding on .header-inner', () => {
-    const css = readFileSync(resolve(REPO_ROOT, 'docs', 'styles.css'), 'utf8');
-    const mobileBlockMatch = css.match(/@media\s*\(max-width:\s*600px\)\s*\{([\s\S]*?\n\})/);
-    expect(mobileBlockMatch).not.toBeNull();
-    const headerInnerMatch = mobileBlockMatch![1].match(/\.header-inner\s*\{([^}]*)\}/);
-    expect(headerInnerMatch).not.toBeNull();
-    expect(headerInnerMatch![1]).toContain('padding-block: 10px');
-    expect(headerInnerMatch![1]).not.toMatch(/padding:\s*10px\s+0\s*;/);
-  });
-
   test.each([
     ['Line & Curve Fit', 'calc-panel-curves', 'fitLinearL1'],
     ['Traverse', 'calc-panel-traverse', 'adjustTraverse'],
@@ -340,8 +337,8 @@ describe('showcase site DOM integration (happy-dom)', () => {
     const readme = readFileSync(resolve(REPO_ROOT, 'README.md'), 'utf8');
     expect(readme).toMatch(/Huber[\s\S]{0,200}1\.345[\s\S]{0,200}small[\s\S]{0,200}L2[\s\S]{0,200}L1/i);
 
-    const apiHtml = readFileSync(resolve(REPO_ROOT, 'docs', 'api.html'), 'utf8');
-    expect(apiHtml).toMatch(/blends L2 for small errors with L1 past cutoff <code>k = 1\.345<\/code>/i);
+    const apiMd = readFileSync(resolve(REPO_ROOT, 'docs', 'api.md'), 'utf8');
+    expect(apiMd).toMatch(/blends L2 for small errors with L1 past cutoff <code>k = 1\.345<\/code>/i);
   });
 
   test('inline demo explanations appear in Line & Curve Fit, Traverse, Network, and Fenceline Fit', () => {
