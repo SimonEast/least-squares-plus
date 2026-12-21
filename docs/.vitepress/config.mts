@@ -1,0 +1,90 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitepress';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export default defineConfig({
+  title: 'Least Squares Plus',
+  description:
+    'Zero-dependency TypeScript and JavaScript library for weighted least-squares (L2), least-absolute-error (L1), and Huber adjustments — surveying traverses and networks, triangles, best-fit shapes, and curves.',
+
+  // Preserve GitHub Pages subpath and all existing .html live URLs.
+  base: '/least-squares-plus/',
+  cleanUrls: false,
+
+  // Light-only initially so custom SVG plots and .api-* colours keep crisp contrast.
+  appearance: false,
+
+  themeConfig: {
+    nav: [
+      { text: 'Calculators', link: '/#playground' },
+      { text: 'Learn', link: '/learn-why.html' },
+      { text: 'API Reference', link: '/api.html' },
+    ],
+
+    // Matches the DOCS_NAV order from scripts/build-site.mjs.
+    sidebar: [
+      {
+        text: 'Quick Starts',
+        items: [
+          { text: 'Online Calculators', link: '/start-web.html' },
+          { text: 'First Script', link: '/start-code.html' },
+        ],
+      },
+      {
+        text: 'Learn',
+        items: [
+          { text: '1. Why Measurements Disagree', link: '/learn-why.html' },
+          { text: '2. Core Concepts', link: '/learn-core.html' },
+          { text: '3. L2 vs L1 vs Huber', link: '/learn-loss.html' },
+          { text: '4. Lines & Curves', link: '/learn-curves.html' },
+          { text: '5. Surveying Adjustments', link: '/learn-surveying.html' },
+          { text: '6. Triangles & Rigid Fit', link: '/learn-shapes.html' },
+        ],
+      },
+      {
+        text: 'Guides',
+        items: [
+          { text: 'Excel to Code', link: '/guide-excel.html' },
+          { text: 'Real-World Case Studies', link: '/guide-cases.html' },
+          {
+            text: 'Using Least Squares in Surveying',
+            link: '/using-least-squares-in-surveying.html',
+          },
+        ],
+      },
+      {
+        text: 'Reference',
+        items: [{ text: 'API Reference', link: '/api.html' }],
+      },
+    ],
+
+    search: {
+      provider: 'local',
+    },
+
+    socialLinks: [
+      { icon: 'github', link: 'https://github.com/SimonEast/least-squares-plus' },
+    ],
+
+    editLink: {
+      pattern: 'https://github.com/SimonEast/least-squares-plus/edit/main/docs/:path',
+      text: 'Edit this page on GitHub',
+    },
+
+    footer: {
+      message:
+        'MIT License · Zero runtime dependencies · <a href="https://github.com/SimonEast/least-squares-plus/issues/new?title=Docs%3A%20">Suggest a doc improvement</a>',
+    },
+  },
+
+  vite: {
+    resolve: {
+      alias: {
+        // Mirrors vitest.config.ts so interactive playground/visual modules import straight from TypeScript source.
+        'least-squares-plus': path.resolve(__dirname, '../../src/index.ts'),
+      },
+    },
+  },
+});
