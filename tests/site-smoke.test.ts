@@ -47,9 +47,11 @@ describe('VitePress site files and component structure', () => {
     expect(existsSync(filePath)).toBe(true);
   });
 
-  test('docs/index.md uses page layout and mounts PlaygroundApp', () => {
+  test('docs/index.md uses full-width page layout without sidebar or aside and mounts PlaygroundApp', () => {
     const md = readIfPresent(SITE_INDEX_MD);
     expect(md).toMatch(/^---[\s\S]*?\blayout:\s*page\b[\s\S]*?---/);
+    expect(md).toMatch(/^---[\s\S]*?\bsidebar:\s*false\b[\s\S]*?---/);
+    expect(md).toMatch(/^---[\s\S]*?\baside:\s*false\b[\s\S]*?---/);
     expect(md).toContain('<PlaygroundApp />');
   });
 
@@ -112,6 +114,23 @@ describe('Theme CSS, copy hygiene, README link, and npm packing', () => {
     }
     expect(css).toMatch(/\[hidden\]\s*\{[^}]*display:\s*none\s*!important\s*;/);
     expect(css).toMatch(/\.concepts-grid\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s);
+  });
+
+  test('docs/.vitepress/theme/custom.css scopes .vp-doc button/pill link colors, widens .lsp-home container, and keeps .api-meta-row.is-errors neutral', () => {
+    const css = readIfPresent(THEME_CSS);
+
+    // Full-width homepage container (1200px–1280px centered)
+    expect(css).toMatch(/\.lsp-home\s+\.container\s*\{[^}]*max-width:\s*12[0-8]\dpx/s);
+
+    // High-specificity selectors beating VitePress `.vp-doc a`
+    expect(css).toMatch(/\.vp-doc\s+a\.btn-primary\s*\{[^}]*color:\s*#fff(?:fff)?\b/s);
+    expect(css).toMatch(/\.vp-doc\s+a\.btn-primary:hover\s*\{[^}]*color:\s*#fff(?:fff)?\b/s);
+    expect(css).toMatch(/\.vp-doc\s+a\.btn-secondary\s*\{[^}]*color:\s*var\(--text\)/s);
+    expect(css).toMatch(/\.vp-doc\s+a\.api-link-pill\s*\{[^}]*color:\s*var\(--accent\)/s);
+    expect(css).toMatch(/\.vp-doc\s+\.api-quick-jump-grid\s+a\s*\{[^}]*color:\s*var\(--text\)/s);
+
+    // Errors metadata row must not use danger/red styling
+    expect(css).not.toMatch(/\.api-meta-row\.is-errors\b[^}]*(?:--danger|180,\s*35,\s*24|#5c1f1a)/s);
   });
 
   test('README.md links to https://simoneast.github.io/least-squares-plus/', () => {
