@@ -59,6 +59,11 @@
   padding: 0 24px;
 }
 
+/* Full-width homepage container with zero sidebar offset. */
+.lsp-home .container {
+  max-width: 1240px;
+}
+
 /* ---------- Hero & Badges ---------- */
 
 .version-pill {
@@ -121,7 +126,9 @@
 }
 
 .btn-primary,
-.btn-secondary {
+.btn-secondary,
+.vp-doc a.btn-primary,
+.vp-doc a.btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -133,23 +140,31 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.btn-primary {
+/* Scope with .vp-doc a.* so VitePress Markdown link styles cannot override button text contrast. */
+.btn-primary,
+.vp-doc a.btn-primary {
   background: var(--accent);
-  color: #fff;
-}
-
-.btn-primary:hover {
-  background: var(--accent-hover);
+  color: #ffffff;
   text-decoration: none;
 }
 
-.btn-secondary {
+.btn-primary:hover,
+.vp-doc a.btn-primary:hover {
+  background: var(--accent-hover);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.btn-secondary,
+.vp-doc a.btn-secondary {
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
+  text-decoration: none;
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover,
+.vp-doc a.btn-secondary:hover {
   border-color: var(--accent);
   color: var(--accent);
   text-decoration: none;
@@ -1164,7 +1179,9 @@
   gap: 6px;
 }
 
-.api-jump-chip {
+.api-jump-chip,
+.vp-doc a.api-jump-chip,
+.vp-doc .api-quick-jump-grid a {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
@@ -1180,7 +1197,9 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.api-jump-chip:hover {
+.api-jump-chip:hover,
+.vp-doc a.api-jump-chip:hover,
+.vp-doc .api-quick-jump-grid a:hover {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
@@ -1337,22 +1356,6 @@
   color: var(--text);
 }
 
-.api-meta-row.is-errors {
-  margin-top: 4px;
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--danger-soft);
-  border: 1px solid rgba(180, 35, 24, 0.16);
-}
-
-.api-meta-row.is-errors .api-meta-term {
-  color: var(--danger);
-}
-
-.api-meta-row.is-errors .api-meta-detail {
-  color: #5c1f1a;
-}
-
 /* Learn & Case Study link pills */
 .api-links {
   display: flex;
@@ -1373,7 +1376,8 @@
   margin-right: 2px;
 }
 
-.api-link-pill {
+.api-link-pill,
+.vp-doc a.api-link-pill {
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
@@ -1384,12 +1388,14 @@
   font-weight: 500;
   color: var(--accent);
   text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.api-link-pill:hover {
+.api-link-pill:hover,
+.vp-doc a.api-link-pill:hover {
   background: var(--accent-soft);
   border-color: var(--accent);
+  color: var(--accent);
   text-decoration: none;
 }
 
