@@ -3,24 +3,18 @@
 - **Budget mode:** `plenty`
 - **Budget telemetry command:** `none`
 - **Last updated:** 2026-12-22
-- **Pinned baseline:** Tickets `01`–`31` are **all `Status: resolved`** and merged onto `main` (`18/18` test files, `330/330` tests passing; `npm run build:site` builds VitePress cleanly with zero dead links; `npm pack --dry-run` strictly 30 files / `54.9 kB`). VitePress site is LIVE via GitHub Actions at `https://simoneast.github.io/least-squares-plus/` with `paths:`-filtered deploys. `least-squares-plus@0.1.0` is live on npm; `src/` includes additive `standardizedResidual` / `standardizedResiduals` ready for `v0.2.0` (flagged as P0-1 docs–release skew in `/ux-research`).
+- **Pinned baseline:** Tickets `01`–`32` are **all `Status: resolved`** and merged onto `main` (`18/18` test files, `336/336` tests passing; `npm run build:site` builds VitePress cleanly in `5.41s` with zero dead links; `npm pack --dry-run` produces `least-squares-plus-1.0.0.tgz`, 30 files / `55.0 kB`, excluding `docs/`, `.github/`, `scripts/`). VitePress site is LIVE via GitHub Actions at `https://simoneast.github.io/least-squares-plus/` with `paths:`-filtered deploys and `appearance: true` (OS dark/light default). Package is prepared at **`v1.0.0`** on `main`, awaiting Mac `npm publish` (currently `0.1.0` on npm).
 
 ## Current Strategic Focus & Active Tracks
-- **2026-12-22:** Completed Ticket `30` (restored bold `700` homepage headings on `.lsp-home` + added middle hero **"Learn the concepts"** button), ran full clean-room `/ux-research` audit (`.agents/reviews/ux-research-2026-12-22.md`), autonomously actioned & verified all self-contained P0/P1/P2 findings in Ticket `31` (Excel 6-column **Fenceline Fit** fix, native browser `D.MMSS` note, live tab name alignment, `.mjs` / `"type": "module"` quick-start & Show-code header, `@0.1/+esm` CDN sync, `dms(45.3015)` comment precision, ESL idiom glosses), and queued Ticket `32` (`Review: gate`) for CEO decisions.
+- **2026-12-22:** Completed Ticket `32` (`v1.0.0` release prep across `package.json`, `package-lock.json`, `src/index.ts`, `docs/api.md`, `README.md`, `CHANGELOG.md`, `@1/+esm` CDN links across README/docs/PlaygroundApp, verbatim Node 22 `start-code.md` output including `standardizedResiduals`, top-nav `"Learn"` dropdown with Start & Guides + Concepts groups, task-first homepage hero lead order, keeping `appearance: true`) and refined global `vitepress-docs` skill in `SimonEast/.agents`.
 
 ## Active Queue
-- [x] `#1`–`#49` Tickets `01`–`29`, VitePress live site, `paths:` deploy filter, `perfect-docs-simon` & `vitepress-docs` skills, `github-repos` PAT note (2026-12-20 to 2026-12-22)
-- [x] `#50 [Task]` Ticket `30`: Bold `700` homepage headings (`.lsp-home h1`–`h4`) & middle hero **"Learn the concepts"** CTA (`Status: resolved`, verify-simon `PASS`, merged 2026-12-22)
-- [x] `#51 [Research]` Clean-room `/ux-research` audit saved to `.agents/reviews/ux-research-2026-12-22.md` (3 human personas + Agent Consumer, 2026-12-22)
-- [x] `#52 [Task]` Ticket `31`: UX Research Action Pack — Excel columns, native `D.MMSS`, tab names, `.mjs` setup, CDN/`dms` precision & ESL polish (`Status: resolved`, verify-simon `PASS`, merged 2026-12-22)
-- [ ] `#53 [Decision]` Ticket `32`: CEO decisions from UX research (`v0.2.0` npm release for `standardizedResiduals`, `Guides` top-nav dropdown, hero lead framing; `Status: open`, `Review: gate`)
+- [x] `#1`–`#52` Tickets `01`–`31`, VitePress live site, `paths:` deploy filter, `/ux-research` audit (`.agents/reviews/ux-research-2026-12-22.md`), `perfect-docs-simon` & `vitepress-docs` skills, `github-repos` PAT note (2026-12-20 to 2026-12-22)
+- [x] `#53 [Task]` Ticket `32`: `v1.0.0` release prep, top-nav `"Learn"` dropdown, hero lead order, keeping `appearance: true` (`Status: resolved`, verify-simon Pass 2 `PASS`, merged 2026-12-22)
+- [x] `#54 [Skill]` Refined `vitepress-docs` skill in `SimonEast/.agents` (general `simon-vitepress.scss` reference + `layout: page` typography scope note, committed & pushed 2026-12-22)
 
-## Pending CEO Decisions / `ready-for-review`
-- **Ticket `32` (`Review: gate`):**
-  1. **P0-1 (Highest priority):** Publish `least-squares-plus@0.2.0` to npm so live npm includes `standardizedResiduals` / `standardizedResidual` (currently `undefined` on npm `0.1.0`).
-  2. **P1-4:** Add a `Guides` dropdown to the VitePress top nav bar (`First Script`, `Excel to Code`, `Using Least Squares in Surveying`, `Worked Case Studies`).
-  3. **P2-4:** Lead homepage hero sentence 2 with universal curve/measurement terms before surveying terms.
-- **Dark/Light default:** Confirm keeping `appearance: true` (follows user's OS setting by default) vs. forcing light default during Phase 1 (`appearance: { initialValue: 'light' }`).
+## Pending CEO Actions
+- **Publish `v1.0.0` to npm from Mac:** Run `git pull && npm publish` (plus `git tag v1.0.0 && git push --tags` if tagging the release) so live npm and `@1/+esm` CDN links serve `1.0.0` with `standardizedResiduals`.
 
 ## Deferred Cleanup Queue
 - `git worktree remove /home/spark/work/least-squares-plus-t24 && git branch -d agent/24-site-polish-ux` *(merged 2026-12-22)*
@@ -30,7 +24,8 @@
 - `git worktree remove /home/spark/work/least-squares-plus-t29 && git branch -d agent/29-vitepress-dark-mode` *(merged 2026-12-22)*
 - `git worktree remove /home/spark/work/least-squares-plus-t30 && git branch -d agent/30-homepage-headings-cta` *(merged 2026-12-22)*
 - `git worktree remove /home/spark/work/least-squares-plus-t31 && git branch -d agent/31-ux-research-fixes` *(merged 2026-12-22)*
+- `git worktree remove /home/spark/work/least-squares-plus-t32 && git branch -d agent/32-v1-release-and-nav` *(merged 2026-12-22)*
 - `rm -rf /home/spark/work/ux-try-lsp` *(clean-room UX scratch folder, 2026-12-22)*
 
 ## Rolling Handoff Note
-- **2026-12-22:** Tickets `30` & `31` verified (`PASS`), merged, and pushed (`18/18` test files, `330/330` tests). Awaiting CEO call on Ticket `32` (`v0.2.0` npm release, `Guides` dropdown, hero lead order) and light vs. OS-default appearance.
+- **2026-12-22:** Tickets `01`–`32` all resolved, merged, and pushed (`18/18` test files, `336/336` tests). `v1.0.0` is ready for `npm publish` from Simon's Mac; `vitepress-docs` skill refined and pushed to `SimonEast/.agents`.
