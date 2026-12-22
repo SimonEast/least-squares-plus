@@ -202,7 +202,7 @@ describe('Ticket 29: phased dark mode, bold headings, CSS baseline, and favicon'
   test('custom.css restores bold headings and includes non-clashing simon-vitepress.scss baseline tweaks', () => {
     const css = readIfPresent(THEME_CSS);
     // Bold headings (700)
-    expect(css).toMatch(/\.vp-doc\s+h1,\s*\.vp-doc\s+h2,\s*\.vp-doc\s+h3,\s*\.vp-doc\s+h4\s*\{[^}]*font-weight:\s*700/s);
+    expect(css).toMatch(/\.vp-doc\s+h1,\s*\.vp-doc\s+h2,\s*\.vp-doc\s+h3,\s*\.vp-doc\s+h4[\s\S]*?\{[^}]*font-weight:\s*700/s);
     // Active top nav border & sidebar spacing
     expect(css).toMatch(/\.VPNavBarMenuLink\.active\s*\{[^}]*border-bottom:\s*1px\s+solid\s+var\(--vp-c-brand-1\)/s);
     expect(css).toMatch(/\.VPSidebar\s+\.group\s*\{[^}]*padding-top:\s*12px\s*!important/s);
@@ -246,5 +246,43 @@ describe('Ticket 29: phased dark mode, bold headings, CSS baseline, and favicon'
     ]) {
       expect(block, `Expected light-mode reset for ${token} inside .dark card block`).toContain(`${token}:`);
     }
+  });
+});
+
+describe('Ticket 30: homepage bold headings and hero Learn the concepts CTA', () => {
+  test('custom.css sets font-weight: 700 for .lsp-home h1-h4 alongside .vp-doc h1-h4', () => {
+    const css = readIfPresent(THEME_CSS);
+    expect(css).toMatch(
+      /\.vp-doc\s+h1,\s*\.vp-doc\s+h2,\s*\.vp-doc\s+h3,\s*\.vp-doc\s+h4,\s*\.lsp-home\s+h1,\s*\.lsp-home\s+h2,\s*\.lsp-home\s+h3,\s*\.lsp-home\s+h4\s*\{[^}]*font-weight:\s*700/s,
+    );
+    // Ensure no homepage heading selector resets font-weight below 700
+    expect(css).not.toMatch(
+      /(?:\.lsp-home\s+h[1-4]|\.hero\s+h1|\.section-heading\s+h2|\.playground-panel-header\s+h3|\.concept-card\s+h3)\s*\{[^}]*font-weight:\s*(?:400|500|600|normal|inherit)\b/s,
+    );
+  });
+
+  test('PlaygroundApp.vue renders 3 hero CTAs in order with Learn the concepts linking to /learn-why.html', () => {
+    const vue = readIfPresent(PLAYGROUND_VUE);
+    const actionsMatch = vue.match(/<div\s+class="hero-actions">([\s\S]*?)<\/div>/);
+    expect(actionsMatch, 'Expected .hero-actions container in PlaygroundApp.vue').not.toBeNull();
+    const actionsHtml = actionsMatch?.[1] ?? '';
+
+    const links = [...actionsHtml.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/g)].map((m) => ({
+      attrs: m[1] ?? '',
+      text: (m[2] ?? '').replace(/\s+/g, ' ').trim(),
+    }));
+
+    expect(links).toHaveLength(3);
+    expect(links[0]?.attrs).toMatch(/class="btn-primary"/);
+    expect(links[0]?.attrs).toMatch(/href="#playground"/);
+    expect(links[0]?.text).toBe('Try the calculators');
+
+    expect(links[1]?.attrs).toMatch(/class="btn-secondary"/);
+    expect(links[1]?.attrs).toMatch(/:href="withBase\('\/learn-why\.html'\)"/);
+    expect(links[1]?.text).toBe('Learn the concepts');
+
+    expect(links[2]?.attrs).toMatch(/class="btn-secondary"/);
+    expect(links[2]?.attrs).toMatch(/:href="withBase\('\/api\.html'\)"/);
+    expect(links[2]?.text).toBe('Explore the JavaScript &amp; TypeScript API →');
   });
 });

@@ -130,6 +130,7 @@ watch(rootRef, (el) => {
           </p>
           <div class="hero-actions">
             <a class="btn-primary" href="#playground">Try the calculators</a>
+            <a class="btn-secondary" :href="withBase('/learn-why.html')">Learn the concepts</a>
             <a class="btn-secondary" :href="withBase('/api.html')"
               >Explore the JavaScript &amp; TypeScript API →</a
             >
