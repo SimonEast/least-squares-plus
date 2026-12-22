@@ -54,11 +54,15 @@
 
 /* ---------- Bold Headings & Standard VitePress Baseline (simon-vitepress.scss) ---------- */
 
-/* Restore bold heading weights (VitePress defaults to 600). */
+/* Restore bold heading weights (VitePress defaults to 600 inside .vp-doc and inherits 400 on layout: page). */
 .vp-doc h1,
 .vp-doc h2,
 .vp-doc h3,
-.vp-doc h4 {
+.vp-doc h4,
+.lsp-home h1,
+.lsp-home h2,
+.lsp-home h3,
+.lsp-home h4 {
   font-weight: 700;
 }
 
