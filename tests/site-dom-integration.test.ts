@@ -27,7 +27,7 @@ function mountShowcaseSite(): void {
 
   const rawHtml = templateMatch![1]
     .replace(/<\/?ClientOnly>/g, '')
-    .replace(/v\{\{\s*VERSION\s*\}\}/g, 'v0.1.0');
+    .replace(/v\{\{\s*VERSION\s*\}\}/g, 'v1.0.0');
   const parsed = new DOMParser().parseFromString(
     `<!DOCTYPE html><html><body>${rawHtml}</body></html>`,
     'text/html',

@@ -123,10 +123,10 @@ watch(rootRef, (el) => {
           <p class="hero-lead">
             A <strong>JavaScript &amp; TypeScript library</strong> paired with
             <strong>free in-browser calculators</strong> for adjusting noisy measurements so they
-            fit the geometry or formula you expect. Use the calculators right here to close a
-            traverse, balance a network, square up a right-angle triangle, align a fenceline, or fit
-            a curve — or drop the library into Node.js or any web app for custom formulas, batch
-            scripts, and custom tolerances.
+            fit the geometry or formula you expect. Use the calculators right here to fit a line or
+            curve, square up a right-angle triangle, align a fenceline, or close a surveying
+            traverse and balance a network — or drop the library into Node.js or any web app for
+            custom formulas, batch scripts, and custom tolerances.
           </p>
           <div class="hero-actions">
             <a class="btn-primary" href="#playground">Try the calculators</a>
@@ -528,7 +528,7 @@ watch(rootRef, (el) => {
                 aria-labelledby="install-tab-cdn"
                 hidden
               ><code>&lt;script type="module"&gt;
-  import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@0.1/+esm';
+  import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@1/+esm';
 
   const tri = adjustRightTriangle({
     a: { value: 3.0, tolerance: 0.1 },

@@ -286,3 +286,29 @@ describe('Ticket 30: homepage bold headings and hero Learn the concepts CTA', ()
     expect(links[2]?.text).toBe('Explore the JavaScript &amp; TypeScript API →');
   });
 });
+
+describe('Ticket 32: v1.0.0 release prep and homepage hero lead order', () => {
+  test('PlaygroundApp.vue hero lead sentence 2 leads with curve/triangle/fenceline before traverse/network', () => {
+    const vue = readIfPresent(PLAYGROUND_VUE);
+    const leadMatch = vue.match(/<p\s+class="hero-lead">([\s\S]*?)<\/p>/);
+    expect(leadMatch, 'Expected .hero-lead paragraph in PlaygroundApp.vue').not.toBeNull();
+    const normalized = (leadMatch?.[1] ?? '').replace(/\s+/g, ' ').trim();
+
+    expect(normalized).toContain(
+      'Use the calculators right here to fit a line or curve, square up a right-angle triangle, align a fenceline, or close a surveying traverse and balance a network — or drop the library into Node.js or any web app for custom formulas, batch scripts, and custom tolerances.',
+    );
+  });
+
+  test('package.json version is 1.0.0', () => {
+    const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8')) as {
+      version: string;
+    };
+    expect(pkg.version).toBe('1.0.0');
+  });
+
+  test('PlaygroundApp.vue uses @1/+esm jsDelivr CDN URL and not least-squares-plus@0.1', () => {
+    const vue = readIfPresent(PLAYGROUND_VUE);
+    expect(vue).toContain('https://cdn.jsdelivr.net/npm/least-squares-plus@1/+esm');
+    expect(vue).not.toContain('least-squares-plus@0.1');
+  });
+});

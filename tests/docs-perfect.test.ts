@@ -213,10 +213,48 @@ describe('/perfect-docs automated checks (VitePress)', () => {
     }
   });
 
-  test('docs/start-code.md uses the standardized @0.1/+esm jsDelivr CDN URL', () => {
+  test('docs/start-code.md uses the standardized @1/+esm jsDelivr CDN URL and prints standardizedResiduals', () => {
     const startCodeMd = readFileSync(resolve(DOCS_DIR, 'start-code.md'), 'utf8');
-    expect(startCodeMd).toContain('https://cdn.jsdelivr.net/npm/least-squares-plus@0.1/+esm');
-    expect(startCodeMd).not.toContain('least-squares-plus@0.1.0/+esm');
+    expect(startCodeMd).toContain('https://cdn.jsdelivr.net/npm/least-squares-plus@1/+esm');
+    expect(startCodeMd).not.toContain('least-squares-plus@0.1');
+    expect(startCodeMd).not.toContain('least-squares-plus@1.0.0/+esm');
+    expect(startCodeMd).toContain('"standardizedResiduals"');
+  });
+
+  test('docs/api.md documents VERSION 1.0.0 and avoids stale v0.1 references', () => {
+    const apiMd = readFileSync(resolve(DOCS_DIR, 'api.md'), 'utf8');
+    expect(apiMd).toContain("export const VERSION: '1.0.0';");
+    expect(apiMd).toContain("<code>'1.0.0'</code>");
+    expect(apiMd).not.toContain("0.1.0");
+    expect(apiMd).not.toMatch(/\bv0\.1\b/);
+  });
+
+  test('docs/.vitepress/config.mts defines a top-nav Learn dropdown with Start & Guides and Concepts groups', () => {
+    const configSource = readFileSync(VITEPRESS_CONFIG, 'utf8');
+    const navMatch = configSource.match(/    nav:\s*\[([\s\S]*?)\n    \],/);
+    expect(navMatch, 'Expected nav array in config.mts').not.toBeNull();
+    const navBlock = navMatch![1];
+
+    expect(navBlock).toContain("text: 'Learn'");
+    expect(navBlock).toContain("text: 'Start & Guides'");
+    expect(navBlock).toContain("text: 'Concepts'");
+
+    const expectedLinks = [
+      '/start-web.html',
+      '/start-code.html',
+      '/guide-excel.html',
+      '/using-least-squares-in-surveying.html',
+      '/guide-cases.html',
+      '/learn-why.html',
+      '/learn-core.html',
+      '/learn-loss.html',
+      '/learn-curves.html',
+      '/learn-surveying.html',
+      '/learn-shapes.html',
+    ];
+    for (const link of expectedLinks) {
+      expect(navBlock, `Learn dropdown missing link ${link}`).toContain(link);
+    }
   });
 
   test('docs/learn-*.md pair recurring English idioms with literal wording for ESL readers', () => {
