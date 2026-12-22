@@ -26,7 +26,35 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: 'Calculators', link: '/#playground' },
-      { text: 'Learn', link: '/learn-why.html' },
+      {
+        text: 'Learn',
+        items: [
+          {
+            text: 'Start & Guides',
+            items: [
+              { text: 'Online Calculators', link: '/start-web.html' },
+              { text: 'First Script', link: '/start-code.html' },
+              { text: 'Excel to Code', link: '/guide-excel.html' },
+              {
+                text: 'Using Least Squares in Surveying',
+                link: '/using-least-squares-in-surveying.html',
+              },
+              { text: 'Worked Case Studies', link: '/guide-cases.html' },
+            ],
+          },
+          {
+            text: 'Concepts',
+            items: [
+              { text: 'Why Least Squares?', link: '/learn-why.html' },
+              { text: 'Measurements, Tolerances & Residuals', link: '/learn-core.html' },
+              { text: 'L2, L1 & Huber Loss', link: '/learn-loss.html' },
+              { text: 'Curves & Overfitting', link: '/learn-curves.html' },
+              { text: 'Surveying Traverses & Networks', link: '/learn-surveying.html' },
+              { text: 'Triangles & Fencelines', link: '/learn-shapes.html' },
+            ],
+          },
+        ],
+      },
       { text: 'API Reference', link: '/api.html' },
     ],
 

@@ -145,4 +145,10 @@ describe('README.md quality and runnable JS examples', () => {
     expect(match, 'Expected dms(45.3015) comment in README.md').not.toBeNull();
     expect(match![1]).toBe('45.504166666666656');
   });
+
+  test('README.md uses @1/+esm jsDelivr CDN URL and has no stale v0.1 shortcuts label', () => {
+    expect(readme).toContain('https://cdn.jsdelivr.net/npm/least-squares-plus@1/+esm');
+    expect(readme).not.toContain('least-squares-plus@0.1');
+    expect(readme).not.toMatch(/\bv0\.1\b/);
+  });
 });

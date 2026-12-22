@@ -1,6 +1,6 @@
 {
   "name": "least-squares-plus",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Zero-dependency TypeScript and JavaScript library for weighted least-squares (L2) and least-absolute-error (L1) adjustments — surveying traverses and networks, triangles, best-fit shapes, and curves.",
   "keywords": [
     "least-squares",

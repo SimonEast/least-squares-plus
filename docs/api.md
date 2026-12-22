@@ -77,11 +77,11 @@ errors. For concepts and examples, follow the Learn and Guide links in each entr
 </div>
 
 ```ts
-export const VERSION: '0.1.0';
+export const VERSION: '1.0.0';
 ```
 
 <p class="api-desc">
-String constant holding the current package version (<code>'0.1.0'</code>). Useful
+String constant holding the current package version (<code>'1.0.0'</code>). Useful
 for logging which library version produced an adjustment report.
 </p>
 <ul class="api-meta">
@@ -783,7 +783,7 @@ exact match on Kabsch SVD rigid polygon fit (<code>0</code> delta),
 </li>
 <li class="api-meta-row">
 <span class="api-meta-term">Uncertainty</span>
-<span class="api-meta-detail">Covariance matrices, error ellipses, and chi-square tests are not yet included in v0.1.</span>
+<span class="api-meta-detail">Covariance matrices, error ellipses, and chi-square tests are not yet included in v1.0.</span>
 </li>
 </ul>
 <p>

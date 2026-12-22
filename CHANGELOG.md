@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-22
+
+### Added
+- **Standardized residuals across every solver and helper**: Added signed `standardizedResiduals` / `standardizedResidual` (`residual / tolerance`, or `0` for locked measurements) to `adjust()`, `adjustRightTriangle()`, `adjustTraverse()`, `adjustNetwork()`, `fitPolygon()`, `fitLinear()`, `fitLinearL1()`, `fitPolynomial()`, and `fitNonlinear()` so blunder checks work consistently across units.
+- **Independent NumPy & SciPy cross-verification**: Added a 17-case automated cross-library check (`scripts/cross-verify-scipy.py` and `tests/cross-library-verification.test.ts`) verifying all 7 solver domains against NumPy 2.1.3 and SciPy 1.15.2.
+- **VitePress documentation & interactive calculator site (`docs/`)**:
+  - Replaced the static two-page site with a full VitePress site featuring Quick Starts, 6 progressive Learn chapters, Excel/Case-Study/Surveying guides, interactive `<DocsVisual />` diagrams, local search, bold headings, custom favicon, and dark mode (`appearance: true`).
+  - Accessible Tab/Esc paste handling, live **Show code** snippet previews matching the active calculator state, and clean-room UX improvements including the top-nav **Learn** dropdown (**Start & Guides** + **Concepts**) and task-first homepage hero lead copy.
+
+### Changed
+- Promoted package and `VERSION` export from `0.1.0` to `1.0.0`, aligning jsDelivr CDN examples to `@1/+esm` and updating `docs/start-code.md` with verbatim Node 22 output including `standardizedResiduals`.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added
@@ -24,5 +36,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Zero-dependency local preview server (`npm run serve`) and release runbook (`docs/RELEASE.md`).
 - **Automated Test Suite**: 14 test files / 210 tests covering core math, surveying traverses and networks, triangles, polygons, curves, packaging, strict XML 1.0 SVG validation, and `happy-dom` browser DOM integration.
 
-[Unreleased]: https://github.com/SimonEast/least-squares-plus/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/SimonEast/least-squares-plus/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/SimonEast/least-squares-plus/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/SimonEast/least-squares-plus/releases/tag/v0.1.0

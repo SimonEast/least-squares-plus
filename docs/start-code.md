@@ -86,6 +86,11 @@ Exact output from Node 22:
     "b": -0.06484686584764088,
     "c": 4.82280881897168e-13
   },
+  "standardizedResiduals": {
+    "a": -0.4745208608814977,
+    "b": -0.6484686584764088,
+    "c": 0
+  },
   "cost": 0.645681648437911,
   "converged": true,
   "stopReason": "step-tolerance",
@@ -93,7 +98,7 @@ Exact output from Node 22:
 }
 ```
 
-Look at `values` for the cleaned-up sides, `residuals` for each correction, and `converged: true` to confirm the solver finished cleanly (explained in [Convergence](./learn-core.html#convergence)).
+Look at `values` for the cleaned-up sides, `residuals` for each correction, `standardizedResiduals` for each correction measured in tolerances (`0` when locked), and `converged: true` to confirm the solver finished cleanly (explained in [Convergence](./learn-core.html#convergence)).
 
 ## Alternative: zero-install HTML file (jsDelivr CDN) {#browser-cdn}
 
@@ -105,7 +110,7 @@ Do not want to install Node.js? Save this as `triangle.html`, double-click it to
   <body>
     <p>Open the browser console (F12) to view the result.</p>
     <script type="module">
-      import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@0.1/+esm';
+      import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@1/+esm';
 
       const result = adjustRightTriangle({
         a: { value: 3.0, tolerance: 0.1 },

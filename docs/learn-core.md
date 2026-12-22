@@ -212,7 +212,7 @@ Because the valley slopes change as you move, the solver cannot jump straight to
 - **Tiny L1 smoothing floor (`1e-6`):** Plain absolute value has a sharp V-shaped corner at zero **Residual** that makes downhill steps bounce. The solver rounds that corner with a tiny floor of `1e-6` on the scaled **Residual** (`|r / tol|`, equivalent to `1e-12` when squared). Against exact linear programming, answers still match to within about `1e-6`.
 - **Estimated slopes when no `jacobian` is given:** When you do not supply exact formulas for how a model moves, the solver nudges each parameter up and down by a tiny step (`cbrt(eps) × max(1, |p|)`, about `6.06e-6` at scale 1) and takes the middle slope (central finite differences).
 - **Unweighted `rSquared` on curve fits:** Even when you choose `'l1'` or Huber loss, `rSquared` (the share of spread in `y` explained by the line, from 0 to 1) still uses standard squared gaps. That number can look lower when the solver wisely ignores a huge outlier.
-- **No formal uncertainty output yet:** Standard errors, covariance matrices, error ellipses, and chi-square pass/fail tests are not included in v0.1. Check `converged`, `stopReason`, `cost`, and each **Residual** to judge fit quality.
+- **No formal uncertainty output yet:** Standard errors, covariance matrices, error ellipses, and chi-square pass/fail tests are not included in v1.0. Check `converged`, `stopReason`, `cost`, and each **Residual** to judge fit quality.
 
 Every solver domain is cross-checked against **NumPy 2.1.3** and **SciPy 1.15.2** in `scripts/cross-verify-scipy.py` and locked into Vitest regression tests:
 

@@ -46,7 +46,7 @@ export interface SolverOptions {
   initialDamping?: number;
 }
 
-/** Lean v0.1 diagnostics returned by every solver and domain helper. */
+/** Lean diagnostics returned by every solver and domain helper. */
 export interface CoreDiagnostics {
   /** `true` if the solver reached a convergence threshold before `maxIterations`. */
   converged: boolean;

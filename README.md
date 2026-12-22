@@ -65,7 +65,7 @@ You can also load the library straight from [jsDelivr](https://www.jsdelivr.com/
 
 ```html
 <script type="module">
-  import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@0.1/+esm';
+  import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@1/+esm';
 
   const tri = adjustRightTriangle({
     a: { value: 3.0, tolerance: 0.1 },
@@ -416,7 +416,7 @@ Every function also returns these four diagnostic fields:
 - **Rigid polygon L2 fit:** matches exact Kabsch / Procrustes SVD with `0` difference.
 - **L1, Huber (`k = 1.345`), locked triangle, traverse, and multi-loop network:** match within `1.1e-8` to `9.7e-6` (the largest gap comes from penalty-locked bearings).
 
-Deliberate v0.1 shortcuts:
+Deliberate v1.0 shortcuts:
 
 - **2D flat Easting/Northing** (no Earth curvature, ellipsoid, or map-projection scale factor).
 - **L1 IRLS smoothing floor (`1e-6` on `|residual / tolerance|`, `1e-12` squared)** to keep downhill steps stable near zero.
