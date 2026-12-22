@@ -7,6 +7,7 @@
  */
 
 const HUBER_DEFAULT_K = 1.345;
+const SNIPPET_INSTALL_HEADER = '// Run: npm install least-squares-plus  (save as adjust.mjs)';
 
 /** Format a loss mode selector value as valid JS literal syntax. */
 export function formatLossJs(loss) {
@@ -135,6 +136,7 @@ export function createShowCodeWidget(getSnippet) {
 export function buildTriangleSnippet(inputs, options = {}) {
   const lossJs = formatLossJs(options.loss);
   return [
+    SNIPPET_INSTALL_HEADER,
     "import { adjustRightTriangle } from 'least-squares-plus';",
     '',
     'const result = adjustRightTriangle(',
@@ -161,6 +163,7 @@ export function buildPolygonSnippet(rows, options = {}) {
     (r) => `  { east: ${fmtNum(r.targetEast)}, north: ${fmtNum(r.targetNorth)} },`,
   );
   return [
+    SNIPPET_INSTALL_HEADER,
     "import { fitPolygon } from 'least-squares-plus';",
     '',
     'const measured = [',
@@ -186,6 +189,7 @@ export function buildCurveSnippet(rows, options = {}) {
 
   if (model === 'linear-l1') {
     return [
+      SNIPPET_INSTALL_HEADER,
       "import { fitLinearL1 } from 'least-squares-plus';",
       '',
       'const result = fitLinearL1(',
@@ -199,6 +203,7 @@ export function buildCurveSnippet(rows, options = {}) {
 
   if (model === 'linear-huber') {
     return [
+      SNIPPET_INSTALL_HEADER,
       "import { fitLinear } from 'least-squares-plus';",
       '',
       'const result = fitLinear(',
@@ -213,6 +218,7 @@ export function buildCurveSnippet(rows, options = {}) {
   if (model === 'polynomial') {
     const lossJs = formatLossJs(options.loss);
     return [
+      SNIPPET_INSTALL_HEADER,
       "import { fitPolynomial } from 'least-squares-plus';",
       '',
       'const result = fitPolynomial(',
@@ -226,6 +232,7 @@ export function buildCurveSnippet(rows, options = {}) {
   }
 
   return [
+    SNIPPET_INSTALL_HEADER,
     "import { fitLinear } from 'least-squares-plus';",
     '',
     'const result = fitLinear(',
@@ -252,6 +259,7 @@ export function buildFormulaSnippet(presetId, values, tolerances, options = {}) 
   }
 
   return [
+    SNIPPET_INSTALL_HEADER,
     "import { adjust } from 'least-squares-plus';",
     '',
     'const result = adjust(',
@@ -304,6 +312,7 @@ export function buildTraverseSnippet(legs, options = {}) {
   optLines.push(`  distanceScaling: '${scaling}',`);
 
   return [
+    SNIPPET_INSTALL_HEADER,
     `import { ${imports} } from 'least-squares-plus';`,
     '',
     'const legs = [',
@@ -340,6 +349,7 @@ export function buildNetworkSnippet(fixedPoints, legs, options = {}) {
 
   const scaling = options.distanceScaling === 'proportional' ? 'proportional' : 'absolute';
   return [
+    SNIPPET_INSTALL_HEADER,
     `import { ${imports} } from 'least-squares-plus';`,
     '',
     'const fixedPoints = {',

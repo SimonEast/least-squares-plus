@@ -15,7 +15,7 @@ Every tool in `least-squares-plus` speaks the same small set of words. Learn the
 
 **The concept:** A **Measurement** is a raw field value fed into an adjustment — such as a side length, a **Bearing**, a horizontal distance, or a sensor reading.
 
-In code, a Measurement is often written as a small object pairing its measured value with how much wiggle room it has: `{ value: 4.1, tolerance: 0.1 }`.
+In code, a Measurement is often written as a small object pairing its measured value with how much wiggle room (allowed error) it has: `{ value: 4.1, tolerance: 0.1 }`.
 
 ::: details Common textbook names for these terms
 Surveying and statistics textbooks sometimes use slightly different words for the same ideas:
@@ -85,7 +85,7 @@ standardizedResidual = residual / tolerance
 Because the units cancel out, you can compare bearings in degrees, distances in metres, and sensor readings in volts on the same scale:
 
 - Between `-1` and `+1`: the reading moved less than its expected wiggle room.
-- Past `±2` or `±3`: worth checking for a typo, bumped peg, or misread mark.
+- Past `±2` or `±3`: worth checking for a typo, bumped peg (survey stake knocked out of place), or misread mark.
 - Locked Measurements (`tolerance: 0`): always report `0` (never `NaN` or `Infinity`).
 
 In [`adjustTraverse`](./api.html#adjustTraverse) and [`adjustNetwork`](./api.html#adjustNetwork), the solver divides by the *effective* Tolerance (after applying `distanceScaling: 'proportional'` or `lockBearings`). In [`fitPolygon`](./api.html#fitPolygon), each corner reports `distance / tolerance` (always zero or positive).

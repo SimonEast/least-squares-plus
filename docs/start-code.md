@@ -105,7 +105,7 @@ Do not want to install Node.js? Save this as `triangle.html`, double-click it to
   <body>
     <p>Open the browser console (F12) to view the result.</p>
     <script type="module">
-      import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@0.1.0/+esm';
+      import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@0.1/+esm';
 
       const result = adjustRightTriangle({
         a: { value: 3.0, tolerance: 0.1 },

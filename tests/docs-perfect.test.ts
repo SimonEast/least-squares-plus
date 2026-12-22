@@ -176,4 +176,62 @@ describe('/perfect-docs automated checks (VitePress)', () => {
       expect(md, `Missing link to ${target}`).toContain(target);
     }
   });
+
+  test('docs/guide-excel.md lists exact live Excel paste columns (including 6-column Fenceline Fit) and native browser D.MMSS note', () => {
+    const excelMd = readFileSync(resolve(DOCS_DIR, 'guide-excel.md'), 'utf8');
+
+    // Exact live tab names (no stale Polygon / Curves labels in the table)
+    for (const label of ['**Line & Curve Fit**', '**Traverse**', '**Network**', '**Fenceline Fit**']) {
+      expect(excelMd, `Missing live tab label ${label} in docs/guide-excel.md`).toContain(label);
+    }
+    expect(excelMd).not.toMatch(/^\|\s*\*\*Polygon\*\*\s*\|/m);
+    expect(excelMd).not.toMatch(/^\|\s*\*\*Curves\*\*\s*\|/m);
+
+    // Exact 6-column Fenceline Fit order matching runPolygonFitDemo()
+    const fenceRow = excelMd.split('\n').find((line) => line.startsWith('| **Fenceline Fit** |'));
+    expect(fenceRow, 'Expected Fenceline Fit table row').toBeDefined();
+    for (const col of ['Label', 'Measured East', 'Measured North', 'Target East', 'Target North', 'Tolerance']) {
+      expect(fenceRow, `Fenceline Fit row missing column "${col}"`).toContain(col);
+    }
+
+    // Native browser D.MMSS default note in Step 3
+    expect(excelMd).toMatch(/default to\s+\*\*`D\.MMSS`/i);
+    expect(excelMd).toMatch(/only needed when writing JavaScript\/TypeScript code/i);
+  });
+
+  test('docs/start-web.md uses exact live homepage calculator tab names', () => {
+    const webMd = readFileSync(resolve(DOCS_DIR, 'start-web.md'), 'utf8');
+    for (const label of [
+      '**Line & Curve Fit**',
+      '**Traverse**',
+      '**Network**',
+      '**Fenceline Fit**',
+      '**Right Triangle**',
+      '**Formula Examples**',
+    ]) {
+      expect(webMd, `Missing live tab label ${label} in docs/start-web.md`).toContain(label);
+    }
+  });
+
+  test('docs/start-code.md uses the standardized @0.1/+esm jsDelivr CDN URL', () => {
+    const startCodeMd = readFileSync(resolve(DOCS_DIR, 'start-code.md'), 'utf8');
+    expect(startCodeMd).toContain('https://cdn.jsdelivr.net/npm/least-squares-plus@0.1/+esm');
+    expect(startCodeMd).not.toContain('least-squares-plus@0.1.0/+esm');
+  });
+
+  test('docs/learn-*.md pair recurring English idioms with literal wording for ESL readers', () => {
+    const checks: Array<[string, RegExp]> = [
+      ['learn-why.md', /creep in\s*\([^)]+\)/i],
+      ['learn-core.md', /wiggle room\s*\([^)]+\)/i],
+      ['learn-core.md', /bumped peg\s*\([^)]+\)/i],
+      ['learn-loss.md', /yank\s*\([^)]+\)/i],
+      ['learn-loss.md', /shrugs off\s*\([^)]+\)/i],
+      ['learn-curves.md', /veers off fast:\s*turns sharply away/i],
+      ['learn-shapes.md', /bumped peg\s*\([^)]+\)/i],
+    ];
+    for (const [file, pattern] of checks) {
+      const md = readFileSync(resolve(DOCS_DIR, file), 'utf8');
+      expect(md, `Expected literal explanation beside idiom in docs/${file}`).toMatch(pattern);
+    }
+  });
 });

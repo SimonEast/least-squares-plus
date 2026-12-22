@@ -57,7 +57,7 @@ import {
 } from 'least-squares-plus';
 ```
 
-There are no Node-only imports (`fs`, `path`, `process`, or `Buffer`), so browser builds work out of the box.
+There are no Node-only imports (`fs`, `path`, `process`, or `Buffer`), so browser builds work out of the box. In Node.js, save your script with a `.mjs` extension (or add `"type": "module"` to your `package.json`) so `import` works cleanly.
 
 ### Drop into any HTML page (no build step)
 
@@ -160,7 +160,7 @@ Surveying plans often write angles in **D.MMSS** format, where degrees, minutes,
 ```js
 import { dms, toDms } from 'least-squares-plus';
 
-const decimal = dms(45.3015);                // 45.50416666666667
+const decimal = dms(45.3015);                // 45.504166666666656
 const back = toDms(decimal);                 // 45.3015
 const rounded = toDms(dms(45.3015467), 2);   // 45.301547 (secondDecimals defaults to 4; allowed: 0 to 10)
 

@@ -5,13 +5,13 @@ description: Compare L2 (Least Squares), L1 (Least Absolute Error), and Huber lo
 
 # 3. L2 vs L1 vs Huber: Handling Noise and Blunders
 
-One mistyped number can yank a standard least-squares fit wildly off course. Choosing the right loss mode tells the solver how hard a big miss is allowed to pull.
+One mistyped number can yank (pull sharply) a standard least-squares fit wildly off course. Choosing the right loss mode tells the solver how hard a big miss is allowed to pull.
 
 **Builds on:** [Measurement](./learn-core.html#measurement), [Tolerance](./learn-core.html#tolerance), and [Residual](./learn-core.html#residual).
 
 ## The problem: one typo ruins an average {#tug-of-war}
 
-Imagine measuring the width of a room five times with a tape measure that has a `0.02 m` (2 cm) wiggle room:
+Imagine measuring the width of a room five times with a tape measure that has a `0.02 m` (2 cm) wiggle room (allowed error):
 
 `4.01, 4.00, 3.99, 4.02, 5.00`
 
@@ -107,7 +107,7 @@ On a single repeated measurement like this room width, **L2** literally equals t
 
 ## Why L2 beats L1 once blunders are removed {#why-l2-beats-l1}
 
-If L1 shrugs off typos, why not leave L1 turned on all the time? On clean data with normal random wobble, **L2 is the better final fit** for three reasons:
+If L1 shrugs off (mostly ignores) typos, why not leave L1 turned on all the time? On clean data with normal random wobble, **L2 is the better final fit** for three reasons:
 
 - **Uses every reading smoothly:** L2 balances information from every Measurement in your table. L1 mainly leans on the middle readings and ignores exact small differences among the rest.
 - **Lowest scatter:** When readings have typical bell-curve noise, L2 produces the tightest, most repeatable estimate across repeated surveys or lab runs.
