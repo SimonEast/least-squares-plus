@@ -131,4 +131,18 @@ describe('README.md quality and runnable JS examples', () => {
     expect(metrics.maxBearingRes).toBeLessThan(0.1);
     expect(metrics.maxDistRes).toBeLessThan(0.1);
   });
+
+  test('README.md documents .mjs / "type": "module" under Install and import', () => {
+    const sectionMatch = readme.match(/## Install and import([\s\S]*?)## Key ideas/);
+    expect(sectionMatch, 'Expected Install and import section in README.md').not.toBeNull();
+    const section = sectionMatch![1];
+    expect(section).toContain('.mjs');
+    expect(section).toContain('"type": "module"');
+  });
+
+  test('README.md dms(45.3015) comment matches exact Node 22 output', () => {
+    const match = readme.match(/const decimal = dms\(45\.3015\);\s*\/\/\s*([0-9.]+)/);
+    expect(match, 'Expected dms(45.3015) comment in README.md').not.toBeNull();
+    expect(match![1]).toBe('45.504166666666656');
+  });
 });

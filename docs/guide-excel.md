@@ -15,10 +15,10 @@ Highlight only the number columns you need inside Excel or Google Sheets. Leave 
 
 | Calculator tab | Column order to copy | Notes |
 | --- | --- | --- |
-| **Curves** | `x`, `y`, `tolerance` (optional) | One data point per row. Leave `tolerance` blank to default to `1`. |
-| **Traverse** | `bearing`, `distance`, `bearingTolerance`, `distanceTolerance` | One **Leg** per row in order around the loop. |
-| **Network** | `from`, `to`, `bearing`, `distance` | Include exact **Station** names matching your **Fixed Points**. |
-| **Polygon** | `east`, `north`, `tolerance` (optional) | Paste measured corners and target corners in matching row order. |
+| **Line & Curve Fit** | `x`, `y`, `Tolerance` (optional) | One data point per row. Leave `Tolerance` blank to default to `1`. |
+| **Traverse** | `Bearing`, `Distance`, `Bearing Tolerance` (optional), `Distance Tolerance` (optional) | One **Leg** per row in order around the loop. Both tolerances default to `0.01`. |
+| **Network** | **Fixed Points:** `Station`, `East`, `North`<br>**Legs:** `From`, `To`, `Bearing` (optional), `Distance` (optional), `Bearing Tolerance` (optional), `Distance Tolerance` (optional) | Two separate paste boxes. Each **Leg** needs a **Bearing**, a distance, or both. Use exact **Station** names matching your **Fixed Points**. |
+| **Fenceline Fit** | `Label`, `Measured East`, `Measured North`, `Target East`, `Target North`, `Tolerance` (optional) | One paired corner per row (6 columns). Leave `Tolerance` blank to default to `1`. |
 
 When you copy cells from Excel, the clipboard uses a tab character between columns and a newline between rows. That format pastes directly into the calculator tables without any retyping.
 
@@ -35,10 +35,10 @@ Measured the same thing twice? Check [When you can enter a Measurement twice](./
 
 ## Step 3: Check `D.MMSS` vs decimal Bearings {#dms-vs-decimal}
 
-Survey plans often store angles in [**D.MMSS**](./learn-surveying.html#bearings-and-dms) format where `45.3015` means 45° 30' 15". All library functions expect decimal **Bearings** from `0` to `360` clockwise from North.
+Survey plans often store angles in [**D.MMSS**](./learn-surveying.html#bearings-and-dms) format where `45.3015` means 45° 30' 15".
 
-- If your sheet has decimal degrees (`45.5042`), use them directly.
-- If your sheet has `D.MMSS` values (`45.3015`), convert them in code with [`dms()`](./api.html#dms) on the way in and [`toDms()`](./api.html#toDms) on the way out.
+- **In the browser calculators:** **Traverse** and **Network** default to **`D.MMSS` (`45.3015`)** natively, with a toggle to switch to decimal degrees (`45.5042`). You can paste `D.MMSS` straight from Excel without converting it first.
+- **In JavaScript/TypeScript code:** [`dms()`](./api.html#dms) and [`toDms()`](./api.html#toDms) are only needed when writing JavaScript/TypeScript code. Library functions expect decimal **Bearings** from `0` to `360` clockwise from North.
 - Do not mix both formats in the same column. A value like `45.75` throws an error in [`dms()`](./api.html#dms) because minutes cannot be `75`.
 
 ## Step 4: Lock trusted rows with Tolerance `0` {#lock-rows}

@@ -98,7 +98,7 @@ console.log({
   deg2At0_5: deg2.predict(0.5), // 1.26  (true value: 1.25)
   deg5At0_5: deg5.predict(0.5), // 0.676 (dips far below!)
   deg2At5_5: deg2.predict(5.5), // 31.137 (true value: 31.25)
-  deg5At5_5: deg5.predict(5.5), // 27.083 (veers off fast!)
+  deg5At5_5: deg5.predict(5.5), // 27.083 (veers off fast: turns sharply away from the true curve!)
 });
 ```
 

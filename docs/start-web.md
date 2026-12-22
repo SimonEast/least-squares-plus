@@ -13,12 +13,12 @@ Go to the [Calculators Playground](./index.html#playground) and choose the tab t
 
 | Calculator tab | Use it for | Matching library export |
 | --- | --- | --- |
-| **Curves** | Fitting a straight line or curve through X/Y rows | [`fitLinear`](./api.html#fitLinear), [`fitLinearL1`](./api.html#fitLinearL1), [`fitPolynomial`](./api.html#fitPolynomial) |
+| **Line & Curve Fit** | Fitting a straight line or curve through X/Y rows | [`fitLinear`](./api.html#fitLinear), [`fitLinearL1`](./api.html#fitLinearL1), [`fitPolynomial`](./api.html#fitPolynomial) |
 | **Traverse** | Closing a single loop of **Legs** back onto a **Fixed Point** | [`adjustTraverse`](./api.html#adjustTraverse) |
 | **Network** | Balancing multi-loop blocks with cross-ties | [`adjustNetwork`](./api.html#adjustNetwork) |
-| **Polygon** | Aligning measured corners onto target corners without stretching | [`fitPolygon`](./api.html#fitPolygon) |
-| **Triangle** | Making three sides of a right-angle triangle agree | [`adjustRightTriangle`](./api.html#adjustRightTriangle) |
-| **Formulas** | Checking any custom relationship between numbers | [`adjust`](./api.html#adjust) |
+| **Fenceline Fit** | Aligning measured corners onto target corners without stretching | [`fitPolygon`](./api.html#fitPolygon) |
+| **Right Triangle** | Making three sides of a right-angle triangle agree | [`adjustRightTriangle`](./api.html#adjustRightTriangle) |
+| **Formula Examples** | Checking any custom relationship between numbers | [`adjust`](./api.html#adjust) |
 
 ## Step 2: Type values or paste from Excel {#enter-data}
 

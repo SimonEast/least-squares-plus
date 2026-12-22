@@ -17,10 +17,13 @@ import {
  */
 function expectValidEsModuleSnippet(snippet: string): string {
   const lines = snippet.split('\n');
-  const importMatch = lines[0]?.match(/^import \{ ([A-Za-z0-9_,\s]+) \} from 'least-squares-plus';$/);
-  expect(importMatch, `Invalid import header:\n${lines[0]}`).not.toBeNull();
+  expect(lines[0], `Expected leading install/.mjs comment:\n${lines[0]}`).toBe(
+    '// Run: npm install least-squares-plus  (save as adjust.mjs)',
+  );
+  const importMatch = lines[1]?.match(/^import \{ ([A-Za-z0-9_,\s]+) \} from 'least-squares-plus';$/);
+  expect(importMatch, `Invalid import header:\n${lines[1]}`).not.toBeNull();
 
-  const body = lines.slice(1).join('\n');
+  const body = lines.slice(2).join('\n');
   // Provide stub bindings for every imported name so vm.Script parses cleanly.
   const stub = `const { ${importMatch![1]} } = {};\n`;
   expect(() => new vm.Script(stub + body)).not.toThrow();

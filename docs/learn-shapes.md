@@ -5,7 +5,7 @@ description: Adjust right triangles and align measured polygons or fencelines wi
 
 # 6. Triangles, Polygons & Rigid Best-Fit
 
-Tape a right-angle corner or compare a surveyed fenceline against a title plan. Keep the true shape solid while finding the best fit and spotting any bumped peg.
+Tape a right-angle corner or compare a surveyed fenceline against a title plan. Keep the true shape solid while finding the best fit and spotting any bumped peg (survey stake knocked out of place).
 
 **Builds on:** [Measurement](./learn-core.html#measurement), [Tolerance](./learn-core.html#tolerance), [Residual](./learn-core.html#residual), and [L2 vs L1 vs Huber](./learn-loss.html#l2).
 

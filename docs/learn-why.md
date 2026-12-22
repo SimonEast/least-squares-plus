@@ -9,7 +9,7 @@ Every real-world measurement has a little wobble. Measure the same thing twice a
 
 ## The problem: reality is slightly messy {#the-problem}
 
-No ruler, scale, stopwatch, or survey instrument is perfect. Small nudges creep in every time you take a reading:
+No ruler, scale, stopwatch, or survey instrument is perfect. Small nudges creep in (gradually appear) every time you take a reading:
 
 - **Surveying a fence boundary:** Tape tension, heat, and slope change a length by a few millimetres each time you pull it.
 - **Weighing kitchen ingredients:** Digital scales wobble by a gram or two depending on where the bowl sits.
