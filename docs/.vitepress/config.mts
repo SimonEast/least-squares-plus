@@ -16,8 +16,12 @@ export default defineConfig({
   // Keep internal repo notes in docs/ out of the published website.
   srcExclude: ['RELEASE.md', 'closure plan.md'],
 
-  // Light-only initially so custom SVG plots and .api-* colours keep crisp contrast.
-  appearance: false,
+  // Phased dark mode: Markdown/API pages follow --vp-c-* tokens; unadapted interactive cards stay on a crisp light surface.
+  appearance: true,
+
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/least-squares-plus/favicon.svg' }],
+  ],
 
   themeConfig: {
     nav: [

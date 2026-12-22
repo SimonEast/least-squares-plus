@@ -8,7 +8,9 @@ const DOCS_DIR = resolve(REPO_ROOT, 'docs');
 const PLAYGROUND_JS_DIR = resolve(DOCS_DIR, 'playground');
 const SITE_INDEX_MD = resolve(DOCS_DIR, 'index.md');
 const SITE_API_MD = resolve(DOCS_DIR, 'api.md');
-const SITE_FAVICON = resolve(DOCS_DIR, 'favicon.svg');
+const SITE_FAVICON = resolve(DOCS_DIR, 'public', 'favicon.svg');
+const LEGACY_FAVICON = resolve(DOCS_DIR, 'favicon.svg');
+const DIST_DIR = resolve(DOCS_DIR, '.vitepress', 'dist');
 const VITEPRESS_CONFIG = resolve(DOCS_DIR, '.vitepress', 'config.mts');
 const THEME_CSS = resolve(DOCS_DIR, '.vitepress', 'theme', 'custom.css');
 const PLAYGROUND_VUE = resolve(DOCS_DIR, '.vitepress', 'theme', 'components', 'PlaygroundApp.vue');
@@ -37,7 +39,7 @@ describe('VitePress site files and component structure', () => {
   test.each([
     ['docs/index.md', SITE_INDEX_MD],
     ['docs/api.md', SITE_API_MD],
-    ['docs/favicon.svg', SITE_FAVICON],
+    ['docs/public/favicon.svg', SITE_FAVICON],
     ['docs/.vitepress/config.mts', VITEPRESS_CONFIG],
     ['docs/.vitepress/theme/custom.css', THEME_CSS],
     ['docs/.vitepress/theme/components/PlaygroundApp.vue', PLAYGROUND_VUE],
@@ -164,5 +166,85 @@ describe('Theme CSS, copy hygiene, README link, and npm packing', () => {
     expect(packedPaths.some((p) => p.startsWith('docs/'))).toBe(false);
     expect(packedPaths.some((p) => p.startsWith('.github/'))).toBe(false);
     expect(packedPaths.some((p) => p.startsWith('scripts/'))).toBe(false);
+  });
+});
+
+describe('Ticket 29: phased dark mode, bold headings, CSS baseline, and favicon', () => {
+  test('config.mts enables appearance: true and links /least-squares-plus/favicon.svg in head', () => {
+    const config = readIfPresent(VITEPRESS_CONFIG);
+    expect(config).toMatch(/\bappearance:\s*true\b/);
+    expect(config).toMatch(/head:\s*\[[\s\S]*?rel:\s*['"]icon['"][\s\S]*?href:\s*['"]\/least-squares-plus\/favicon\.svg['"]/);
+  });
+
+  test('favicon is moved from docs/favicon.svg to docs/public/favicon.svg and emitted into dist/', () => {
+    expect(existsSync(LEGACY_FAVICON)).toBe(false);
+    expect(existsSync(SITE_FAVICON)).toBe(true);
+    expect(existsSync(resolve(DIST_DIR, 'favicon.svg'))).toBe(true);
+
+    const builtIndex = readIfPresent(resolve(DIST_DIR, 'index.html'));
+    expect(builtIndex).toMatch(/<link[^>]+rel=["']icon["'][^>]+href=["']\/least-squares-plus\/favicon\.svg["']/);
+  });
+
+  test('custom.css maps shared theme tokens to VitePress --vp-c-* tokens and sets dark brand overrides', () => {
+    const css = readIfPresent(THEME_CSS);
+    expect(css).toMatch(/--bg:\s*var\(--vp-c-bg\)/);
+    expect(css).toMatch(/--surface:\s*var\(--vp-c-bg\)/);
+    expect(css).toMatch(/--surface-alt:\s*var\(--vp-c-bg-soft\)/);
+    expect(css).toMatch(/--text:\s*var\(--vp-c-text-1\)/);
+    expect(css).toMatch(/--muted:\s*var\(--vp-c-text-2\)/);
+    expect(css).toMatch(/--border:\s*var\(--vp-c-divider\)/);
+    expect(css).toMatch(/--accent:\s*var\(--vp-c-brand-1\)/);
+    expect(css).toMatch(/\.dark\s*\{[^}]*--vp-c-brand-1:/s);
+    expect(css).toMatch(/\.dark\s*\{[^}]*--vp-c-brand-2:/s);
+    expect(css).toMatch(/\.dark\s*\{[^}]*--vp-c-brand-3:/s);
+  });
+
+  test('custom.css restores bold headings and includes non-clashing simon-vitepress.scss baseline tweaks', () => {
+    const css = readIfPresent(THEME_CSS);
+    // Bold headings (700)
+    expect(css).toMatch(/\.vp-doc\s+h1,\s*\.vp-doc\s+h2,\s*\.vp-doc\s+h3,\s*\.vp-doc\s+h4\s*\{[^}]*font-weight:\s*700/s);
+    // Active top nav border & sidebar spacing
+    expect(css).toMatch(/\.VPNavBarMenuLink\.active\s*\{[^}]*border-bottom:\s*1px\s+solid\s+var\(--vp-c-brand-1\)/s);
+    expect(css).toMatch(/\.VPSidebar\s+\.group\s*\{[^}]*padding-top:\s*12px\s*!important/s);
+    expect(css).toMatch(/\.VPSidebar\s+\.VPSidebarItem\.level-0\s*\{[^}]*padding-bottom:\s*12px/s);
+    // Narrow outline dropdown fix
+    expect(css).toMatch(/@media\s*\(min-width:\s*960px\)\s*\{[^}]*\.VPLocalNavOutlineDropdown\s*>\s*\.items\s*\{[^}]*width:\s*auto/s);
+    // Prose/table readability, captions, last-updated, kbd, and print rules
+    expect(css).toMatch(/\.vp-doc\s+h1\s*\{[^}]*line-height:\s*1\.1\b/s);
+    expect(css).toMatch(/\.vp-doc\s+p,\s*\.vp-doc\s+li\s*\{[^}]*line-height:\s*1\.75\b/s);
+    expect(css).toMatch(/\.vp-doc\s+td\s*\{[^}]*vertical-align:\s*top/s);
+    expect(css).toMatch(/table\s*>\s*caption[\s\S]*?color:\s*var\(--vp-c-text-3\)/);
+    expect(css).toMatch(/\.VPLastUpdated\.VPLastUpdated\s*\{[^}]*font-size:\s*11px/s);
+    expect(css).toMatch(/\.VPDoc\s+kbd\s*\{/);
+    expect(css).toMatch(/@media\s+print\s*\{[\s\S]*?\.VPNav\s+\.content-body[\s\S]*?\.VPLocalNav[\s\S]*?\.VPSidebar/);
+    // Must NOT flatten monospace inline code fonts
+    expect(css).not.toMatch(/html\s+\.vp-doc\s+code\s*\{\s*font-family:\s*inherit/);
+  });
+
+  test('custom.css isolates .playground-card and .docs-figure on a crisp light surface in .dark mode', () => {
+    const css = readIfPresent(THEME_CSS);
+    const darkSurfaceMatch = css.match(/\.dark\s+\.playground-card,\s*\.dark\s+\.docs-figure\s*\{([^}]*)\}/s);
+    expect(darkSurfaceMatch, 'Expected .dark .playground-card, .dark .docs-figure block').not.toBeNull();
+    const block = darkSurfaceMatch?.[1] ?? '';
+
+    expect(block).toMatch(/background:\s*#ffffff\b/i);
+    expect(block).toMatch(/color:\s*#18201c\b/i);
+    expect(block).toMatch(/border-color:\s*var\(--vp-c-divider\)/);
+    for (const token of [
+      '--bg',
+      '--surface',
+      '--surface-alt',
+      '--surface-soft',
+      '--text',
+      '--muted',
+      '--border',
+      '--accent',
+      '--accent-soft',
+      '--accent-hover',
+      '--danger',
+      '--danger-soft',
+    ]) {
+      expect(block, `Expected light-mode reset for ${token} inside .dark card block`).toContain(`${token}:`);
+    }
   });
 });

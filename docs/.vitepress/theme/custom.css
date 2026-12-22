@@ -5,18 +5,29 @@
  */
 
 :root {
-  --bg: #f6f7f5;
-  --surface: #ffffff;
-  --text: #18201c;
-  --muted: #526159;
-  --accent: #0f6b53;
-  --border: #d8dfda;
-  --danger: #b42318;
+  /* Brand palette (light mode: deep teal-green for crisp contrast on white) */
+  --vp-c-brand-1: #0f6b53;
+  --vp-c-brand-2: #0b5340;
+  --vp-c-brand-3: #0f6b53;
+  --vp-c-brand-soft: #e3f2ed;
 
-  --surface-alt: #eef2ef;
-  --accent-soft: #e3f2ed;
-  --accent-hover: #0b5340;
+  /* Map shared custom properties to VitePress --vp-c-* tokens so light & dark auto-sync */
+  --bg: var(--vp-c-bg);
+  --surface: var(--vp-c-bg);
+  --surface-soft: var(--vp-c-bg-soft);
+  --surface-alt: var(--vp-c-bg-soft);
+  --text: var(--vp-c-text-1);
+  --muted: var(--vp-c-text-2);
+  --accent: var(--vp-c-brand-1);
+  --accent-hover: var(--vp-c-brand-2);
+  --accent-soft: var(--vp-c-brand-soft);
+  --border: var(--vp-c-divider);
+  --danger: #b42318;
   --danger-soft: #fef3f2;
+  /* Keep primary CTA button fill dark green in both modes so #ffffff text passes WCAG AA (>6.5:1) */
+  --btn-primary-bg: #0f6b53;
+  --btn-primary-hover: #0b5340;
+
   --code-bg: #161d19;
   --code-text: #e6efe9;
   --shadow-sm: 0 1px 2px rgba(24, 32, 28, 0.05);
@@ -27,12 +38,140 @@
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --container-max: 1120px;
+}
 
-  /* Map VitePress brand tokens to the Least Squares Plus accent palette */
-  --vp-c-brand-1: var(--accent);
-  --vp-c-brand-2: var(--accent-hover);
-  --vp-c-brand-3: var(--accent);
-  --vp-c-brand-soft: var(--accent-soft);
+.dark {
+  /* Brighter green in dark mode so links, badges, and borders pop against dark backgrounds */
+  --vp-c-brand-1: #34c08f;
+  --vp-c-brand-2: #28a67a;
+  --vp-c-brand-3: #137e62;
+  --vp-c-brand-soft: rgba(52, 192, 143, 0.16);
+  --danger: #f97066;
+  --danger-soft: rgba(240, 68, 56, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Bold Headings & Standard VitePress Baseline (simon-vitepress.scss) ---------- */
+
+/* Restore bold heading weights (VitePress defaults to 600). */
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.vp-doc h4 {
+  font-weight: 700;
+}
+
+/* Active top nav indicator */
+.VPNavBarMenuLink.active {
+  border-bottom: 1px solid var(--vp-c-brand-1);
+}
+
+/* Consistent sidebar spacing */
+.VPSidebar .group {
+  padding-top: 12px !important;
+}
+
+.VPSidebar .VPSidebarItem.level-0 {
+  padding-bottom: 12px;
+}
+
+/* Fix narrow "On This Page" outline dropdown */
+@media (min-width: 960px) {
+  .VPLocalNavOutlineDropdown > .items {
+    width: auto;
+  }
+}
+
+/* Prose & table readability (skip inline code font-family override so monospace tokens stay intact) */
+.vp-doc h1 {
+  line-height: 1.1;
+}
+
+.vp-doc h2,
+.vp-doc h3,
+.vp-doc h4,
+.vp-doc h5,
+.vp-doc h6 {
+  line-height: 1.25;
+}
+
+.vp-doc p,
+.vp-doc li {
+  line-height: 1.75;
+}
+
+.vp-doc td {
+  vertical-align: top;
+}
+
+.vp-doc table > caption,
+.vp-doc .caption {
+  font-size: 85%;
+  color: var(--vp-c-text-3);
+}
+
+.VPLastUpdated.VPLastUpdated {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--vp-c-text-3);
+}
+
+/* Styled <kbd> keycaps for keyboard shortcut hints (Tab / Esc) */
+.VPDoc kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  line-height: 1.2;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+/* Clean print layout */
+@media print {
+  .VPNav .content-body,
+  .VPLocalNav,
+  .VPSidebar {
+    display: none !important;
+  }
+}
+
+/* Clean light-surface fallback in dark mode for not-yet-adapted calculators & hardcoded-hex SVG figures */
+.dark .playground-card,
+.dark .docs-figure {
+  background: #ffffff;
+  color: #18201c;
+  border-color: var(--vp-c-divider);
+  --bg: #f6f7f5;
+  --surface: #ffffff;
+  --surface-soft: #eef2ef;
+  --surface-alt: #eef2ef;
+  --text: #18201c;
+  --muted: #526159;
+  --border: #d8dfda;
+  --accent: #0f6b53;
+  --accent-soft: #e3f2ed;
+  --accent-hover: #0b5340;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --vp-c-text-1: #18201c;
+  --vp-c-text-2: #526159;
+  --vp-c-divider: #d8dfda;
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-soft: #eef2ef;
+  --vp-c-brand-1: #0f6b53;
+  --vp-c-brand-2: #0b5340;
+  --vp-c-brand-soft: #e3f2ed;
+}
+
+.dark .docs-figure {
+  padding: 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--radius-sm);
 }
 
 /* Ensure HTML hidden always beats display: flex / inline-flex / grid rules (e.g. .demo-inline-field). */
@@ -143,14 +282,14 @@
 /* Scope with .vp-doc a.* so VitePress Markdown link styles cannot override button text contrast. */
 .btn-primary,
 .vp-doc a.btn-primary {
-  background: var(--accent);
+  background: var(--btn-primary-bg);
   color: #ffffff;
   text-decoration: none;
 }
 
 .btn-primary:hover,
 .vp-doc a.btn-primary:hover {
-  background: var(--accent-hover);
+  background: var(--btn-primary-hover);
   color: #ffffff;
   text-decoration: none;
 }

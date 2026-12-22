@@ -1,6 +1,6 @@
 # 29 — Phased Dark Mode, Standard VitePress CSS Polish, Bold Headings & Favicon
 
-- **Status:** ready
+- **Status:** resolved
 - **Type:** feature
 - **Review:** auto
 - **Track:** docs-site
@@ -38,16 +38,45 @@ Enable VitePress's built-in light/dark theme toggle (`appearance: true`) using V
 - Migrate SVG plot colors in `docs/playground/svg-plots.js` and `docs/playground/docs-visuals.js` from hardcoded hex values to CSS custom properties (`var(--plot-bg)`, `var(--plot-axis)`, `var(--plot-grid)`, `var(--plot-text)`) and migrate `.playground-card` inputs/tables to native dark tokens.
 
 ## Acceptance Criteria (Phase 1)
-- [ ] `appearance: true` enabled in `docs/.vitepress/config.mts`.
-- [ ] Favicon restored at `docs/public/favicon.svg`, linked in `docs/.vitepress/config.mts` `head`, and present in `docs/.vitepress/dist/favicon.svg` + built HTML.
-- [ ] Bold heading weight (`font-weight: 700`) restored for `.vp-doc` headings (`h1`–`h4`).
-- [ ] Shared theme variables use `--vp-c-*` tokens wherever possible so prose pages, Learn pages, and `api.html` cards (including `.vp-doc a.btn-primary` and `.btn-secondary`) render cleanly in both light and dark modes.
-- [ ] Relevant non-clashing `simon-vitepress.scss` tweaks applied (active nav border, sidebar spacing, outline dropdown width fix, table `vertical-align: top`, `<kbd>` styling, print styles).
-- [ ] Calculators (`.playground-card`) and SVG figures (`.docs-figure`) keep crisp contrast on a clean light surface in `.dark` mode.
-- [ ] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` pass 100%.
+- [x] `appearance: true` enabled in `docs/.vitepress/config.mts`.
+- [x] Favicon restored at `docs/public/favicon.svg`, linked in `docs/.vitepress/config.mts` `head`, and present in `docs/.vitepress/dist/favicon.svg` + built HTML.
+- [x] Bold heading weight (`font-weight: 700`) restored for `.vp-doc` headings (`h1`–`h4`).
+- [x] Shared theme variables use `--vp-c-*` tokens wherever possible so prose pages, Learn pages, and `api.html` cards (including `.vp-doc a.btn-primary` and `.btn-secondary`) render cleanly in both light and dark modes.
+- [x] Relevant non-clashing `simon-vitepress.scss` tweaks applied (active nav border, sidebar spacing, outline dropdown width fix, table `vertical-align: top`, `<kbd>` styling, print styles).
+- [x] Calculators (`.playground-card`) and SVG figures (`.docs-figure`) keep crisp contrast on a clean light surface in `.dark` mode.
+- [x] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` pass 100%.
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first at agreed seam (`testing.md`)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] TDD failing tests first at agreed seam (`testing.md`)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
+
+## Changes made 2026-12-22
+- **Why:** Enable VitePress's built-in light/dark theme toggle (`appearance: true`), map shared CSS tokens to VitePress `--vp-c-*` variables, restore bold `700` heading weights and the SVG favicon, fold in Simon's non-clashing `simon-vitepress.scss` tweaks, and isolate unadapted interactive cards (`.playground-card`, `.docs-figure`) on a crisp light surface in `.dark` mode until Phase 2.
+- **Special things to note:**
+  - `.btn-primary` / `.vp-doc a.btn-primary` uses dedicated `--btn-primary-bg: #0f6b53` and `--btn-primary-hover: #0b5340` in both light and dark modes (WCAG AA `6.46:1` / `9.03:1` with `#ffffff` text), because the brightened dark-mode `--vp-c-brand-1` (`#34c08f`) would only achieve `2.31:1` contrast with white text (while achieving `7.43:1` against VitePress's `#1b1b1f` dark background).
+  - `.dark .playground-card, .dark .docs-figure` explicitly resets all custom tokens (`--bg`, `--surface`, `--surface-soft`, `--surface-alt`, `--text`, `--muted`, `--border`, `--accent`, `--accent-soft`, `--accent-hover`, `--danger`, `--danger-soft`, and `--vp-c-*`) back to light-mode values so nested calculator inputs, tables, buttons, and hardcoded-hex SVG figures remain crisp on the white card.
+  - `docs/playground/*.js` and `src/` were left untouched (Phase 2 native SVG dark mode is out of scope).
+- **Change outline:**
+  - `docs/favicon.svg` → `docs/public/favicon.svg` (moved with `git mv`; emitted to `docs/.vitepress/dist/favicon.svg`).
+  - `docs/.vitepress/config.mts`: set `appearance: true` and added `head` `<link rel="icon" type="image/svg+xml" href="/least-squares-plus/favicon.svg">`.
+  - `docs/.vitepress/theme/custom.css`: mapped `:root` tokens to `--vp-c-*`, added `.dark` brand/danger/shadow overrides, added `.vp-doc h1–h4 { font-weight: 700; }`, added non-clashing `simon-vitepress.scss` baseline rules (active nav border, sidebar spacing, outline dropdown width, line heights, table `vertical-align: top`, captions, `.VPLastUpdated`, `.VPDoc kbd`, `@media print`), updated `.btn-primary` contrast tokens, and added `.dark .playground-card, .dark .docs-figure` light-surface isolation.
+  - `tests/site-smoke.test.ts`: updated favicon path assertion to `docs/public/favicon.svg` and added 5 TDD tests covering config, favicon emission/HTML link, `--vp-c-*` mapping & dark overrides, bold headings + baseline CSS tweaks, and `.dark` light-surface card isolation.
+
+## Steps to verify
+1. Run `export PATH="/home/spark/.local/node22/bin:$PATH" && npm run preview:site` (after `npm run build:site`).
+2. **Happy path (light & dark toggle):** Verify the browser tab displays the SVG favicon, headings render bold (`700`), and the VitePress theme toggle switches between light and dark modes across `/`, `/learn-why.html`, and `/api.html`.
+3. **Dark mode contrast & cards:** In dark mode, verify:
+   - Hero and API page `.btn-primary` buttons keep crisp white text on dark green (`#0f6b53`), and `.btn-secondary` buttons match the dark surface/text tokens cleanly.
+   - `.playground-card` calculators and `.docs-figure` SVG visuals sit on a crisp white card with legible dark text, borders, inputs, and buttons.
+   - Links and active top nav border pop in the brighter green (`#34c08f`).
+4. **Baseline tweaks & print:** Resize ≥960px to verify the "On This Page" outline dropdown is not cramped; check table cell top-alignment and `<kbd>` styling; trigger Print Preview to confirm nav/sidebar/local-nav are hidden.
+5. **Automated checks:** Confirm `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` passes (322/322 tests).
+
+## Verification brake
+- **2026-12-22:** Fresh `/verify-simon` audit (`Subagent ID: c_689583db2570b6ca`) returned **PASS** (`BASE_SHA: 7b9b245`). Verified `appearance: true`, `docs/public/favicon.svg` relocation & built HTML `<link rel="icon">`, `--vp-c-*` mapping & WCAG 2.1 contrast (`6.46:1`/`9.03:1` on `.btn-primary`, `7.43:1` dark brand links, `16.64:1` light-surface card isolation), bold `700` headings, non-clashing `simon-vitepress.scss` tweaks, zero `src/` or `docs/playground/` edits, and `18/18` test files (`322/322` tests) passing.
+
+## Code improvement opportunities
+- Migrate `.docs-figure` SVG plots (`docs/playground/svg-plots.js`, `docs/playground/docs-visuals.js`) and `.playground-card` inputs/tables to native dark-mode CSS variables in a future Phase 2 ticket.
+- Migrate remaining translucent light-green RGBA borders (`.version-pill` and `.api-link-pill`) to token-derived `color-mix()` borders in Phase 2, and audit `.tab-btn:hover:not(:disabled)` / `.tab-soon` when calculators move to native dark mode.
