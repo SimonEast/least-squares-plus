@@ -71,8 +71,7 @@ Example: {.example}
 ```js
 import { VERSION } from 'least-squares-plus';
 
-console.log(VERSION);
-// '1.0.0'
+console.log(VERSION); // '1.0.0'
 ```
 
 - **Returns** — `string` matching `package.json`.

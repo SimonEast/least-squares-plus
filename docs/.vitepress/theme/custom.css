@@ -1282,10 +1282,6 @@
   margin: 12px 0 16px;
 }
 
-.api-page .vp-doc .eyebrow .VPBadge {
-  margin-left: 0;
-  transform: none;
-}
 
 .api-page .vp-doc .hero-actions {
   margin: 18px 0 4px;
@@ -1329,8 +1325,6 @@
   line-height: 1.35;
 }
 
-.api-jump-chip,
-.vp-doc a.api-jump-chip,
 .vp-doc .api-quick-jump-grid a,
 .vp-doc .api-quick-jump-footer a {
   display: inline-flex;
@@ -1348,7 +1342,6 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.api-jump-chip code,
 .vp-doc .api-quick-jump-grid a code,
 .vp-doc .api-quick-jump-footer a code {
   background: none;
@@ -1358,8 +1351,6 @@
   font-weight: inherit;
 }
 
-.api-jump-chip:hover,
-.vp-doc a.api-jump-chip:hover,
 .vp-doc .api-quick-jump-grid a:hover,
 .vp-doc .api-quick-jump-footer a:hover {
   background: var(--accent-soft);
@@ -1503,8 +1494,6 @@
   margin-right: 2px;
 }
 
-.api-link-pill,
-.vp-doc a.api-link-pill,
 .vp-doc .api-links a {
   display: inline-flex;
   align-items: center;
@@ -1519,8 +1508,6 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.api-link-pill:hover,
-.vp-doc a.api-link-pill:hover,
 .vp-doc .api-links a:hover {
   background: var(--accent-soft);
   border-color: var(--accent);
