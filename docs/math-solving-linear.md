@@ -115,6 +115,15 @@ That is why `least-squares-plus` uses a method called **Householder QR** (named 
 - Each folding step preserves the true lengths of the error numbers, so big and small weights keep their original `1,000,000` ratio instead of squaring to `1,000,000,000,000`.
 - Once the upper triangle is ready, the solver runs **back-substitution** straight from the bottom row up to read off every unknown.
 
+<figure class="docs-figure-wrap">
+  <DocsVisual name="qr-precision-digits" />
+  <figcaption>
+
+**Precision budget:** With a `10⁶` weight gap, **Householder QR** uses 6 of a standard computer's ~16 decimal digits and leaves 10 spare digits. Squaring the table in **Normal Equations** uses 12 digits and leaves only 4 spare digits.
+
+  </figcaption>
+</figure>
+
 ::: details The formal algebra (Householder QR decomposition and Cholesky)
 Given a weighted matrix $J_w \in \mathbb{R}^{m \times n}$ ($m \ge n$) and weighted right-hand side $b_w \in \mathbb{R}^m$ (for example $b_w = y_w$ when solving directly, or $b_w = -r_w$ when solving for a step $\Delta p$), **Householder QR decomposition** factors $J_w$ as:
 

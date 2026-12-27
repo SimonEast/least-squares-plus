@@ -43,6 +43,12 @@ describe('docs interactive SVG visuals (docs-visuals.js)', () => {
     ['bell-curve-weights'],
     ['zigzag-vs-matrix'],
     ['taylor-zoom'],
+    ['triangle-tolerance'],
+    ['traverse-vs-network'],
+    ['distance-scaling'],
+    ['qr-precision-digits'],
+    ['lm-damping-leash'],
+    ['irls-weights'],
   ])('mounts %s with valid strict XML 1.0 SVG and zero NaN/Infinity', (kind) => {
     const figure = mountSingleVisual(kind);
     const svg = assertStrictSvg(figure);
@@ -250,6 +256,12 @@ describe('docs interactive SVG visuals (docs-visuals.js)', () => {
     ['math-bell-curve.md', 'bell-curve-weights'],
     ['math-matrices.md', 'zigzag-vs-matrix'],
     ['math-linearization.md', 'taylor-zoom'],
+    ['learn-core.md', 'triangle-tolerance'],
+    ['learn-surveying.md', 'traverse-vs-network'],
+    ['learn-surveying.md', 'distance-scaling'],
+    ['math-solving-linear.md', 'qr-precision-digits'],
+    ['math-iterations.md', 'lm-damping-leash'],
+    ['math-robust-diagnostics.md', 'irls-weights'],
   ])('%s embeds <DocsVisual name="%s" />', (filename, visualKey) => {
     const md = readFileSync(resolve(REPO_ROOT, 'docs', filename), 'utf8');
     expect(md).toContain(`<DocsVisual name="${visualKey}" />`);
@@ -267,6 +279,12 @@ describe('docs interactive SVG visuals (docs-visuals.js)', () => {
     ['bell-curve-weights'],
     ['taylor-zoom'],
     ['zigzag-vs-matrix'],
+    ['triangle-tolerance'],
+    ['traverse-vs-network'],
+    ['distance-scaling'],
+    ['qr-precision-digits'],
+    ['lm-damping-leash'],
+    ['irls-weights'],
   ])('%s uses unified card border, radius, and muted label color', (kind) => {
     const figure = mountSingleVisual(kind);
     const svg = assertStrictSvg(figure);
@@ -415,5 +433,166 @@ describe('docs interactive SVG visuals (docs-visuals.js)', () => {
     matrixBtn.click();
     const matrixSvg = assertStrictSvg(figure);
     expect(matrixSvg.querySelector('[data-role="jump-arrow"]')).not.toBeNull();
+  });
+
+  test('triangle-tolerance updates live right-triangle and residual bars when sliders or lock change', () => {
+    const figure = mountSingleVisual('triangle-tolerance');
+    const svg = assertStrictSvg(figure);
+    const sliders = Array.from(figure.querySelectorAll('input[type="range"]')) as HTMLInputElement[];
+    const lockToggle = figure.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(sliders.length).toBe(2);
+    expect(lockToggle).not.toBeNull();
+    expect(svg.querySelectorAll('[data-role="residual-bar"]').length).toBe(3);
+
+    const initialSvg = new XMLSerializer().serializeToString(svg);
+    const initialSummary = figure.querySelector('.docs-figure-summary')?.textContent ?? '';
+    expect(initialSummary).toContain('a:');
+    expect(initialSummary).toContain('b:');
+    expect(initialSummary).toContain('c:');
+
+    // Tighten side a tolerance and loosen side b tolerance
+    sliders[0]!.value = '0.02';
+    sliders[0]!.dispatchEvent(new Event('input', { bubbles: true }));
+    sliders[1]!.value = '0.20';
+    sliders[1]!.dispatchEvent(new Event('input', { bubbles: true }));
+    const tightSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const tightSummary = figure.querySelector('.docs-figure-summary')?.textContent ?? '';
+    expect(tightSvg).not.toBe(initialSvg);
+    expect(tightSummary).not.toBe(initialSummary);
+
+    // Toggle lock diagonal c
+    lockToggle.checked = true;
+    lockToggle.dispatchEvent(new Event('change', { bubbles: true }));
+    const lockedSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const lockedSummary = figure.querySelector('.docs-figure-summary')?.textContent ?? '';
+    expect(lockedSvg).not.toBe(tightSvg);
+    expect(lockedSummary).toContain('5.000');
+
+    // Verify distinct legend colors
+    const legend = assertStrictSvg(figure).querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    const swatchColors = Array.from(legend!.querySelectorAll('line, rect, circle, polygon'))
+      .map((el) => (el.getAttribute('stroke') || el.getAttribute('fill') || '').toLowerCase())
+      .filter((c) => c && c !== 'none');
+    expect(new Set(swatchColors).size).toBe(swatchColors.length);
+  });
+
+  test('traverse-vs-network renders two panels comparing 4-leg loop and diagonal cross-tie with distinct legend colors', () => {
+    const figure = mountSingleVisual('traverse-vs-network');
+    const svg = assertStrictSvg(figure);
+    const text = svg.textContent ?? '';
+    expect(text).toContain('adjustTraverse');
+    expect(text).toContain('adjustNetwork');
+    expect(text).toContain('max 2 legs');
+    expect(text).toContain('3 legs');
+    expect(svg.querySelector('[data-role="cross-tie"]')).not.toBeNull();
+
+    const legend = svg.querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    const swatchColors = Array.from(legend!.querySelectorAll('line, rect, circle, polygon'))
+      .map((el) => (el.getAttribute('stroke') || el.getAttribute('fill') || '').toLowerCase())
+      .filter((c) => c && c !== 'none');
+    expect(new Set(swatchColors).size).toBe(swatchColors.length);
+    expect(swatchColors.length).toBeGreaterThanOrEqual(3);
+  });
+
+  test('distance-scaling toggles between absolute and proportional with live adjustTraverse mm bars', () => {
+    const figure = mountSingleVisual('distance-scaling');
+    const buttons = Array.from(figure.querySelectorAll('button[data-scaling]')) as HTMLButtonElement[];
+    expect(buttons.map((b) => b.dataset.scaling)).toEqual(['absolute', 'proportional']);
+
+    const absSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const absSummary = figure.querySelector('.docs-figure-summary')?.textContent ?? '';
+    expect(absSummary).toContain('100.0 mm');
+    expect(assertStrictSvg(figure).querySelectorAll('[data-role="correction-bar"]').length).toBe(2);
+
+    const propBtn = buttons.find((b) => b.dataset.scaling === 'proportional')!;
+    propBtn.click();
+    const propSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const propSummary = figure.querySelector('.docs-figure-summary')?.textContent ?? '';
+    expect(propSvg).not.toBe(absSvg);
+    expect(propBtn.getAttribute('aria-pressed')).toBe('true');
+    // Real adjustTraverse proportional scaling on 20 m + 500 m gives ~0.3 mm / ~199.7 mm
+    expect(propSummary).toContain('0.3 mm');
+    expect(propSummary).toContain('199.7 mm');
+
+    const legend = assertStrictSvg(figure).querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    const swatchColors = Array.from(legend!.querySelectorAll('line, rect, circle, polygon'))
+      .map((el) => (el.getAttribute('stroke') || el.getAttribute('fill') || '').toLowerCase())
+      .filter((c) => c && c !== 'none');
+    expect(new Set(swatchColors).size).toBe(swatchColors.length);
+  });
+
+  test('qr-precision-digits shows 16 digit slots for Householder QR (6/10) vs Normal Equations (12/4)', () => {
+    const figure = mountSingleVisual('qr-precision-digits');
+    const svg = assertStrictSvg(figure);
+    expect(svg.querySelectorAll('[data-role="digit-slot"]').length).toBe(32);
+    const text = svg.textContent ?? '';
+    expect(text).toContain('Householder QR');
+    expect(text).toContain('Normal Equations');
+    expect(text).toContain('6');
+    expect(text).toContain('10');
+    expect(text).toContain('12');
+    expect(text).toContain('4');
+
+    const legend = svg.querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    const swatchColors = Array.from(legend!.querySelectorAll('line, rect, circle, polygon'))
+      .map((el) => (el.getAttribute('stroke') || el.getAttribute('fill') || '').toLowerCase())
+      .filter((c) => c && c !== 'none');
+    expect(new Set(swatchColors).size).toBe(swatchColors.length);
+    expect(swatchColors.length).toBe(2);
+  });
+
+  test('lm-damping-leash moves candidate step and switches Overshoot vs Accepted badge with lambda slider', () => {
+    const figure = mountSingleVisual('lm-damping-leash');
+    const slider = figure.querySelector('input[type="range"]') as HTMLInputElement;
+    expect(slider).not.toBeNull();
+
+    // Small lambda -> bold overshoot jump
+    slider.value = slider.min;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const lowSvg = assertStrictSvg(figure);
+    const lowSerialized = new XMLSerializer().serializeToString(lowSvg);
+    const lowBadge = lowSvg.querySelector('[data-role="step-badge"]')?.textContent ?? '';
+    expect(lowBadge).toContain('Overshoot');
+
+    // Large lambda -> short safe accepted step
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const highSvg = assertStrictSvg(figure);
+    const highSerialized = new XMLSerializer().serializeToString(highSvg);
+    const highBadge = highSvg.querySelector('[data-role="step-badge"]')?.textContent ?? '';
+    expect(highSerialized).not.toBe(lowSerialized);
+    expect(highBadge).toContain('Accepted');
+
+    const legend = highSvg.querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    const swatchColors = Array.from(legend!.querySelectorAll('line, rect, circle, polygon'))
+      .map((el) => (el.getAttribute('stroke') || el.getAttribute('fill') || '').toLowerCase())
+      .filter((c) => c && c !== 'none');
+    expect(new Set(swatchColors).size).toBe(swatchColors.length);
+  });
+
+  test('irls-weights renders penalty and weight panels with L2, Huber, L1 colors and u=10 callout', () => {
+    const figure = mountSingleVisual('irls-weights');
+    const svg = assertStrictSvg(figure);
+    const text = svg.textContent ?? '';
+    expect(text).toContain('Residual penalty');
+    expect(text).toContain('IRLS weight');
+    expect(text).toContain('1.0');
+    expect(text).toContain('0.13');
+    expect(text).toContain('0.10');
+
+    const legend = svg.querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    const swatchColors = Array.from(legend!.querySelectorAll('line, rect, circle, polygon'))
+      .map((el) => (el.getAttribute('stroke') || el.getAttribute('fill') || '').toLowerCase())
+      .filter((c) => c && c !== 'none');
+    expect(new Set(swatchColors).size).toBe(3);
+    expect(swatchColors).toContain('#2563eb');
+    expect(swatchColors).toContain('#d97706');
+    expect(swatchColors).toContain('#0f6b53');
   });
 });

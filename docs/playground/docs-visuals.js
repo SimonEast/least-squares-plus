@@ -8,6 +8,7 @@
  */
 
 import {
+  adjustRightTriangle,
   adjustTraverse,
   dms,
   fitLinear,
@@ -1557,6 +1558,905 @@ function mountTaylorZoom(container) {
 }
 
 // ---------------------------------------------------------------------------
+// 8. learn-core.html (Ticket 36) — Interactive right-triangle tolerance & residuals
+// ---------------------------------------------------------------------------
+
+function mountTriangleTolerance(container) {
+  const { plotEl, controlsEl, summaryEl } = setupFigureShell(container);
+
+  const labelA = el('label', 'docs-figure-slider-label');
+  const readoutA = el('strong', '', '0.10 m');
+  labelA.append(el('span', '', 'Side a tolerance: '), readoutA);
+  const sliderA = document.createElement('input');
+  sliderA.type = 'range';
+  sliderA.min = '0.01';
+  sliderA.max = '0.20';
+  sliderA.step = '0.01';
+  sliderA.value = '0.10';
+  sliderA.setAttribute('aria-label', 'Side a tolerance in metres');
+
+  const labelB = el('label', 'docs-figure-slider-label');
+  const readoutB = el('strong', '', '0.10 m');
+  labelB.append(el('span', '', 'Side b tolerance: '), readoutB);
+  const sliderB = document.createElement('input');
+  sliderB.type = 'range';
+  sliderB.min = '0.01';
+  sliderB.max = '0.20';
+  sliderB.step = '0.01';
+  sliderB.value = '0.10';
+  sliderB.setAttribute('aria-label', 'Side b tolerance in metres');
+
+  const lockLabel = el('label', 'docs-figure-slider-label');
+  const lockCheck = document.createElement('input');
+  lockCheck.type = 'checkbox';
+  lockCheck.checked = false;
+  lockCheck.setAttribute('aria-label', 'Lock diagonal c tolerance to 0');
+  lockLabel.append(lockCheck, el('span', '', ' Lock diagonal c (tol = 0)'));
+
+  controlsEl.append(labelA, sliderA, labelB, sliderB, lockLabel);
+
+  const obs = { a: 3.0, b: 4.1, c: 5.0 };
+
+  function render() {
+    const tolA = Number(sliderA.value);
+    const tolB = Number(sliderB.value);
+    const lockedC = lockCheck.checked;
+    const tolC = lockedC ? 0 : 0.1;
+
+    readoutA.textContent = `${tolA.toFixed(2)} m`;
+    readoutB.textContent = `${tolB.toFixed(2)} m`;
+
+    const res = adjustRightTriangle({
+      a: { value: obs.a, tolerance: tolA },
+      b: { value: obs.b, tolerance: tolB },
+      c: { value: obs.c, tolerance: tolC },
+    });
+
+    const width = 640;
+    const height = 310;
+    const svg = createSvgRoot(
+      width,
+      height,
+      'Right triangle tolerance adjustment and signed residual shifts',
+    );
+
+    // Compact shared top legend (3 unique colors: slate, teal, cobalt)
+    const legend = svgEl('g', { 'aria-label': 'Legend', 'font-size': 11, fill: VISUAL_COLORS.muted });
+    legend.appendChild(svgEl('line', { x1: 140, y1: 20, x2: 162, y2: 20, stroke: VISUAL_COLORS.ref, 'stroke-width': 2, 'stroke-dasharray': '5 3' }));
+    legend.appendChild(svgEl('text', { x: 168, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Measured (3.0 / 4.1 / 5.0)'));
+    legend.appendChild(svgEl('line', { x1: 332, y1: 20, x2: 354, y2: 20, stroke: VISUAL_COLORS.l1, 'stroke-width': 2.5 }));
+    legend.appendChild(svgEl('text', { x: 360, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Adjusted'));
+    legend.appendChild(svgEl('rect', { x: 424, y: 15, width: 14, height: 10, rx: 2, fill: VISUAL_COLORS.l2 }));
+    legend.appendChild(svgEl('text', { x: 444, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Residual shift'));
+    svg.appendChild(legend);
+
+    // Left panel: proportional right triangle (base a, vertical b, hypotenuse c)
+    svg.appendChild(
+      svgEl('rect', { x: 24, y: 42, width: 274, height: 246, rx: 6, fill: '#f8faf9', stroke: '#d8e0dc' }),
+    );
+    svg.appendChild(
+      svgEl('text', { x: 161, y: 60, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: '#18201c' }, 'Right Triangle'),
+    );
+
+    const triScale = 36;
+    const ox = 98;
+    const oy = 248;
+
+    const obsPts = `${ox},${oy} ${(ox + obs.a * triScale).toFixed(2)},${oy} ${ox},${(oy - obs.b * triScale).toFixed(2)}`;
+    svg.appendChild(
+      svgEl('polygon', {
+        points: obsPts,
+        fill: 'none',
+        stroke: VISUAL_COLORS.ref,
+        'stroke-width': 1.75,
+        'stroke-dasharray': '5 3',
+      }),
+    );
+
+    const adjAx = ox + res.values.a * triScale;
+    const adjBy = oy - res.values.b * triScale;
+    const adjPts = `${ox},${oy} ${adjAx.toFixed(2)},${oy} ${ox},${adjBy.toFixed(2)}`;
+    svg.appendChild(
+      svgEl('polygon', {
+        points: adjPts,
+        fill: '#e3f2ed',
+        'fill-opacity': 0.45,
+        stroke: VISUAL_COLORS.l1,
+        'stroke-width': 2.5,
+        'stroke-linejoin': 'round',
+      }),
+    );
+
+    // Right-angle square marker
+    svg.appendChild(
+      svgEl('polyline', {
+        points: `${ox},${oy - 12} ${ox + 12},${oy - 12} ${ox + 12},${oy}`,
+        fill: 'none',
+        stroke: VISUAL_COLORS.l1,
+        'stroke-width': 1.5,
+      }),
+    );
+
+    // Side labels (measured → adjusted)
+    svg.appendChild(
+      svgEl('text', { x: (ox + adjAx) / 2, y: oy + 19, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: '#18201c' }, `a = ${res.values.a.toFixed(3)} m`),
+    );
+    svg.appendChild(
+      svgEl('text', { x: ox - 10, y: (oy + adjBy) / 2, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 600, fill: '#18201c' }, `b =`),
+    );
+    svg.appendChild(
+      svgEl('text', { x: ox - 10, y: (oy + adjBy) / 2 + 13, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 600, fill: '#18201c' }, `${res.values.b.toFixed(3)} m`),
+    );
+    svg.appendChild(
+      svgEl('text', { x: (ox + adjAx) / 2 + 16, y: (oy + adjBy) / 2 - 6, 'text-anchor': 'start', 'font-size': 11, 'font-weight': 600, fill: VISUAL_COLORS.l1 }, `c = ${res.values.c.toFixed(3)} m`),
+    );
+    if (lockedC) {
+      svg.appendChild(
+        svgEl('text', { x: (ox + adjAx) / 2 + 16, y: (oy + adjBy) / 2 + 8, 'text-anchor': 'start', 'font-size': 10, 'font-weight': 600, fill: VISUAL_COLORS.muted }, '(locked)'),
+      );
+    }
+
+    // Right panel: uniform Residual shift bar chart (-0.10 m to +0.10 m)
+    const rx0 = 318;
+    const rw = 298;
+    const ry0 = 42;
+    const rh = 246;
+    svg.appendChild(
+      svgEl('rect', { x: rx0, y: ry0, width: rw, height: rh, rx: 6, fill: '#f8faf9', stroke: '#d8e0dc' }),
+    );
+    svg.appendChild(
+      svgEl('text', { x: rx0 + rw / 2, y: 60, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: '#18201c' }, 'Residual Shift (−0.10 m to +0.10 m)'),
+    );
+
+    const plotLeft = rx0 + 52;
+    const plotRight = rx0 + rw - 18;
+    const plotMid = (plotLeft + plotRight) / 2;
+    const halfSpan = (plotRight - plotLeft) / 2;
+    const maxShift = 0.1;
+
+    for (const tick of [-0.1, -0.05, 0, 0.05, 0.1]) {
+      const tx = plotMid + (tick / maxShift) * halfSpan;
+      svg.appendChild(
+        svgEl('line', {
+          x1: tx,
+          y1: 86,
+          x2: tx,
+          y2: 248,
+          stroke: tick === 0 ? '#64748b' : '#dfe7e2',
+          'stroke-width': tick === 0 ? 1.5 : 1,
+          'stroke-dasharray': tick === 0 ? '' : '3 3',
+        }),
+      );
+      svg.appendChild(
+        svgEl('text', { x: tx, y: 266, 'text-anchor': 'middle', 'font-size': 9.5, fill: VISUAL_COLORS.muted }, tick === 0 ? '0' : `${tick > 0 ? '+' : ''}${tick.toFixed(2)}`),
+      );
+    }
+
+    const rows = [
+      { key: 'a', label: 'Side a', val: res.residuals.a, tol: tolA },
+      { key: 'b', label: 'Side b', val: res.residuals.b, tol: tolB },
+      { key: 'c', label: 'Side c', val: res.residuals.c, tol: tolC },
+    ];
+
+    rows.forEach((row, idx) => {
+      const y = 112 + idx * 50;
+      const clamped = Math.max(-maxShift, Math.min(maxShift, row.val));
+      const barW = (Math.abs(clamped) / maxShift) * halfSpan;
+      const barX = clamped >= 0 ? plotMid : plotMid - barW;
+      const isLocked = row.tol === 0;
+      const fill = isLocked ? VISUAL_COLORS.ref : VISUAL_COLORS.l2;
+
+      svg.appendChild(
+        svgEl('text', { x: plotLeft - 8, y: y + 11, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 600, fill: '#18201c' }, row.label),
+      );
+      svg.appendChild(
+        svgEl('rect', {
+          'data-role': 'residual-bar',
+          x: barX.toFixed(2),
+          y,
+          width: Math.max(barW, Math.abs(row.val) > 1e-6 ? 2 : 0).toFixed(2),
+          height: 16,
+          rx: 3,
+          fill,
+        }),
+      );
+
+      const sign = row.val > 0.00005 ? '+' : '';
+      const mm = (row.val * 1000).toFixed(1);
+      const valText = isLocked ? '0.000 m (locked)' : `${sign}${row.val.toFixed(3)} m (${sign}${mm} mm)`;
+      svg.appendChild(
+        svgEl('text', { x: plotMid, y: y - 5, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill }, valText),
+      );
+    });
+
+    svg.appendChild(
+      svgEl('text', { x: plotMid, y: 280, 'text-anchor': 'middle', 'font-size': 10, fill: VISUAL_COLORS.muted }, 'adjusted − measured (metres)'),
+    );
+
+    plotEl.replaceChildren(svg);
+
+    summaryEl.replaceChildren();
+    addMetric(summaryEl, 'a:', `${res.values.a.toFixed(3)} m (${res.residuals.a >= 0 ? '+' : ''}${(res.residuals.a * 1000).toFixed(1)} mm)`, VISUAL_COLORS.l1);
+    addMetric(summaryEl, 'b:', `${res.values.b.toFixed(3)} m (${res.residuals.b >= 0 ? '+' : ''}${(res.residuals.b * 1000).toFixed(1)} mm)`, VISUAL_COLORS.l1);
+    addMetric(summaryEl, 'c:', `${res.values.c.toFixed(3)} m (${lockedC ? 'locked' : `${res.residuals.c >= 0 ? '+' : ''}${(res.residuals.c * 1000).toFixed(1)} mm`})`, lockedC ? VISUAL_COLORS.ref : VISUAL_COLORS.l2);
+  }
+
+  sliderA.addEventListener('input', render);
+  sliderB.addEventListener('input', render);
+  lockCheck.addEventListener('change', render);
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// 9. learn-surveying.html (Ticket 36) — Static traverse vs network comparison
+// ---------------------------------------------------------------------------
+
+function mountTraverseVsNetwork(container) {
+  const { plotEl, controlsEl, summaryEl } = setupFigureShell(container);
+  controlsEl.remove();
+
+  const width = 640;
+  const height = 300;
+  const svg = createSvgRoot(
+    width,
+    height,
+    'Side-by-side plan comparing a single 4-leg Traverse loop with a cross-tied Network',
+  );
+
+  // Compact top legend (4 unique colors: teal, slate, cobalt, amber)
+  const legend = svgEl('g', { 'aria-label': 'Legend', 'font-size': 11, fill: VISUAL_COLORS.muted });
+  legend.appendChild(svgEl('polygon', { points: '78,15 72,25 84,25', fill: VISUAL_COLORS.l1 }));
+  legend.appendChild(svgEl('text', { x: 90, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Fixed Point A'));
+  legend.appendChild(svgEl('line', { x1: 184, y1: 20, x2: 206, y2: 20, stroke: VISUAL_COLORS.ref, 'stroke-width': 2.25 }));
+  legend.appendChild(svgEl('text', { x: 212, y: 24 }, 'Perimeter leg'));
+  legend.appendChild(svgEl('line', { x1: 302, y1: 20, x2: 324, y2: 20, stroke: VISUAL_COLORS.l2, 'stroke-width': 2.75 }));
+  legend.appendChild(svgEl('text', { x: 330, y: 24, 'font-weight': 600, fill: VISUAL_COLORS.l2 }, 'Cross-tie A–C'));
+  legend.appendChild(svgEl('circle', { cx: 432, cy: 20, r: 5.5, fill: 'none', stroke: VISUAL_COLORS.huber, 'stroke-width': 2 }));
+  legend.appendChild(svgEl('text', { x: 443, y: 24, 'font-weight': 600, fill: VISUAL_COLORS.huber }, '3-leg junction'));
+  svg.appendChild(legend);
+
+  const panels = [
+    {
+      x: 24,
+      w: 282,
+      title: 'Single Loop (adjustTraverse)',
+      subtitle: 'max 2 legs per station',
+      caption: 'A–B–C–D–A perimeter only',
+      hasTie: false,
+    },
+    {
+      x: 334,
+      w: 282,
+      title: 'Cross-tied Block (adjustNetwork)',
+      subtitle: '3 legs meet at A and C',
+      caption: 'Diagonal cross-tie creates two linked loops',
+      hasTie: true,
+    },
+  ];
+
+  for (const p of panels) {
+    svg.appendChild(svgEl('rect', { x: p.x, y: 42, width: p.w, height: 238, rx: 6, fill: '#f8faf9', stroke: '#d8e0dc' }));
+    svg.appendChild(svgEl('text', { x: p.x + p.w / 2, y: 63, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600, fill: '#18201c' }, p.title));
+    svg.appendChild(svgEl('text', { x: p.x + p.w / 2, y: 79, 'text-anchor': 'middle', 'font-size': 10.5, fill: VISUAL_COLORS.muted }, p.subtitle));
+
+    const bx = p.x + 71;
+    const by = 104;
+    const bw = 140;
+    const bh = 122;
+    const pts = {
+      A: { x: bx, y: by + bh, deg: p.hasTie ? 3 : 2, lx: -16, ly: 18 },
+      B: { x: bx + bw, y: by + bh, deg: 2, lx: 14, ly: 18 },
+      C: { x: bx + bw, y: by, deg: p.hasTie ? 3 : 2, lx: 14, ly: -10 },
+      D: { x: bx, y: by, deg: 2, lx: -16, ly: -10 },
+    };
+
+    // Perimeter legs
+    const edges = [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A']];
+    for (const [u, v] of edges) {
+      svg.appendChild(svgEl('line', {
+        x1: pts[u].x,
+        y1: pts[u].y,
+        x2: pts[v].x,
+        y2: pts[v].y,
+        stroke: VISUAL_COLORS.ref,
+        'stroke-width': 2.25,
+      }));
+    }
+
+    // Highlighted diagonal cross-tie A-C in network panel
+    if (p.hasTie) {
+      svg.appendChild(svgEl('line', {
+        'data-role': 'cross-tie',
+        x1: pts.A.x,
+        y1: pts.A.y,
+        x2: pts.C.x,
+        y2: pts.C.y,
+        stroke: VISUAL_COLORS.l2,
+        'stroke-width': 3,
+      }));
+      svg.appendChild(svgEl('text', {
+        x: (pts.A.x + pts.C.x) / 2 - 6,
+        y: (pts.A.y + pts.C.y) / 2 - 8,
+        'text-anchor': 'middle',
+        'font-size': 10,
+        'font-weight': 700,
+        fill: VISUAL_COLORS.l2,
+        transform: `rotate(-41 ${(pts.A.x + pts.C.x) / 2 - 6} ${(pts.A.y + pts.C.y) / 2 - 8})`,
+      }, 'A–C tie'));
+    }
+
+    // Stations and degree badges
+    for (const [id, st] of Object.entries(pts)) {
+      if (st.deg === 3) {
+        svg.appendChild(svgEl('circle', { cx: st.x, cy: st.y, r: 12, fill: 'none', stroke: VISUAL_COLORS.huber, 'stroke-width': 2.25 }));
+      }
+      if (id === 'A') {
+        svg.appendChild(svgEl('polygon', {
+          points: `${st.x},${st.y - 7} ${st.x - 7},${st.y + 6} ${st.x + 7},${st.y + 6}`,
+          fill: VISUAL_COLORS.l1,
+          stroke: '#ffffff',
+          'stroke-width': 1.5,
+        }));
+      } else {
+        svg.appendChild(svgEl('circle', {
+          cx: st.x,
+          cy: st.y,
+          r: 5,
+          fill: '#18201c',
+          stroke: '#ffffff',
+          'stroke-width': 1.5,
+        }));
+      }
+      svg.appendChild(svgEl('text', {
+        x: st.x + st.lx,
+        y: st.y + st.ly,
+        'text-anchor': 'middle',
+        'font-size': 11,
+        'font-weight': 600,
+        fill: st.deg === 3 ? VISUAL_COLORS.huber : '#18201c',
+      }, `${id} (${st.deg})`));
+    }
+
+    svg.appendChild(svgEl('text', { x: p.x + p.w / 2, y: 266, 'text-anchor': 'middle', 'font-size': 10.5, fill: VISUAL_COLORS.muted }, p.caption));
+  }
+
+  plotEl.replaceChildren(svg);
+  addMetric(summaryEl, 'Traverse:', '4 legs, max 2 legs per station', VISUAL_COLORS.ref);
+  addMetric(summaryEl, 'Network:', '5 legs, 3 legs at A & C', VISUAL_COLORS.l2);
+  addMetric(summaryEl, 'Extra check:', 'A–C cross-tie braces the block', VISUAL_COLORS.huber);
+}
+
+// ---------------------------------------------------------------------------
+// 10. learn-surveying.html (Ticket 36) — Interactive distanceScaling comparison
+// ---------------------------------------------------------------------------
+
+function mountDistanceScaling(container) {
+  const { plotEl, controlsEl, summaryEl } = setupFigureShell(container);
+
+  const toggleLabel = el('span', 'docs-figure-toggle-label', 'distanceScaling:');
+  const btnAbs = el('button', 'docs-figure-btn is-active', 'absolute (default)');
+  btnAbs.type = 'button';
+  btnAbs.dataset.scaling = 'absolute';
+  btnAbs.setAttribute('aria-pressed', 'true');
+
+  const btnProp = el('button', 'docs-figure-btn', 'proportional');
+  btnProp.type = 'button';
+  btnProp.dataset.scaling = 'proportional';
+  btnProp.setAttribute('aria-pressed', 'false');
+
+  controlsEl.append(toggleLabel, btnAbs, btnProp);
+
+  const openLegs = [
+    { bearing: 90, distance: 20, bearingTolerance: 0.01, distanceTolerance: 0.02 },
+    { bearing: 90, distance: 500, bearingTolerance: 0.01, distanceTolerance: 0.02 },
+  ];
+
+  let mode = 'absolute';
+
+  function render() {
+    btnAbs.classList.toggle('is-active', mode === 'absolute');
+    btnAbs.setAttribute('aria-pressed', String(mode === 'absolute'));
+    btnProp.classList.toggle('is-active', mode === 'proportional');
+    btnProp.setAttribute('aria-pressed', String(mode === 'proportional'));
+
+    const result = adjustTraverse(openLegs, {
+      startPoint: { east: 0, north: 0 },
+      endPoint: { east: 520.2, north: 0 },
+      distanceScaling: mode,
+    });
+    const resShortMm = result.legs[0].distance.residual * 1000;
+    const resLongMm = result.legs[1].distance.residual * 1000;
+
+    const width = 640;
+    const height = 300;
+    const svg = createSvgRoot(
+      width,
+      height,
+      `Comparison of ${mode} distanceScaling on a 20 m short leg and 500 m long leg`,
+    );
+
+    // Compact top legend (3 unique colors: amber, cobalt, teal)
+    const legend = svgEl('g', { 'aria-label': 'Legend', 'font-size': 11, fill: VISUAL_COLORS.muted });
+    legend.appendChild(svgEl('rect', { x: 108, y: 15, width: 14, height: 10, rx: 2, fill: VISUAL_COLORS.huber }));
+    legend.appendChild(svgEl('text', { x: 128, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Short leg (20 m)'));
+    legend.appendChild(svgEl('rect', { x: 246, y: 15, width: 14, height: 10, rx: 2, fill: VISUAL_COLORS.l2 }));
+    legend.appendChild(svgEl('text', { x: 266, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Long leg (500 m)'));
+    legend.appendChild(svgEl('polygon', { points: '390,15 384,25 396,25', fill: VISUAL_COLORS.l1 }));
+    legend.appendChild(svgEl('text', { x: 402, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Fixed end (520.20 m)'));
+    svg.appendChild(legend);
+
+    // Top panel: proportional schematic of 20 m + 500 m line
+    svg.appendChild(svgEl('rect', { x: 24, y: 42, width: 592, height: 96, rx: 6, fill: '#f8faf9', stroke: '#d8e0dc' }));
+    svg.appendChild(svgEl('text', { x: 40, y: 60, 'font-size': 11, 'font-weight': 600, fill: '#18201c' }, 'Proportional length schematic (total misclosure +0.20 m / +200 mm)'));
+
+    const lineX0 = 56;
+    const lineW = 500;
+    const lineY = 92;
+    const shortEndX = lineX0 + (20 / 520) * lineW;
+    const rawEndX = lineX0 + lineW;
+    const fixedEndX = rawEndX + 24;
+
+    svg.appendChild(svgEl('line', { x1: lineX0, y1: lineY, x2: shortEndX, y2: lineY, stroke: VISUAL_COLORS.huber, 'stroke-width': 7, 'stroke-linecap': 'butt' }));
+    svg.appendChild(svgEl('line', { x1: shortEndX, y1: lineY, x2: rawEndX, y2: lineY, stroke: VISUAL_COLORS.l2, 'stroke-width': 7, 'stroke-linecap': 'butt' }));
+    svg.appendChild(svgEl('line', { x1: rawEndX, y1: lineY, x2: fixedEndX, y2: lineY, stroke: VISUAL_COLORS.ref, 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
+
+    svg.appendChild(svgEl('circle', { cx: lineX0, cy: lineY, r: 4.5, fill: '#18201c' }));
+    svg.appendChild(svgEl('circle', { cx: shortEndX, cy: lineY, r: 3.5, fill: '#18201c' }));
+    svg.appendChild(svgEl('polygon', { points: `${fixedEndX},${lineY - 8} ${fixedEndX - 7},${lineY + 6} ${fixedEndX + 7},${lineY + 6}`, fill: VISUAL_COLORS.l1, stroke: '#ffffff', 'stroke-width': 1.25 }));
+
+    svg.appendChild(svgEl('text', { x: lineX0, y: lineY + 22, 'text-anchor': 'middle', 'font-size': 10, fill: VISUAL_COLORS.muted }, '0 m'));
+    svg.appendChild(svgEl('text', { x: shortEndX + 10, y: lineY - 12, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: VISUAL_COLORS.huber }, '20 m'));
+    svg.appendChild(svgEl('text', { x: (shortEndX + rawEndX) / 2, y: lineY + 22, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: VISUAL_COLORS.l2 }, '500 m leg'));
+    svg.appendChild(svgEl('text', { x: fixedEndX - 6, y: lineY + 22, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: VISUAL_COLORS.l1 }, '520.20 m'));
+    svg.appendChild(svgEl('text', { x: fixedEndX - 12, y: lineY - 12, 'text-anchor': 'middle', 'font-size': 9.5, fill: VISUAL_COLORS.muted }, '+200 mm gap'));
+
+    // Bottom panel: uniform 0 - 200 mm correction bar panel
+    svg.appendChild(svgEl('rect', { x: 24, y: 152, width: 592, height: 130, rx: 6, fill: '#f8faf9', stroke: '#d8e0dc' }));
+    svg.appendChild(svgEl('text', { x: 40, y: 173, 'font-size': 11.5, 'font-weight': 600, fill: '#18201c' }, `Distance Residual share — '${mode}' (0 – 200 mm uniform bar scale)`));
+
+    const barLeft = 108;
+    const barMaxW = 360;
+    const maxMm = 200;
+
+    for (const tick of [0, 50, 100, 150, 200]) {
+      const tx = barLeft + (tick / maxMm) * barMaxW;
+      svg.appendChild(svgEl('line', { x1: tx, y1: 186, x2: tx, y2: 254, stroke: '#dfe7e2', 'stroke-width': 1, 'stroke-dasharray': tick === 0 ? '' : '3 3' }));
+      svg.appendChild(svgEl('text', { x: tx, y: 268, 'text-anchor': 'middle', 'font-size': 9.5, fill: VISUAL_COLORS.muted }, `${tick} mm`));
+    }
+
+    const bars = [
+      { label: '20 m leg', mm: resShortMm, color: VISUAL_COLORS.huber, y: 194 },
+      { label: '500 m leg', mm: resLongMm, color: VISUAL_COLORS.l2, y: 228 },
+    ];
+
+    for (const b of bars) {
+      const bw = Math.max(b.mm > 0.05 ? 3 : 0, (Math.min(b.mm, maxMm) / maxMm) * barMaxW);
+      svg.appendChild(svgEl('text', { x: barLeft - 10, y: b.y + 13, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 600, fill: '#18201c' }, b.label));
+      svg.appendChild(svgEl('rect', { x: barLeft, y: b.y, width: barMaxW, height: 18, rx: 3, fill: '#e9efeb' }));
+      svg.appendChild(svgEl('rect', {
+        'data-role': 'correction-bar',
+        x: barLeft,
+        y: b.y,
+        width: bw.toFixed(2),
+        height: 18,
+        rx: 3,
+        fill: b.color,
+      }));
+      svg.appendChild(svgEl('text', { x: barLeft + barMaxW + 12, y: b.y + 13, 'font-size': 10.5, 'font-weight': 600, fill: b.color }, `+${b.mm.toFixed(1)} mm (+${(b.mm / 1000).toFixed(4)} m)`));
+    }
+
+    plotEl.replaceChildren(svg);
+
+    summaryEl.replaceChildren();
+    addMetric(summaryEl, 'Mode:', mode);
+    addMetric(summaryEl, '20 m leg:', `+${resShortMm.toFixed(1)} mm`, VISUAL_COLORS.huber);
+    addMetric(summaryEl, '500 m leg:', `+${resLongMm.toFixed(1)} mm`, VISUAL_COLORS.l2);
+    addMetric(summaryEl, 'Total gap:', '+200.0 mm', VISUAL_COLORS.l1);
+  }
+
+  btnAbs.addEventListener('click', () => {
+    mode = 'absolute';
+    render();
+  });
+  btnProp.addEventListener('click', () => {
+    mode = 'proportional';
+    render();
+  });
+
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// 11. math-solving-linear.html (Ticket 36) — Static 16-slot digit precision bar
+// ---------------------------------------------------------------------------
+
+function mountQrPrecisionDigits(container) {
+  const { plotEl, controlsEl, summaryEl } = setupFigureShell(container);
+  controlsEl.remove();
+
+  const width = 640;
+  const height = 270;
+  const svg = createSvgRoot(
+    width,
+    height,
+    '16-digit precision comparison between Householder QR and Normal Equations for a 10 to the 6 weight gap',
+  );
+
+  // Compact top legend (2 unique colors: amber, teal)
+  const legend = svgEl('g', { 'aria-label': 'Legend', 'font-size': 11, fill: VISUAL_COLORS.muted });
+  legend.appendChild(svgEl('rect', { x: 146, y: 15, width: 14, height: 10, rx: 2, fill: VISUAL_COLORS.huber }));
+  legend.appendChild(svgEl('text', { x: 166, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Digits used by weight gap'));
+  legend.appendChild(svgEl('rect', { x: 340, y: 15, width: 14, height: 10, rx: 2, fill: VISUAL_COLORS.l1 }));
+  legend.appendChild(svgEl('text', { x: 360, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Spare precision digits'));
+  svg.appendChild(legend);
+
+  svg.appendChild(
+    svgEl('text', { x: width / 2, y: 48, 'text-anchor': 'middle', 'font-size': 11.5, fill: VISUAL_COLORS.muted }, '64-bit computer numbers (~16 decimal digits total) with a 10⁶ weight gap'),
+  );
+
+  const slotStartX = 166;
+  const slotW = 24;
+  const slotGap = 4;
+  const totalSlots = 16;
+
+  const rows = [
+    {
+      name: 'Householder QR',
+      sub: 'Keeps original 10⁶ ratio',
+      used: 6,
+      note: '6 used · 10 spare digits safe',
+      y: 80,
+    },
+    {
+      name: 'Normal Equations',
+      sub: 'Squares ratio to (10⁶)² = 10¹²',
+      used: 12,
+      note: '12 used · only 4 spare digits left',
+      y: 164,
+    },
+  ];
+
+  for (const row of rows) {
+    svg.appendChild(svgEl('text', { x: slotStartX - 14, y: row.y + 14, 'text-anchor': 'end', 'font-size': 12.5, 'font-weight': 700, fill: '#18201c' }, row.name));
+    svg.appendChild(svgEl('text', { x: slotStartX - 14, y: row.y + 30, 'text-anchor': 'end', 'font-size': 10, fill: VISUAL_COLORS.muted }, row.sub));
+
+    for (let i = 0; i < totalSlots; i += 1) {
+      const isUsed = i < row.used;
+      svg.appendChild(
+        svgEl('rect', {
+          'data-role': 'digit-slot',
+          x: slotStartX + i * (slotW + slotGap),
+          y: row.y,
+          width: slotW,
+          height: 30,
+          rx: 4,
+          fill: isUsed ? VISUAL_COLORS.huber : VISUAL_COLORS.l1,
+          'fill-opacity': isUsed ? 0.92 : 0.88,
+        }),
+      );
+      svg.appendChild(
+        svgEl(
+          'text',
+          {
+            x: slotStartX + i * (slotW + slotGap) + slotW / 2,
+            y: row.y + 19,
+            'text-anchor': 'middle',
+            'font-size': 9.5,
+            'font-weight': 600,
+            fill: '#ffffff',
+          },
+          String(i + 1),
+        ),
+      );
+    }
+
+    const endX = slotStartX + totalSlots * (slotW + slotGap) - slotGap;
+    svg.appendChild(
+      svgEl('text', { x: endX, y: row.y + 46, 'text-anchor': 'end', 'font-size': 10.5, 'font-weight': 600, fill: '#18201c' }, row.note),
+    );
+  }
+
+  svg.appendChild(
+    svgEl('text', { x: slotStartX + (totalSlots * (slotW + slotGap)) / 2, y: 248, 'text-anchor': 'middle', 'font-size': 10.5, fill: VISUAL_COLORS.muted }, 'Decimal digits of precision (slots 1 – 16)'),
+  );
+
+  plotEl.replaceChildren(svg);
+  addMetric(summaryEl, 'Householder QR:', '6 used, 10 spare digits', VISUAL_COLORS.l1);
+  addMetric(summaryEl, 'Normal Equations:', '12 used, 4 spare digits', VISUAL_COLORS.huber);
+}
+
+// ---------------------------------------------------------------------------
+// 12. math-iterations.html (Ticket 36) — Interactive LM damping leash
+// ---------------------------------------------------------------------------
+
+function mountLmDampingLeash(container) {
+  const { plotEl, controlsEl, summaryEl } = setupFigureShell(container);
+
+  const lambdas = [0.001, 0.005, 0.02, 0.1, 0.3, 1, 3, 10, 30, 100];
+
+  const label = el('label', 'docs-figure-slider-label');
+  const readout = el('strong', '', '0.100');
+  label.append(el('span', '', 'Damping λ: '), readout);
+
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = String(lambdas.length - 1);
+  slider.step = '1';
+  slider.value = '3'; // default λ = 0.1 (accepted downhill step)
+  slider.setAttribute('aria-label', 'Levenberg-Marquardt damping lambda index');
+
+  const resetBtn = el('button', 'docs-figure-btn', 'Reset (0.1)');
+  resetBtn.type = 'button';
+
+  controlsEl.append(label, slider, resetBtn);
+
+  // Real curved Rosenbrock-style valley: r1 = 1 - x, r2 = sqrt(10) * (y - x^2)
+  const s = Math.sqrt(10);
+  const start = { x: -0.6, y: 0.7 };
+  const evalCost = (x, y) => {
+    const r1 = 1 - x;
+    const r2 = s * (y - x * x);
+    return r1 * r1 + r2 * r2;
+  };
+  const startCost = evalCost(start.x, start.y);
+
+  function computeLmStep(lam) {
+    const r1 = 1 - start.x;
+    const r2 = s * (start.y - start.x * start.x);
+    const j00 = -1;
+    const j01 = 0;
+    const j10 = -2 * s * start.x;
+    const j11 = s;
+    const d00 = j00 * j00 + j10 * j10;
+    const d11 = j01 * j01 + j11 * j11;
+    const a00 = d00 + lam * d00;
+    const a01 = j00 * j01 + j10 * j11;
+    const a11 = d11 + lam * d11;
+    const b0 = -(j00 * r1 + j10 * r2);
+    const b1 = -(j01 * r1 + j11 * r2);
+    const det = a00 * a11 - a01 * a01;
+    const dx = (a11 * b0 - a01 * b1) / det;
+    const dy = (a00 * b1 - a01 * b0) / det;
+    const nx = start.x + dx;
+    const ny = start.y + dy;
+    const nextCost = evalCost(nx, ny);
+    return { x: nx, y: ny, cost: nextCost, stepLen: Math.hypot(dx, dy), accepted: nextCost < startCost };
+  }
+
+  function render() {
+    const idx = Math.max(0, Math.min(lambdas.length - 1, Number(slider.value)));
+    const lam = lambdas[idx];
+    readout.textContent = lam < 1 ? lam.toFixed(3) : String(lam);
+
+    const step = computeLmStep(lam);
+    const stepColor = step.accepted ? VISUAL_COLORS.l1 : VISUAL_COLORS.outlier;
+
+    const width = 640;
+    const height = 312;
+    const padX = 56;
+    const padTop = 52;
+    const padBottom = 38;
+    const plotW = width - padX * 2;
+    const plotH = height - padTop - padBottom;
+    const xMin = -1.35;
+    const xMax = 1.45;
+    const yMin = -1.8;
+    const yMax = 1.5;
+    const mapX = (x) => padX + ((x - xMin) / (xMax - xMin)) * plotW;
+    const mapY = (y) => padTop + ((yMax - y) / (yMax - yMin)) * plotH;
+
+    const svg = createSvgRoot(
+      width,
+      height,
+      `Curved valley contour plot showing Levenberg-Marquardt candidate step for lambda ${lam}`,
+    );
+
+    // Compact top legend (3 unique colors: slate, charcoal, active step color)
+    const legend = svgEl('g', { 'aria-label': 'Legend', 'font-size': 11, fill: VISUAL_COLORS.muted });
+    legend.appendChild(svgEl('line', { x1: 120, y1: 22, x2: 142, y2: 22, stroke: '#94a3b8', 'stroke-width': 1.75 }));
+    legend.appendChild(svgEl('text', { x: 148, y: 26 }, 'Valley contours'));
+    legend.appendChild(svgEl('circle', { cx: 260, cy: 22, r: 4.5, fill: '#18201c' }));
+    legend.appendChild(svgEl('text', { x: 270, y: 26, 'font-weight': 600, fill: '#18201c' }, 'Start'));
+    legend.appendChild(svgEl('line', { x1: 322, y1: 22, x2: 344, y2: 22, stroke: stepColor, 'stroke-width': 2.75 }));
+    legend.appendChild(svgEl('text', { x: 350, y: 26, 'font-weight': 600, fill: stepColor }, 'Candidate step'));
+    svg.appendChild(legend);
+
+    // Plot background
+    svg.appendChild(svgEl('rect', { x: padX, y: padTop, width: plotW, height: plotH, rx: 4, fill: '#f8faf9', stroke: '#d8e0dc' }));
+
+    // Draw true level-set contours for cost(x,y) = c along the curved valley
+    const levels = [0.6, 2.0, 5.0, 12.0];
+    for (const c of levels) {
+      const upper = [];
+      const lower = [];
+      const steps = 120;
+      for (let i = 0; i <= steps; i += 1) {
+        const x = xMin + ((xMax - xMin) * i) / steps;
+        const rem = c - (1 - x) * (1 - x);
+        if (rem >= 0) {
+          const offset = Math.sqrt(rem / 10);
+          const yu = x * x + offset;
+          const yl = x * x - offset;
+          if (yu >= yMin && yu <= yMax) upper.push([mapX(x), mapY(yu)]);
+          if (yl >= yMin && yl <= yMax) lower.push([mapX(x), mapY(yl)]);
+        }
+      }
+      if (upper.length > 1) {
+        svg.appendChild(svgEl('path', {
+          d: upper.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '),
+          fill: 'none',
+          stroke: '#b9c9c2',
+          'stroke-width': 1.25,
+        }));
+      }
+      if (lower.length > 1) {
+        svg.appendChild(svgEl('path', {
+          d: lower.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '),
+          fill: 'none',
+          stroke: '#b9c9c2',
+          'stroke-width': 1.25,
+        }));
+      }
+    }
+
+    // Target minimum marker (1, 1)
+    svg.appendChild(svgEl('circle', { cx: mapX(1), cy: mapY(1), r: 5, fill: 'none', stroke: VISUAL_COLORS.l2, 'stroke-width': 2 }));
+    svg.appendChild(svgEl('text', { x: mapX(1) + 8, y: mapY(1) + 4, 'font-size': 10, 'font-weight': 600, fill: VISUAL_COLORS.l2 }, 'Target (1, 1)'));
+
+    // Step vector & landing dot
+    const sx = mapX(start.x);
+    const sy = mapY(start.y);
+    const ex = mapX(Math.max(xMin, Math.min(xMax, step.x)));
+    const ey = mapY(Math.max(yMin, Math.min(yMax, step.y)));
+
+    svg.appendChild(svgEl('line', {
+      'data-role': 'candidate-vector',
+      x1: sx,
+      y1: sy,
+      x2: ex,
+      y2: ey,
+      stroke: stepColor,
+      'stroke-width': 2.75,
+    }));
+    appendArrowHead(svg, sx, sy, ex, ey, 9, stepColor, 'candidate-arrow');
+    svg.appendChild(svgEl('circle', { cx: sx, cy: sy, r: 5, fill: '#18201c', stroke: '#ffffff', 'stroke-width': 1.5 }));
+    svg.appendChild(svgEl('text', { x: sx - 10, y: sy - 8, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#18201c' }, `Start (${startCost.toFixed(2)})`));
+    svg.appendChild(svgEl('circle', { 'data-role': 'landing-dot', cx: ex, cy: ey, r: 4.5, fill: stepColor, stroke: '#ffffff', 'stroke-width': 1.25 }));
+
+    // Status badge in top-right of plot
+    const badgeText = step.accepted ? 'Accepted ↓' : 'Overshoot ↑';
+    const badgeFill = step.accepted ? '#e3f2ed' : '#fef2f2';
+    const badgeBorder = step.accepted ? '#a7d7c5' : '#fecaca';
+    svg.appendChild(svgEl('rect', { x: padX + plotW - 106, y: padTop + 10, width: 96, height: 24, rx: 12, fill: badgeFill, stroke: badgeBorder }));
+    svg.appendChild(svgEl('text', {
+      'data-role': 'step-badge',
+      x: padX + plotW - 58,
+      y: padTop + 26,
+      'text-anchor': 'middle',
+      'font-size': 11,
+      'font-weight': 700,
+      fill: stepColor,
+    }, badgeText));
+
+    // Axis labels
+    svg.appendChild(svgEl('text', { x: width / 2, y: height - 10, 'text-anchor': 'middle', 'font-size': 11, fill: VISUAL_COLORS.muted }, 'Unknown x'));
+    svg.appendChild(svgEl('text', { x: 18, y: padTop + plotH / 2, 'text-anchor': 'middle', 'font-size': 11, fill: VISUAL_COLORS.muted, transform: `rotate(-90 18 ${padTop + plotH / 2})` }, 'Unknown y'));
+
+    plotEl.replaceChildren(svg);
+
+    summaryEl.replaceChildren();
+    addMetric(summaryEl, 'λ:', lam < 1 ? lam.toFixed(3) : String(lam));
+    addMetric(summaryEl, 'Start cost:', startCost.toFixed(2));
+    addMetric(summaryEl, 'Candidate cost:', step.cost.toFixed(2), stepColor);
+    addMetric(summaryEl, 'Status:', badgeText, stepColor);
+  }
+
+  slider.addEventListener('input', render);
+  resetBtn.addEventListener('click', () => {
+    slider.value = '3';
+    render();
+  });
+
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// 13. math-robust-diagnostics.html (Ticket 36) — Static IRLS penalty & weights
+// ---------------------------------------------------------------------------
+
+function mountIrlsWeights(container) {
+  const { plotEl, controlsEl, summaryEl } = setupFigureShell(container);
+  controlsEl.remove();
+
+  const width = 640;
+  const height = 316;
+  const svg = createSvgRoot(
+    width,
+    height,
+    'Two-panel chart comparing residual penalty and IRLS weight across u from 0 to 10 for L2, Huber, and L1',
+  );
+
+  // Compact shared top legend (exact 3 colors: L2 cobalt, Huber amber dashed, L1 teal solid)
+  const legend = svgEl('g', { 'aria-label': 'Legend', 'font-size': 11, fill: VISUAL_COLORS.muted });
+  legend.appendChild(svgEl('line', { x1: 146, y1: 20, x2: 170, y2: 20, stroke: VISUAL_COLORS.l2, 'stroke-width': 2.5, 'stroke-dasharray': '6 4' }));
+  legend.appendChild(svgEl('text', { x: 176, y: 24, 'font-weight': 600, fill: '#18201c' }, 'L2'));
+  legend.appendChild(svgEl('line', { x1: 224, y1: 20, x2: 248, y2: 20, stroke: VISUAL_COLORS.huber, 'stroke-width': 2.5, 'stroke-dasharray': '5 3' }));
+  legend.appendChild(svgEl('text', { x: 254, y: 24, 'font-weight': 600, fill: '#18201c' }, 'Huber (k = 1.345)'));
+  legend.appendChild(svgEl('line', { x1: 386, y1: 20, x2: 410, y2: 20, stroke: VISUAL_COLORS.l1, 'stroke-width': 2.5 }));
+  legend.appendChild(svgEl('text', { x: 416, y: 24, 'font-weight': 600, fill: '#18201c' }, 'L1'));
+  svg.appendChild(legend);
+
+  const k = 1.345;
+  const uMax = 10;
+
+  const panels = [
+    { x0: 50, x1: 298, y0: 58, y1: 252, title: 'Residual penalty ρ(u)', yMax: 100, yTicks: [0, 25, 50, 75, 100] },
+    { x0: 368, x1: 616, y0: 58, y1: 252, title: 'IRLS weight w(u)', yMax: 1.0, yTicks: [0, 0.25, 0.5, 0.75, 1.0] },
+  ];
+
+  const mapX = (p, u) => p.x0 + (u / uMax) * (p.x1 - p.x0);
+  const mapY = (p, v) => p.y1 - (Math.max(0, Math.min(p.yMax, v)) / p.yMax) * (p.y1 - p.y0);
+
+  for (const p of panels) {
+    svg.appendChild(svgEl('rect', { x: p.x0, y: p.y0, width: p.x1 - p.x0, height: p.y1 - p.y0, rx: 4, fill: '#f8faf9', stroke: '#d8e0dc' }));
+    svg.appendChild(svgEl('text', { x: (p.x0 + p.x1) / 2, y: 45, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600, fill: '#18201c' }, p.title));
+
+    for (const yt of p.yTicks) {
+      const gy = mapY(p, yt);
+      svg.appendChild(svgEl('line', { x1: p.x0, y1: gy, x2: p.x1, y2: gy, stroke: '#e5ebe8', 'stroke-width': 1 }));
+      svg.appendChild(svgEl('text', { x: p.x0 - 6, y: gy + 3, 'text-anchor': 'end', 'font-size': 9.5, fill: VISUAL_COLORS.muted }, p.yMax === 1 ? yt.toFixed(2) : String(yt)));
+    }
+    for (const xt of [0, 2, 4, 6, 8, 10]) {
+      const gx = mapX(p, xt);
+      svg.appendChild(svgEl('text', { x: gx, y: p.y1 + 16, 'text-anchor': 'middle', 'font-size': 9.5, fill: VISUAL_COLORS.muted }, String(xt)));
+    }
+    svg.appendChild(svgEl('text', { x: (p.x0 + p.x1) / 2, y: p.y1 + 34, 'text-anchor': 'middle', 'font-size': 10.5, fill: VISUAL_COLORS.muted }, 'u = |Residual / Tolerance|'));
+  }
+
+  function addCurve(panel, fn, stroke, dashArray) {
+    const pts = [];
+    const steps = 100;
+    for (let i = 0; i <= steps; i += 1) {
+      const u = (uMax * i) / steps;
+      pts.push(`${i === 0 ? 'M' : 'L'}${mapX(panel, u).toFixed(2)},${mapY(panel, fn(u)).toFixed(2)}`);
+    }
+    const attrs = { d: pts.join(' '), fill: 'none', stroke, 'stroke-width': 2.5 };
+    if (dashArray) attrs['stroke-dasharray'] = dashArray;
+    svg.appendChild(svgEl('path', attrs));
+  }
+
+  // Left panel curves: Residual penalty
+  const left = panels[0];
+  addCurve(left, (u) => u * u, VISUAL_COLORS.l2, '6 4');
+  addCurve(left, (u) => (u <= k ? u * u : 2 * k * u - k * k), VISUAL_COLORS.huber, '5 3');
+  addCurve(left, (u) => u, VISUAL_COLORS.l1, '');
+
+  // Right panel curves: IRLS weights (clipped cleanly at 1.0)
+  const right = panels[1];
+  addCurve(right, () => 1.0, VISUAL_COLORS.l2, '6 4');
+  addCurve(right, (u) => (u <= k ? 1.0 : k / u), VISUAL_COLORS.huber, '5 3');
+  addCurve(right, (u) => (u <= 1.0 ? 1.0 : 1.0 / u), VISUAL_COLORS.l1, '');
+
+  // Callout at u = 10 on right panel
+  const callX = mapX(right, 10);
+  svg.appendChild(svgEl('circle', { cx: callX, cy: mapY(right, 1.0), r: 4, fill: VISUAL_COLORS.l2 }));
+  svg.appendChild(svgEl('text', { x: callX - 8, y: mapY(right, 1.0) + 15, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 700, fill: VISUAL_COLORS.l2 }, 'u = 10: L2 = 1.0'));
+
+  svg.appendChild(svgEl('circle', { cx: callX, cy: mapY(right, k / 10), r: 4, fill: VISUAL_COLORS.huber }));
+  svg.appendChild(svgEl('text', { x: callX - 8, y: mapY(right, k / 10) - 8, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 700, fill: VISUAL_COLORS.huber }, 'Huber = 0.13'));
+
+  svg.appendChild(svgEl('circle', { cx: callX, cy: mapY(right, 0.1), r: 4, fill: VISUAL_COLORS.l1 }));
+  svg.appendChild(svgEl('text', { x: callX - 8, y: mapY(right, 0.1) + 14, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 700, fill: VISUAL_COLORS.l1 }, 'L1 = 0.10'));
+
+  plotEl.replaceChildren(svg);
+  addMetric(summaryEl, 'At u = 10:');
+  addMetric(summaryEl, 'L2:', '1.0', VISUAL_COLORS.l2);
+  addMetric(summaryEl, 'Huber:', '0.13', VISUAL_COLORS.huber);
+  addMetric(summaryEl, 'L1:', '0.10', VISUAL_COLORS.l1);
+}
+
+// ---------------------------------------------------------------------------
 // Public entry point & auto-mount
 // ---------------------------------------------------------------------------
 
@@ -1568,6 +2468,12 @@ const VISUAL_MOUNTERS = {
   'bell-curve-weights': mountBellCurveWeights,
   'zigzag-vs-matrix': mountZigzagVsMatrix,
   'taylor-zoom': mountTaylorZoom,
+  'triangle-tolerance': mountTriangleTolerance,
+  'traverse-vs-network': mountTraverseVsNetwork,
+  'distance-scaling': mountDistanceScaling,
+  'qr-precision-digits': mountQrPrecisionDigits,
+  'lm-damping-leash': mountLmDampingLeash,
+  'irls-weights': mountIrlsWeights,
 };
 
 /**

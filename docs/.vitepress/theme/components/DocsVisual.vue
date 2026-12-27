@@ -3,7 +3,20 @@ import { onMounted, ref, watch, nextTick } from 'vue';
 import { mountDocsVisuals } from '../../../playground/docs-visuals.js';
 
 defineProps<{
-  name: 'loss-slider' | 'degree-slider' | 'traverse-closure' | 'rigid-fenceline';
+  name:
+    | 'loss-slider'
+    | 'degree-slider'
+    | 'traverse-closure'
+    | 'rigid-fenceline'
+    | 'bell-curve-weights'
+    | 'zigzag-vs-matrix'
+    | 'taylor-zoom'
+    | 'triangle-tolerance'
+    | 'traverse-vs-network'
+    | 'distance-scaling'
+    | 'qr-precision-digits'
+    | 'lm-damping-leash'
+    | 'irls-weights';
 }>();
 
 const host = ref<HTMLElement | null>(null);

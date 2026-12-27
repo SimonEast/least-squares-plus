@@ -27,6 +27,15 @@ Here is why a simple weight adjustment turns L2's squared penalty into L1's flat
 
 Think of it as a committee vote: the first pass gives everyone a normal vote; if one person shouts a number miles away from the group, the next round turns their microphone down, and within a few rounds the answer locks onto the consensus.
 
+<figure class="docs-figure-wrap">
+  <DocsVisual name="irls-weights" />
+  <figcaption>
+
+**Penalty and weight side by side:** As the standardized residual `u` grows from `0` to `10`, **L2** keeps weight `1.0` and squares the penalty. **Huber** (`k = 1.345`) and **L1** lower the weight for large errors (`0.13` and `0.10` at `u = 10`) so outliers do not dominate the fit.
+
+  </figcaption>
+</figure>
+
 ::: details The formal algebra (M-estimators, Huber $\rho_k(u)$, and IRLS weights)
 Let $u_i = r_i / t_i$ be the standardized residual for free **Measurement** $i$. In robust statistics, L2, L1, and Huber are all **M-estimators** that minimize $\sum_i \rho(u_i)$:
 

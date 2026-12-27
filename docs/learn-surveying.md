@@ -112,6 +112,15 @@ console.log(net.points);
 // D: { east: -0.008,  north: 99.993 }
 ```
 
+<figure class="docs-figure-wrap">
+  <DocsVisual name="traverse-vs-network" />
+  <figcaption>
+
+**Traverse vs Network:** A single `A–B–C–D–A` loop has at most two **Legs** per **Station** ([`adjustTraverse`](./api.html#adjusttraverse)). Adding the diagonal cross-tie `A–C` creates three-leg junctions at `A` and `C`, forming a cross-checked **Network** ([`adjustNetwork`](./api.html#adjustnetwork)).
+
+  </figcaption>
+</figure>
+
 ## Short legs vs long legs: `distanceScaling` {#distance-scaling}
 
 Suppose an open line runs East along two Legs: a short `20 m` Leg and a long `500 m` Leg. Together they fall `0.20 m` short of the known end Fixed Point at `east: 520.2`.
@@ -145,6 +154,15 @@ const prop = adjustTraverse(openLegs, {
 | `'proportional'` | +0.0003 m | +0.1997 m |
 
 With `'absolute'`, the short `20 m` tape gets stretched by half a percent. With `'proportional'`, the long `500 m` Leg carries nearly all of the correction.
+
+<figure class="docs-figure-wrap">
+  <DocsVisual name="distance-scaling" />
+  <figcaption>
+
+**Try it:** Switch between `'absolute'` and `'proportional'` on the `20 m` + `500 m` open line. The bottom bars share one `0 – 200 mm` scale so you can see the **Residual** move from an even split onto the `500 m` **Leg**.
+
+  </figcaption>
+</figure>
 
 ## Balancing Bearing vs distance Tolerances {#balancing-tolerances}
 
