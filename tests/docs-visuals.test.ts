@@ -40,12 +40,107 @@ describe('docs interactive SVG visuals (docs-visuals.js)', () => {
     ['degree-slider'],
     ['traverse-closure'],
     ['rigid-fenceline'],
+    ['bell-curve-weights'],
+    ['zigzag-vs-matrix'],
+    ['taylor-zoom'],
   ])('mounts %s with valid strict XML 1.0 SVG and zero NaN/Infinity', (kind) => {
     const figure = mountSingleVisual(kind);
     const svg = assertStrictSvg(figure);
     expect(svg.getAttribute('viewBox')).toBeTruthy();
     expect(svg.getAttribute('role')).toBe('img');
     expect(figure.querySelector('.docs-figure-summary')).not.toBeNull();
+  });
+
+  test('bell-curve-weights updates curve width and squared penalty as tolerance changes', () => {
+    const figure = mountSingleVisual('bell-curve-weights');
+    const slider = figure.querySelector('input[type="range"]') as HTMLInputElement;
+    const summary = figure.querySelector('.docs-figure-summary')!;
+
+    expect(slider).not.toBeNull();
+    const initialSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const initialSummary = summary.textContent ?? '';
+    expect(initialSummary).toContain('Tolerance:');
+    expect(initialSummary).toContain('Penalty');
+
+    // Tight tolerance (0.05) should yield a higher squared penalty than loose tolerance (0.50)
+    slider.value = '0.05';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const tightSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const tightSummary = summary.textContent ?? '';
+
+    slider.value = '0.50';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const looseSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const looseSummary = summary.textContent ?? '';
+
+    expect(tightSvg).not.toBe(looseSvg);
+    expect(tightSummary).not.toBe(looseSummary);
+    expect(initialSvg).toBeTruthy();
+
+    const parsePenalty = (text: string): number => {
+      const m = text.match(/Penalty[^:]*:\s*([0-9]+(?:\.[0-9]+)?)/);
+      expect(m).not.toBeNull();
+      return Number(m![1]);
+    };
+
+    expect(parsePenalty(tightSummary)).toBeGreaterThan(parsePenalty(looseSummary) * 5);
+  });
+
+  test('zigzag-vs-matrix toggles between 1D nudging and 2D matrix jump and steps cleanly', () => {
+    const figure = mountSingleVisual('zigzag-vs-matrix');
+    const buttons = Array.from(figure.querySelectorAll('button[data-mode]')) as HTMLButtonElement[];
+    expect(buttons.map((b) => b.dataset.mode)).toEqual(['zigzag', 'matrix']);
+
+    const slider = figure.querySelector('input[type="range"]') as HTMLInputElement;
+    expect(slider).not.toBeNull();
+
+    const initialSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const initialSummary = figure.querySelector('.docs-figure-summary')?.textContent ?? '';
+    expect(initialSummary).toContain('1D nudging');
+
+    // Advance step slider in zigzag mode
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const steppedSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    expect(steppedSvg).not.toBe(initialSvg);
+
+    // Switch to 2D matrix jump mode
+    const matrixBtn = buttons.find((b) => b.dataset.mode === 'matrix')!;
+    matrixBtn.click();
+
+    const matrixSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const matrixSummary = figure.querySelector('.docs-figure-summary')?.textContent ?? '';
+    expect(matrixSvg).not.toBe(steppedSvg);
+    expect(matrixSummary).toContain('2D grid jump');
+    expect(matrixBtn.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('taylor-zoom shrinks the curve-to-tangent gap as zoom level increases', () => {
+    const figure = mountSingleVisual('taylor-zoom');
+    const slider = figure.querySelector('input[type="range"]') as HTMLInputElement;
+    const summary = figure.querySelector('.docs-figure-summary')!;
+
+    expect(slider).not.toBeNull();
+    slider.value = slider.min;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const wideSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const wideSummary = summary.textContent ?? '';
+
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const closeSvg = new XMLSerializer().serializeToString(assertStrictSvg(figure));
+    const closeSummary = summary.textContent ?? '';
+
+    expect(closeSvg).not.toBe(wideSvg);
+    expect(closeSummary).not.toBe(wideSummary);
+
+    const parseGap = (text: string): number => {
+      const m = text.match(/Max gap[^0-9]*([0-9]+(?:\.[0-9]+)?)/);
+      expect(m).not.toBeNull();
+      return Number(m![1]);
+    };
+
+    expect(parseGap(wideSummary)).toBeGreaterThan(parseGap(closeSummary) * 5);
   });
 
   test('loss-slider updates L2, Huber, and L1 lines and slopes live as outlier y changes', () => {
@@ -152,6 +247,8 @@ describe('docs interactive SVG visuals (docs-visuals.js)', () => {
     ['learn-curves.md', 'degree-slider'],
     ['learn-surveying.md', 'traverse-closure'],
     ['learn-shapes.md', 'rigid-fenceline'],
+    ['math-bell-curve.md', 'bell-curve-weights'],
+    ['math-matrices.md', 'zigzag-vs-matrix'],
   ])('%s embeds <DocsVisual name="%s" />', (filename, visualKey) => {
     const md = readFileSync(resolve(REPO_ROOT, 'docs', filename), 'utf8');
     expect(md).toContain(`<DocsVisual name="${visualKey}" />`);

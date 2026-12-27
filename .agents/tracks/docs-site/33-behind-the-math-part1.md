@@ -1,6 +1,6 @@
 # 33 — "Behind the Math" Part 1: Interactive Visuals & Articles 1–3
 
-- **Status:** ready
+- **Status:** resolved
 - **Type:** docs
 - **Review:** auto
 - **Track:** docs-site
@@ -28,14 +28,41 @@ Build the first half of the new **"Behind the Math"** follow-on section — expl
    - Note: Sidebar/nav wiring and `tests/docs-perfect.test.ts` parity for all 6 `math-*.md` pages happen in Ticket 34 right after Articles 4–6 are written. Keep internal links inside Articles 1–3 valid (or only link to existing pages + `math-bell-curve.html`, `math-matrices.html`, `math-solving-linear.html` so `npm run build:site` has zero dead links right now; Ticket 34 will add the forward link from Article 3 → Article 4).
 
 ## Acceptance Criteria
-- [ ] `docs/playground/docs-visuals.js` implements `bell-curve-weights`, `zigzag-vs-matrix`, and `taylor-zoom` with zero `innerHTML`/`eval` and strict XML 1.0 valid SVGs.
-- [ ] `tests/docs-visuals.test.ts` covers mounting, strict XML 1.0 parsing, and interactive slider/toggle updates for all 3 new visuals.
-- [ ] `docs/math-bell-curve.md`, `docs/math-matrices.md`, and `docs/math-solving-linear.md` are written in friendly, step-by-step MathsIsFun-inspired everyday prose with small worked examples, textbook terms defined gently once, and big formulas tucked inside `::: details` blocks.
-- [ ] All code/numeric examples match verified Node 22 outputs; zero boilerplate filler and zero `"Plain English"` phrasing.
-- [ ] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` all pass 100% with zero dead links.
+- [x] `docs/playground/docs-visuals.js` implements `bell-curve-weights`, `zigzag-vs-matrix`, and `taylor-zoom` with zero `innerHTML`/`eval` and strict XML 1.0 valid SVGs.
+- [x] `tests/docs-visuals.test.ts` covers mounting, strict XML 1.0 parsing, and interactive slider/toggle updates for all 3 new visuals.
+- [x] `docs/math-bell-curve.md`, `docs/math-matrices.md`, and `docs/math-solving-linear.md` are written in friendly, step-by-step MathsIsFun-inspired everyday prose with small worked examples, textbook terms defined gently once, and big formulas tucked inside `::: details` blocks.
+- [x] All code/numeric examples match verified Node 22 outputs; zero boilerplate filler and zero `"Plain English"` phrasing.
+- [x] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` all pass 100% with zero dead links.
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first at agreed seam (`testing.md`)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] TDD failing tests first at agreed seam (`testing.md`)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
+
+## Changes made [2026-12-27]
+- **Why:** Deliver the first half of the "Behind the Math" docs section with three reusable interactive `<DocsVisual />` SVG diagrams and Articles 1–3 written in friendly, everyday step-by-step prose.
+- **Special things to note:**
+  - All three new SVGs (`bell-curve-weights`, `zigzag-vs-matrix`, `taylor-zoom`) are built strictly via `document.createElementNS('http://www.w3.org/2000/svg', ...)` with zero `innerHTML`/`eval`/Node imports and pass strict XML 1.0 `DOMParser` validation.
+  - Worked JS examples in `docs/math-matrices.md` and `docs/math-solving-linear.md` were executed verbatim against `dist/index.js` on Node 22.14.0.
+  - Sidebar/nav wiring, `tests/docs-perfect.test.ts` parity, and embedding `taylor-zoom` in Article 4 remain intentionally deferred to Ticket 34 as scoped.
+- **Change outline:**
+  - `docs/playground/docs-visuals.js`: added `svgEl`/`createSvgRoot` helpers and `mountBellCurveWeights`, `mountZigzagVsMatrix`, `mountTaylorZoom`, registered in `VISUAL_MOUNTERS`.
+  - `docs/math-bell-curve.md`: Article 1 (*Why Squaring Works: The Bell Curve*) embedding `<DocsVisual name="bell-curve-weights" />`.
+  - `docs/math-matrices.md`: Article 2 (*Do You Really Need Matrices?*) embedding `<DocsVisual name="zigzag-vs-matrix" />`.
+  - `docs/math-solving-linear.md`: Article 3 (*Solving Flat Problems: Normals & QR*) referencing `src/core/linalg.ts` and `src/core/solver.ts` accurately.
+  - `tests/docs-visuals.test.ts`: TDD coverage for mounting, strict XML 1.0 SVG parsing, interactive slider/toggle behavior, and Article 1–2 embeds.
+
+## Steps to verify
+1. Run `export PATH="/home/spark/.local/node22/bin:$PATH" && npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` and confirm zero errors and all 344 tests pass.
+2. Run `npm run serve` and open:
+   - `/least-squares-plus/math-bell-curve.html`: slide Tolerance from `0.05 m` to `0.50 m` and verify the bell curve widens while the squared penalty at `+0.20 m` drops from `16.00` to `0.16`.
+   - `/least-squares-plus/math-matrices.html`: step through `1D nudging` (1–12) to watch the zig-zag path across the tilted contours, then toggle `2D grid jump` to verify the single straight jump to `(0, 0)` and that the step slider disables cleanly.
+   - `/least-squares-plus/math-solving-linear.html`: verify readability, collapsible `::: details` math breakdown, and valid internal links in both light and dark mode.
+
+## Verification brake
+- **Pass 1 (`c_950ecb6b834f20a2`, 2026-12-27):** `PASS` — 0 blocking findings. Verified pure DOM/SVG creation (`zero innerHTML/eval`), strict XML 1.0 SVGs and interactive controls for `bell-curve-weights`, `zigzag-vs-matrix`, and `taylor-zoom`, verbatim Node 22 JS snippet matches against `dist/index.js`, accurate `src/core/linalg.ts` & `src/core/solver.ts` technical claims, zero `"Plain English"` or boilerplate filler, VitePress build (`6.04s`, 0 dead links), and `18/18` test files (`344/344` tests).
+
+## Code improvement opportunities
+- Once Ticket 34 adds Articles 4–6, consider adding a shared axis/grid helper in `docs/playground/docs-visuals.js` if the remaining visuals also need simple Cartesian panels.
+- In `docs/math-matrices.md` and `docs/math-solving-linear.md`, consider checking whether `tests/site-code-snippets.test.ts` should execute the new `math-*.md` snippets automatically in Ticket 34.
