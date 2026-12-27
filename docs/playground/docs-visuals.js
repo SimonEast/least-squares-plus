@@ -494,6 +494,759 @@ function mountRigidFenceline(container) {
 }
 
 // ---------------------------------------------------------------------------
+// 5. math-bell-curve.html — Interactive bell curve & squared penalty slider
+// ---------------------------------------------------------------------------
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Create an SVG element with attributes and optional text content. */
+function svgEl(tag, attrs = {}, text) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  if (text !== undefined) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+/** Build a clean SVG root with standard viewBox, role, and accessible title. */
+function createSvgRoot(width, height, titleText) {
+  const svg = svgEl('svg', {
+    xmlns: SVG_NS,
+    viewBox: `0 0 ${width} ${height}`,
+    role: 'img',
+    'aria-label': titleText,
+    class: 'docs-visual-svg',
+    style: 'width: 100%; height: auto; display: block; font-family: system-ui, -apple-system, sans-serif;',
+  });
+  svg.appendChild(svgEl('title', {}, titleText));
+  svg.appendChild(svgEl('rect', { x: 0, y: 0, width, height, fill: '#ffffff', rx: 8 }));
+  return svg;
+}
+
+function mountBellCurveWeights(container) {
+  const { plotEl, controlsEl, summaryEl } = setupFigureShell(container);
+
+  const label = el('label', 'docs-figure-slider-label');
+  const labelText = el('span', '', 'Tolerance (wiggle room): ');
+  const valueReadout = el('strong', '', '0.15 m');
+  label.append(labelText, valueReadout);
+
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '0.05';
+  slider.max = '0.50';
+  slider.step = '0.05';
+  slider.value = '0.15';
+  slider.setAttribute('aria-label', 'Measurement tolerance in metres');
+
+  const resetBtn = el('button', 'docs-figure-btn', 'Reset (0.15 m)');
+  resetBtn.type = 'button';
+
+  controlsEl.append(label, slider, resetBtn);
+
+  const sampleR = 0.2;
+
+  function render() {
+    const tol = Number(slider.value);
+    valueReadout.textContent = `${tol.toFixed(2)} m`;
+
+    const penalty = (sampleR / tol) * (sampleR / tol);
+    const width = 640;
+    const height = 290;
+    const svg = createSvgRoot(
+      width,
+      height,
+      `Bell curve and squared penalty for tolerance ${tol.toFixed(2)} metres`,
+    );
+
+    // Panel geometry: left = bell curve, right = squared penalty
+    const panels = [
+      { x0: 42, x1: 294, y0: 42, y1: 242, title: 'Bell Curve (likely scatter)' },
+      { x0: 356, x1: 610, y0: 42, y1: 242, title: 'Squared Penalty (r / tolerance)²' },
+    ];
+
+    const rMin = -0.6;
+    const rMax = 0.6;
+    const mapX = (panel, r) => panel.x0 + ((r - rMin) / (rMax - rMin)) * (panel.x1 - panel.x0);
+
+    for (const p of panels) {
+      svg.appendChild(
+        svgEl('rect', {
+          x: p.x0,
+          y: p.y0,
+          width: p.x1 - p.x0,
+          height: p.y1 - p.y0,
+          fill: '#f8faf9',
+          stroke: '#d8e0dc',
+          'stroke-width': 1,
+          rx: 4,
+        }),
+      );
+      svg.appendChild(
+        svgEl(
+          'text',
+          {
+            x: (p.x0 + p.x1) / 2,
+            y: 26,
+            'text-anchor': 'middle',
+            'font-size': 13,
+            'font-weight': 600,
+            fill: '#18201c',
+          },
+          p.title,
+        ),
+      );
+      // Zero center line
+      const cx = mapX(p, 0);
+      svg.appendChild(
+        svgEl('line', {
+          x1: cx,
+          y1: p.y0,
+          x2: cx,
+          y2: p.y1,
+          stroke: '#cbd5d0',
+          'stroke-dasharray': '3 3',
+        }),
+      );
+      // X-axis tick labels
+      for (const tick of [-0.5, 0, 0.5]) {
+        const tx = mapX(p, tick);
+        svg.appendChild(
+          svgEl(
+            'text',
+            { x: tx, y: p.y1 + 16, 'text-anchor': 'middle', 'font-size': 10, fill: '#4f5d56' },
+            tick === 0 ? '0' : `${tick > 0 ? '+' : ''}${tick.toFixed(1)}`,
+          ),
+        );
+      }
+      svg.appendChild(
+        svgEl(
+          'text',
+          {
+            x: (p.x0 + p.x1) / 2,
+            y: p.y1 + 32,
+            'text-anchor': 'middle',
+            'font-size': 11,
+            fill: '#4f5d56',
+          },
+          'Residual (m)',
+        ),
+      );
+    }
+
+    // Left panel: reference bell curve (tol = 0.25) + active bell curve
+    const left = panels[0];
+    const peakRef = 1 / (0.25 * Math.sqrt(2 * Math.PI));
+    const peakCur = 1 / (tol * Math.sqrt(2 * Math.PI));
+    const yScaleBell = (left.y1 - left.y0 - 16) / Math.max(peakCur, peakRef, 1);
+
+    const buildBellPath = (sigma) => {
+      const pts = [];
+      const steps = 100;
+      for (let i = 0; i <= steps; i += 1) {
+        const r = rMin + ((rMax - rMin) * i) / steps;
+        const density = (1 / (sigma * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * (r / sigma) ** 2);
+        const px = mapX(left, r);
+        const py = left.y1 - density * yScaleBell;
+        pts.push(`${i === 0 ? 'M' : 'L'}${px.toFixed(2)},${py.toFixed(2)}`);
+      }
+      return pts.join(' ');
+    };
+
+    svg.appendChild(
+      svgEl('path', {
+        d: buildBellPath(0.25),
+        fill: 'none',
+        stroke: '#94a3b8',
+        'stroke-width': 1.5,
+        'stroke-dasharray': '4 3',
+      }),
+    );
+
+    const bellPathD = buildBellPath(tol);
+    const bellFillD = `${bellPathD} L${mapX(left, rMax).toFixed(2)},${left.y1} L${mapX(left, rMin).toFixed(2)},${left.y1} Z`;
+    svg.appendChild(svgEl('path', { d: bellFillD, fill: VISUAL_COLORS.l1, 'fill-opacity': 0.14 }));
+    svg.appendChild(
+      svgEl('path', { d: bellPathD, fill: 'none', stroke: VISUAL_COLORS.l1, 'stroke-width': 2.5 }),
+    );
+
+    // Marker at sample residual r = +0.20 m on bell curve
+    const sampleXLeft = mapX(left, sampleR);
+    const sampleDensity = (1 / (tol * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * (sampleR / tol) ** 2);
+    const sampleYLeft = left.y1 - sampleDensity * yScaleBell;
+    svg.appendChild(
+      svgEl('line', {
+        x1: sampleXLeft,
+        y1: left.y0 + 10,
+        x2: sampleXLeft,
+        y2: left.y1,
+        stroke: VISUAL_COLORS.l2,
+        'stroke-width': 1.5,
+        'stroke-dasharray': '4 3',
+      }),
+    );
+    svg.appendChild(svgEl('circle', { cx: sampleXLeft, cy: sampleYLeft, r: 4.5, fill: VISUAL_COLORS.l2 }));
+    svg.appendChild(
+      svgEl(
+        'text',
+        { x: sampleXLeft + 6, y: left.y0 + 22, 'font-size': 10, fill: VISUAL_COLORS.l2, 'font-weight': 600 },
+        '+0.20 m',
+      ),
+    );
+
+    // Right panel: squared penalty (r / tol)^2 capped visually at maxCap = 16
+    const right = panels[1];
+    const maxCap = 16;
+    const mapYPen = (val) => right.y1 - (Math.min(val, maxCap) / maxCap) * (right.y1 - right.y0 - 12);
+
+    // Faint horizontal gridlines on right panel
+    for (const g of [4, 8, 12, 16]) {
+      const gy = mapYPen(g);
+      svg.appendChild(
+        svgEl('line', {
+          x1: right.x0,
+          y1: gy,
+          x2: right.x1,
+          y2: gy,
+          stroke: '#e5ebe8',
+          'stroke-width': 1,
+        }),
+      );
+      svg.appendChild(
+        svgEl(
+          'text',
+          { x: right.x0 - 6, y: gy + 3, 'text-anchor': 'end', 'font-size': 10, fill: '#4f5d56' },
+          String(g),
+        ),
+      );
+    }
+
+    const buildPenPath = (sigma) => {
+      const pts = [];
+      const steps = 100;
+      for (let i = 0; i <= steps; i += 1) {
+        const r = rMin + ((rMax - rMin) * i) / steps;
+        const val = (r / sigma) ** 2;
+        const px = mapX(right, r);
+        const py = mapYPen(val);
+        pts.push(`${i === 0 ? 'M' : 'L'}${px.toFixed(2)},${py.toFixed(2)}`);
+      }
+      return pts.join(' ');
+    };
+
+    svg.appendChild(
+      svgEl('path', {
+        d: buildPenPath(0.25),
+        fill: 'none',
+        stroke: '#94a3b8',
+        'stroke-width': 1.5,
+        'stroke-dasharray': '4 3',
+      }),
+    );
+    svg.appendChild(
+      svgEl('path', {
+        d: buildPenPath(tol),
+        fill: 'none',
+        stroke: VISUAL_COLORS.l2,
+        'stroke-width': 2.5,
+      }),
+    );
+
+    const sampleXRight = mapX(right, sampleR);
+    const sampleYRight = mapYPen(penalty);
+    svg.appendChild(
+      svgEl('line', {
+        x1: sampleXRight,
+        y1: sampleYRight,
+        x2: sampleXRight,
+        y2: right.y1,
+        stroke: VISUAL_COLORS.l2,
+        'stroke-width': 1.5,
+        'stroke-dasharray': '4 3',
+      }),
+    );
+    svg.appendChild(svgEl('circle', { cx: sampleXRight, cy: sampleYRight, r: 5, fill: VISUAL_COLORS.l2 }));
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: sampleXRight + 8,
+          y: Math.max(right.y0 + 18, sampleYRight + 4),
+          'font-size': 10,
+          fill: VISUAL_COLORS.l2,
+          'font-weight': 600,
+        },
+        penalty > maxCap ? `${penalty.toFixed(1)} (capped)` : penalty.toFixed(2),
+      ),
+    );
+
+    plotEl.replaceChildren(svg);
+
+    const feel =
+      tol <= 0.1
+        ? 'Tight tolerance — steep wall fights movement'
+        : tol <= 0.25
+          ? 'Balanced tolerance — moderate pull'
+          : 'Loose tolerance — gentle bowl lets it flex';
+
+    summaryEl.replaceChildren();
+    addMetric(summaryEl, 'Tolerance:', `${tol.toFixed(2)} m`, VISUAL_COLORS.l1);
+    addMetric(summaryEl, 'Penalty at +0.20 m:', penalty.toFixed(2), VISUAL_COLORS.l2);
+    addMetric(summaryEl, 'Effect:', feel);
+  }
+
+  slider.addEventListener('input', render);
+  resetBtn.addEventListener('click', () => {
+    slider.value = '0.15';
+    render();
+  });
+
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// 6. math-matrices.html — Interactive 1D nudging zig-zag vs 2D grid jump
+// ---------------------------------------------------------------------------
+
+function mountZigzagVsMatrix(container) {
+  const { plotEl, controlsEl, summaryEl } = setupFigureShell(container);
+
+  const toggleLabel = el('span', 'docs-figure-toggle-label', 'Method:');
+  const btnZigzag = el('button', 'docs-figure-btn is-active', '1D nudging');
+  btnZigzag.type = 'button';
+  btnZigzag.dataset.mode = 'zigzag';
+  btnZigzag.setAttribute('aria-pressed', 'true');
+
+  const btnMatrix = el('button', 'docs-figure-btn', '2D grid jump');
+  btnMatrix.type = 'button';
+  btnMatrix.dataset.mode = 'matrix';
+  btnMatrix.setAttribute('aria-pressed', 'false');
+
+  const stepLabel = el('label', 'docs-figure-slider-label');
+  const stepText = el('span', '', 'Step: ');
+  const stepReadout = el('strong', '', '6');
+  stepLabel.append(stepText, stepReadout);
+
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '1';
+  slider.max = '12';
+  slider.step = '1';
+  slider.value = '6';
+  slider.setAttribute('aria-label', 'Optimization step number');
+
+  controlsEl.append(toggleLabel, btnZigzag, btnMatrix, stepLabel, slider);
+
+  // Tilted elliptical valley: f(u, v) = (u^2) + 12 * (v^2) rotated 32 degrees
+  // so coupled parameters force 1D gradient nudging to zig-zag across canyon walls.
+  const angle = (32 * Math.PI) / 180;
+  const cosA = Math.cos(angle);
+  const sinA = Math.sin(angle);
+  const start = { x: 2.35, y: 0.95 };
+
+  // Precompute real steepest-descent steps with step size α = 0.075
+  const zigzagPts = [start];
+  let cx = start.x;
+  let cy = start.y;
+  const alpha = 0.075;
+  for (let i = 0; i < 12; i += 1) {
+    const u = cx * cosA + cy * sinA;
+    const v = -cx * sinA + cy * cosA;
+    const du = 2 * u;
+    const dv = 24 * v;
+    const gx = du * cosA - dv * sinA;
+    const gy = du * sinA + dv * cosA;
+    cx -= alpha * gx;
+    cy -= alpha * gy;
+    zigzagPts.push({ x: cx, y: cy });
+  }
+
+  let mode = 'zigzag';
+
+  function render() {
+    const step = Number(slider.value);
+    stepReadout.textContent = String(step);
+    slider.disabled = mode === 'matrix';
+
+    btnZigzag.classList.toggle('is-active', mode === 'zigzag');
+    btnZigzag.setAttribute('aria-pressed', String(mode === 'zigzag'));
+    btnMatrix.classList.toggle('is-active', mode === 'matrix');
+    btnMatrix.setAttribute('aria-pressed', String(mode === 'matrix'));
+
+    const width = 640;
+    const height = 300;
+    const padX = 56;
+    const padY = 40;
+    const plotW = width - padX * 2;
+    const plotH = height - padY * 2;
+    const xMin = -3.0;
+    const xMax = 3.0;
+    const yMin = -1.9;
+    const yMax = 1.9;
+    const mapX = (x) => padX + ((x - xMin) / (xMax - xMin)) * plotW;
+    const mapY = (y) => padY + ((yMax - y) / (yMax - yMin)) * plotH;
+
+    const svg = createSvgRoot(
+      width,
+      height,
+      mode === 'matrix'
+        ? '2D grid jump going straight to the valley floor'
+        : `1D nudging zig-zagging down a tilted valley at step ${step}`,
+    );
+
+    svg.appendChild(
+      svgEl('rect', {
+        x: padX,
+        y: padY,
+        width: plotW,
+        height: plotH,
+        fill: '#f8faf9',
+        stroke: '#d8e0dc',
+        rx: 4,
+      }),
+    );
+
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: width / 2,
+          y: 24,
+          'text-anchor': 'middle',
+          'font-size': 13,
+          'font-weight': 600,
+          fill: '#18201c',
+        },
+        mode === 'matrix'
+          ? '2D Grid Jump (Matrix / QR): straight to the bottom'
+          : '1D Array Nudging (Gradient Descent): zig-zags across the canyon',
+      ),
+    );
+
+    // Draw rotated contour ellipses: u^2 + 12 * v^2 = c
+    const levels = [0.4, 1.4, 3.2, 6.0, 10.0, 15.0];
+    const centerX = mapX(0);
+    const centerY = mapY(0);
+    for (const c of levels) {
+      const pts = [];
+      const steps = 90;
+      for (let i = 0; i <= steps; i += 1) {
+        const theta = (2 * Math.PI * i) / steps;
+        const u = Math.sqrt(c) * Math.cos(theta);
+        const v = Math.sqrt(c / 12) * Math.sin(theta);
+        const wx = u * cosA - v * sinA;
+        const wy = u * sinA + v * cosA;
+        pts.push(`${i === 0 ? 'M' : 'L'}${mapX(wx).toFixed(2)},${mapY(wy).toFixed(2)}`);
+      }
+      pts.push('Z');
+      svg.appendChild(
+        svgEl('path', {
+          d: pts.join(' '),
+          fill: 'none',
+          stroke: '#b9c9c2',
+          'stroke-width': 1.2,
+        }),
+      );
+    }
+
+    // Target minimum marker
+    svg.appendChild(svgEl('circle', { cx: centerX, cy: centerY, r: 5.5, fill: '#0f6b53' }));
+    svg.appendChild(
+      svgEl(
+        'text',
+        { x: centerX - 10, y: centerY + 18, 'text-anchor': 'end', 'font-size': 10, fill: '#0f6b53', 'font-weight': 600 },
+        'Best answer (0, 0)',
+      ),
+    );
+
+    // Axis labels
+    svg.appendChild(
+      svgEl('text', { x: width / 2, y: height - 10, 'text-anchor': 'middle', 'font-size': 11, fill: '#4f5d56' }, 'Unknown A (e.g. slope or Easting)'),
+    );
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: 18,
+          y: height / 2,
+          'text-anchor': 'middle',
+          'font-size': 11,
+          fill: '#4f5d56',
+          transform: `rotate(-90 18 ${height / 2})`,
+        },
+        'Unknown B (e.g. intercept or Northing)',
+      ),
+    );
+
+    let dist = 0;
+    if (mode === 'zigzag') {
+      const visible = zigzagPts.slice(0, step + 1);
+      const pathD = visible
+        .map((p, i) => `${i === 0 ? 'M' : 'L'}${mapX(p.x).toFixed(2)},${mapY(p.y).toFixed(2)}`)
+        .join(' ');
+      svg.appendChild(
+        svgEl('path', {
+          d: pathD,
+          fill: 'none',
+          stroke: VISUAL_COLORS.l2,
+          'stroke-width': 2.5,
+          'stroke-linejoin': 'round',
+        }),
+      );
+      visible.forEach((p, idx) => {
+        svg.appendChild(
+          svgEl('circle', {
+            cx: mapX(p.x),
+            cy: mapY(p.y),
+            r: idx === 0 || idx === visible.length - 1 ? 4.5 : 3,
+            fill: idx === 0 ? '#18201c' : VISUAL_COLORS.l2,
+          }),
+        );
+      });
+      const last = visible[visible.length - 1];
+      dist = Math.hypot(last.x, last.y);
+    } else {
+      // Single coordinated matrix jump
+      svg.appendChild(
+        svgEl('line', {
+          x1: mapX(start.x),
+          y1: mapY(start.y),
+          x2: centerX,
+          y2: centerY,
+          stroke: VISUAL_COLORS.l1,
+          'stroke-width': 3,
+        }),
+      );
+      svg.appendChild(
+        svgEl('circle', { cx: mapX(start.x), cy: mapY(start.y), r: 4.5, fill: '#18201c' }),
+      );
+      dist = 0;
+    }
+
+    svg.appendChild(
+      svgEl(
+        'text',
+        { x: mapX(start.x) - 4, y: mapY(start.y) - 10, 'text-anchor': 'middle', 'font-size': 10, fill: '#18201c', 'font-weight': 600 },
+        'Start',
+      ),
+    );
+
+    plotEl.replaceChildren(svg);
+
+    summaryEl.replaceChildren();
+    if (mode === 'zigzag') {
+      addMetric(summaryEl, 'Mode:', '1D nudging', VISUAL_COLORS.l2);
+      addMetric(summaryEl, 'Steps:', `${step} / 12`);
+      addMetric(summaryEl, 'Distance from bottom:', dist.toFixed(2));
+    } else {
+      addMetric(summaryEl, 'Mode:', '2D grid jump', VISUAL_COLORS.l1);
+      addMetric(summaryEl, 'Steps:', '1 coordinated jump');
+      addMetric(summaryEl, 'Distance from bottom:', '0.00');
+    }
+  }
+
+  btnZigzag.addEventListener('click', () => {
+    mode = 'zigzag';
+    render();
+  });
+  btnMatrix.addEventListener('click', () => {
+    mode = 'matrix';
+    render();
+  });
+  slider.addEventListener('input', render);
+
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// 7. math-curves.html (Ticket 34) — Interactive Taylor straight-line zoom
+// ---------------------------------------------------------------------------
+
+function mountTaylorZoom(container) {
+  const { plotEl, controlsEl, summaryEl } = setupFigureShell(container);
+
+  const spans = [1.6, 1.2, 0.85, 0.6, 0.4, 0.25, 0.15, 0.09, 0.05, 0.025];
+
+  const label = el('label', 'docs-figure-slider-label');
+  const labelText = el('span', '', 'Zoom level: ');
+  const valueReadout = el('strong', '', '2×');
+  label.append(labelText, valueReadout);
+
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '1';
+  slider.max = String(spans.length);
+  slider.step = '1';
+  slider.value = '2';
+  slider.setAttribute('aria-label', 'Zoom level around x equals 1');
+
+  const resetBtn = el('button', 'docs-figure-btn', 'Reset (2×)');
+  resetBtn.type = 'button';
+
+  controlsEl.append(label, slider, resetBtn);
+
+  function render() {
+    const zoomIdx = Number(slider.value) - 1;
+    const span = spans[Math.max(0, Math.min(spans.length - 1, zoomIdx))];
+    valueReadout.textContent = `${zoomIdx + 1}×`;
+
+    const x0 = 1.0;
+    const y0 = 1.0; // curve y = x^2 at x=1
+    const slope = 2.0; // tangent y = 2x - 1
+    const xMin = x0 - span;
+    const xMax = x0 + span;
+
+    const yEdgeLow = Math.min(xMin * xMin, slope * xMin - 1);
+    const yEdgeHigh = Math.max(xMax * xMax, slope * xMax - 1);
+    const yPad = Math.max((yEdgeHigh - yEdgeLow) * 0.15, 0.005);
+    const yMin = yEdgeLow - yPad;
+    const yMax = yEdgeHigh + yPad;
+
+    const width = 640;
+    const height = 290;
+    const padX = 64;
+    const padY = 40;
+    const plotW = width - padX * 2;
+    const plotH = height - padY * 2;
+    const mapX = (x) => padX + ((x - xMin) / (xMax - xMin)) * plotW;
+    const mapY = (y) => padY + ((yMax - y) / (yMax - yMin)) * plotH;
+
+    const svg = createSvgRoot(
+      width,
+      height,
+      `Zoom level ${zoomIdx + 1} comparing parabola y equals x squared with straight tangent line at x equals 1`,
+    );
+
+    svg.appendChild(
+      svgEl('rect', {
+        x: padX,
+        y: padY,
+        width: plotW,
+        height: plotH,
+        fill: '#f8faf9',
+        stroke: '#d8e0dc',
+        rx: 4,
+      }),
+    );
+
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: width / 2,
+          y: 24,
+          'text-anchor': 'middle',
+          'font-size': 13,
+          'font-weight': 600,
+          fill: '#18201c',
+        },
+        `True curve (y = x²) vs straight tangent line near x = 1.0 (window ±${span.toFixed(3)})`,
+      ),
+    );
+
+    // Axis edge labels
+    for (const tx of [xMin, x0, xMax]) {
+      svg.appendChild(
+        svgEl(
+          'text',
+          { x: mapX(tx), y: padY + plotH + 18, 'text-anchor': 'middle', 'font-size': 10, fill: '#4f5d56' },
+          tx.toFixed(3),
+        ),
+      );
+    }
+    for (const ty of [yMin, y0, yMax]) {
+      svg.appendChild(
+        svgEl(
+          'text',
+          { x: padX - 8, y: mapY(ty) + 3, 'text-anchor': 'end', 'font-size': 10, fill: '#4f5d56' },
+          ty.toFixed(3),
+        ),
+      );
+    }
+
+    // Curve y = x^2
+    const curvePts = [];
+    const steps = 100;
+    for (let i = 0; i <= steps; i += 1) {
+      const x = xMin + ((xMax - xMin) * i) / steps;
+      const y = x * x;
+      curvePts.push(`${i === 0 ? 'M' : 'L'}${mapX(x).toFixed(2)},${mapY(y).toFixed(2)}`);
+    }
+    svg.appendChild(
+      svgEl('path', {
+        d: curvePts.join(' '),
+        fill: 'none',
+        stroke: VISUAL_COLORS.l1,
+        'stroke-width': 2.5,
+      }),
+    );
+
+    // Straight tangent line y = 2x - 1
+    svg.appendChild(
+      svgEl('line', {
+        x1: mapX(xMin),
+        y1: mapY(slope * xMin - 1),
+        x2: mapX(xMax),
+        y2: mapY(slope * xMax - 1),
+        stroke: VISUAL_COLORS.l2,
+        'stroke-width': 2.2,
+        'stroke-dasharray': '6 4',
+      }),
+    );
+
+    // Highlight gap at the right edge x = xMax
+    const curveEdgeY = xMax * xMax;
+    const lineEdgeY = slope * xMax - 1;
+    const maxGap = Math.abs(curveEdgeY - lineEdgeY);
+    svg.appendChild(
+      svgEl('line', {
+        x1: mapX(xMax) - 2,
+        y1: mapY(lineEdgeY),
+        x2: mapX(xMax) - 2,
+        y2: mapY(curveEdgeY),
+        stroke: VISUAL_COLORS.huber,
+        'stroke-width': 3,
+      }),
+    );
+
+    // Center point (1, 1)
+    svg.appendChild(svgEl('circle', { cx: mapX(x0), cy: mapY(y0), r: 5, fill: '#18201c' }));
+    svg.appendChild(
+      svgEl(
+        'text',
+        { x: mapX(x0) + 8, y: mapY(y0) + 16, 'font-size': 10, fill: '#18201c', 'font-weight': 600 },
+        '(1, 1)',
+      ),
+    );
+
+    plotEl.replaceChildren(svg);
+
+    const status =
+      maxGap > 0.5
+        ? 'Big bend visible'
+        : maxGap > 0.05
+          ? 'Getting straighter'
+          : 'Nearly identical up close';
+
+    summaryEl.replaceChildren();
+    addMetric(summaryEl, 'Window:', `±${span.toFixed(3)}`);
+    addMetric(summaryEl, 'Max gap:', maxGap.toFixed(5), VISUAL_COLORS.huber);
+    addMetric(summaryEl, 'Zoom feel:', status);
+  }
+
+  slider.addEventListener('input', render);
+  resetBtn.addEventListener('click', () => {
+    slider.value = '2';
+    render();
+  });
+
+  render();
+}
+
+// ---------------------------------------------------------------------------
 // Public entry point & auto-mount
 // ---------------------------------------------------------------------------
 
@@ -502,6 +1255,9 @@ const VISUAL_MOUNTERS = {
   'degree-slider': mountDegreeSlider,
   'traverse-closure': mountTraverseClosure,
   'rigid-fenceline': mountRigidFenceline,
+  'bell-curve-weights': mountBellCurveWeights,
+  'zigzag-vs-matrix': mountZigzagVsMatrix,
+  'taylor-zoom': mountTaylorZoom,
 };
 
 /**
