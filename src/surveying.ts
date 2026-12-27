@@ -17,6 +17,12 @@ import {
   solveLeastSquares,
 } from './core/solver.js';
 import type { CoreDiagnostics, SolverOptions } from './core/solver.js';
+import {
+  computeChiSquareTest,
+  computeErrorEllipse2D,
+  type AdjustmentStats,
+  type ErrorEllipse2D,
+} from './core/stats.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
@@ -86,6 +92,14 @@ export interface NetworkLegResult {
   to: string;
   bearing?: MeasurementAdjustment;
   distance?: MeasurementAdjustment;
+  /** Local redundancy number for the Bearing Measurement (`null` when absent, locked, or non-L2). */
+  bearingRedundancyNumber?: number | null;
+  /** Baarda data-snooping `wTest` for the Bearing Measurement (`null` when absent, locked, zero redundancy, or non-L2). */
+  bearingWTest?: number | null;
+  /** Local redundancy number for the distance Measurement (`null` when absent, locked, or non-L2). */
+  distanceRedundancyNumber?: number | null;
+  /** Baarda data-snooping `wTest` for the distance Measurement (`null` when absent, locked, zero redundancy, or non-L2). */
+  distanceWTest?: number | null;
 }
 
 /** Result returned by `adjustNetwork()`. */
@@ -94,6 +108,16 @@ export interface NetworkResult extends CoreDiagnostics {
   points: Record<string, Point2D>;
   /** Adjusted Bearing and/or distance Measurements and Residuals per Leg. */
   legs: NetworkLegResult[];
+  /**
+   * Additive v1.1 statistical diagnostics.
+   * `standardErrors` is keyed by adjusted Station name only (omitting Fixed Points).
+   */
+  stats?: AdjustmentStats<Record<string, { x: number; y: number }>>;
+  /**
+   * Additive v1.1 2D confidence error ellipses keyed by adjusted Station name only
+   * (strictly omitting Fixed Points). Omitted under non-L2 losses or when covariance is unavailable.
+   */
+  errorEllipses?: Record<string, ErrorEllipse2D>;
 }
 
 /** A single ordered Leg in a Traverse. */
@@ -127,6 +151,14 @@ export interface Misclosure {
 export interface TraverseLegResult {
   bearing: MeasurementAdjustment;
   distance: MeasurementAdjustment;
+  /** Local redundancy number for the Bearing Measurement (`null` when locked or non-L2). */
+  bearingRedundancyNumber?: number | null;
+  /** Baarda data-snooping `wTest` for the Bearing Measurement (`null` when locked, zero redundancy, or non-L2). */
+  bearingWTest?: number | null;
+  /** Local redundancy number for the distance Measurement (`null` when locked or non-L2). */
+  distanceRedundancyNumber?: number | null;
+  /** Baarda data-snooping `wTest` for the distance Measurement (`null` when locked, zero redundancy, or non-L2). */
+  distanceWTest?: number | null;
 }
 
 /** Result returned by `adjustTraverse()`. */
@@ -139,6 +171,17 @@ export interface TraverseResult extends CoreDiagnostics {
   misclosureBefore: Misclosure;
   /** Remaining gap after adjustment (machine-precision zero for consistent station coordinates). */
   misclosureAfter: Misclosure;
+  /**
+   * Additive v1.1 statistical diagnostics.
+   * `standardErrors` is keyed by adjusted Station name only (omitting Fixed Points).
+   */
+  stats?: AdjustmentStats<Record<string, { x: number; y: number }>>;
+  /**
+   * Additive v1.1 2D confidence error ellipses aligned 1-to-1 with `points`.
+   * Fixed Points (`points[0]`, and `points[N]` on open traverses) are `null`.
+   * Omitted under non-L2 losses or when covariance is unavailable.
+   */
+  errorEllipses?: Array<ErrorEllipse2D | null>;
 }
 
 // =============================================================================
@@ -654,9 +697,14 @@ export function adjustNetwork(
   let converged: boolean;
   let stopReason: NetworkResult['stopReason'];
   let iterations: number;
+  let stats: NetworkResult['stats'];
+  let errorEllipses: NetworkResult['errorEllipses'];
+  let redundancyNumbers: Array<number | null> = new Array<number | null>(descriptors.length).fill(null);
+  let wTests: Array<number | null> = new Array<number | null>(descriptors.length).fill(null);
 
   if (freeStationNames.length === 0) {
-    // Validate solver options (including loss and Huber k) even when no iterations run
+    // Validate solver options (including loss, Huber k, covarianceScale, confidence)
+    // even when no iterations run
     const normalized = normalizeOptions(options);
     predicted = predict([]);
     residuals = residualFn(predicted, measurements);
@@ -671,6 +719,25 @@ export function adjustNetwork(
     converged = true;
     stopReason = 'gradient-tolerance';
     iterations = 0;
+
+    const freeCount = isLocked.filter((locked) => !locked).length;
+    stats = { degreesOfFreedom: freeCount };
+
+    if (normalized.lossType === 'l2') {
+      if (freeCount > 0) {
+        const varianceFactor = cost / freeCount;
+        stats.varianceFactor = varianceFactor;
+        stats.sigma0 = Math.sqrt(varianceFactor);
+        stats.chiSquare = computeChiSquareTest(cost, freeCount, normalized.confidence);
+      }
+      // With zero unknown parameters, leverage h_i = 0 so every free observation has r_i = 1
+      for (let i = 0; i < descriptors.length; i += 1) {
+        if (!isLocked[i]) {
+          redundancyNumbers[i] = 1;
+          wTests[i] = tolerances[i]! > 0 ? residuals[i]! / tolerances[i]! : null;
+        }
+      }
+    }
   } else {
     const initialParams = new Array<number>(numParams);
     freeStationNames.forEach((name, idx) => {
@@ -686,6 +753,8 @@ export function adjustNetwork(
     if (options.stepTolerance !== undefined) solverOptions.stepTolerance = options.stepTolerance;
     if (options.gradientTolerance !== undefined) solverOptions.gradientTolerance = options.gradientTolerance;
     if (options.initialDamping !== undefined) solverOptions.initialDamping = options.initialDamping;
+    if (options.covarianceScale !== undefined) solverOptions.covarianceScale = options.covarianceScale;
+    if (options.confidence !== undefined) solverOptions.confidence = options.confidence;
 
     const solved = solveLeastSquares({
       initialParams,
@@ -704,6 +773,57 @@ export function adjustNetwork(
     converged = solved.converged;
     stopReason = solved.stopReason;
     iterations = solved.iterations;
+    if (solved.redundancyNumbers) {
+      redundancyNumbers = solved.redundancyNumbers;
+    }
+    if (solved.wTests) {
+      wTests = solved.wTests;
+    }
+
+    if (solved.stats) {
+      const confidence = options.confidence ?? 0.95;
+      const keyedStats: AdjustmentStats<Record<string, { x: number; y: number }>> = {
+        degreesOfFreedom: solved.stats.degreesOfFreedom,
+        ...(solved.stats.covarianceScale !== undefined
+          ? { covarianceScale: solved.stats.covarianceScale }
+          : {}),
+        ...(solved.stats.varianceFactor !== undefined
+          ? { varianceFactor: solved.stats.varianceFactor }
+          : {}),
+        ...(solved.stats.sigma0 !== undefined ? { sigma0: solved.stats.sigma0 } : {}),
+        ...(solved.stats.chiSquare !== undefined ? { chiSquare: solved.stats.chiSquare } : {}),
+        ...(solved.stats.covariance !== undefined ? { covariance: solved.stats.covariance } : {}),
+      };
+
+      // Map standard errors and 2D error ellipses for adjusted free Stations only
+      // (strictly omitting Fixed Points).
+      if (solved.stats.standardErrors !== undefined) {
+        const standardErrors: Record<string, { x: number; y: number }> = {};
+        freeStationNames.forEach((name, idx) => {
+          standardErrors[name] = {
+            x: solved.stats!.standardErrors![2 * idx]!,
+            y: solved.stats!.standardErrors![2 * idx + 1]!,
+          };
+        });
+        keyedStats.standardErrors = standardErrors;
+      }
+
+      if (solved.stats.covariance !== undefined) {
+        const cov = solved.stats.covariance;
+        const ellipses: Record<string, ErrorEllipse2D> = {};
+        freeStationNames.forEach((name, idx) => {
+          const eIdx = 2 * idx;
+          const nIdx = 2 * idx + 1;
+          const varE = Math.max(0, cov[eIdx]![eIdx]!);
+          const varN = Math.max(0, cov[nIdx]![nIdx]!);
+          const covEN = cov[eIdx]![nIdx]!;
+          ellipses[name] = computeErrorEllipse2D(varE, varN, covEN, confidence);
+        });
+        errorEllipses = ellipses;
+      }
+
+      stats = keyedStats;
+    }
   }
 
   // Step 6: Assemble friendly result objects
@@ -715,6 +835,10 @@ export function adjustNetwork(
   const legResults: NetworkLegResult[] = legs.map((leg) => ({
     from: leg.from,
     to: leg.to,
+    bearingRedundancyNumber: null,
+    bearingWTest: null,
+    distanceRedundancyNumber: null,
+    distanceWTest: null,
   }));
 
   for (let i = 0; i < descriptors.length; i += 1) {
@@ -728,8 +852,12 @@ export function adjustNetwork(
     };
     if (desc.kind === 'bearing') {
       targetLeg.bearing = adjustment;
+      targetLeg.bearingRedundancyNumber = redundancyNumbers[i] ?? null;
+      targetLeg.bearingWTest = wTests[i] ?? null;
     } else {
       targetLeg.distance = adjustment;
+      targetLeg.distanceRedundancyNumber = redundancyNumbers[i] ?? null;
+      targetLeg.distanceWTest = wTests[i] ?? null;
     }
   }
 
@@ -740,6 +868,8 @@ export function adjustNetwork(
     converged,
     stopReason,
     iterations,
+    ...(stats !== undefined ? { stats } : {}),
+    ...(errorEllipses !== undefined ? { errorEllipses } : {}),
   };
 }
 
@@ -853,6 +983,8 @@ export function adjustTraverse(
   if (options.stepTolerance !== undefined) networkOptions.stepTolerance = options.stepTolerance;
   if (options.gradientTolerance !== undefined) networkOptions.gradientTolerance = options.gradientTolerance;
   if (options.initialDamping !== undefined) networkOptions.initialDamping = options.initialDamping;
+  if (options.covarianceScale !== undefined) networkOptions.covarianceScale = options.covarianceScale;
+  if (options.confidence !== undefined) networkOptions.confidence = options.confidence;
 
   const networkResult = adjustNetwork({ fixedPoints, legs: normalizedLegs }, networkOptions);
 
@@ -860,6 +992,10 @@ export function adjustTraverse(
   const adjustedLegResults: TraverseLegResult[] = networkResult.legs.map((leg) => ({
     bearing: leg.bearing!,
     distance: leg.distance!,
+    bearingRedundancyNumber: leg.bearingRedundancyNumber ?? null,
+    bearingWTest: leg.bearingWTest ?? null,
+    distanceRedundancyNumber: leg.distanceRedundancyNumber ?? null,
+    distanceWTest: leg.distanceWTest ?? null,
   }));
   const misclosureAfter = computeMisclosure(
     startPoint,
@@ -875,6 +1011,15 @@ export function adjustTraverse(
     points.push(networkResult.points[stationName(i)]!);
   }
 
+  let errorEllipses: Array<ErrorEllipse2D | null> | undefined;
+  if (networkResult.errorEllipses !== undefined) {
+    errorEllipses = [];
+    for (let i = 0; i < stationCount; i += 1) {
+      const name = stationName(i);
+      errorEllipses.push(name in fixedPoints ? null : (networkResult.errorEllipses[name] ?? null));
+    }
+  }
+
   return {
     legs: adjustedLegResults,
     points,
@@ -884,5 +1029,7 @@ export function adjustTraverse(
     converged: networkResult.converged,
     stopReason: networkResult.stopReason,
     iterations: networkResult.iterations,
+    ...(networkResult.stats !== undefined ? { stats: networkResult.stats } : {}),
+    ...(errorEllipses !== undefined ? { errorEllipses } : {}),
   };
 }

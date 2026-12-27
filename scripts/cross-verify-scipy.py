@@ -106,6 +106,11 @@ const out = {
 
   // 7. Closed traverse (absolute, proportional, lockBearings) & multi-loop network
   traverseAbs: adjustTraverse(input.traverse.legs, { startPoint: input.traverse.startPoint }),
+  traverseAbsPost: adjustTraverse(input.traverse.legs, {
+    startPoint: input.traverse.startPoint,
+    covarianceScale: 'a-posteriori',
+    confidence: 0.99,
+  }),
   traverseProp: adjustTraverse(input.traverse.legs, {
     startPoint: input.traverse.startPoint,
     distanceScaling: 'proportional',
@@ -115,6 +120,7 @@ const out = {
     lockBearings: true,
   }),
   network: adjustNetwork(input.network),
+  networkPost: adjustNetwork(input.network, { covarianceScale: 'a-posteriori', confidence: 0.99 }),
 
   // 8. Rigid polygon best-fit (L2 & Huber)
   polygonL2: fitPolygon(input.polygonL2),
@@ -1126,6 +1132,200 @@ def main() -> None:
         "max_delta": delta,
         "detail": f"a-priori & a-posteriori cov/SE in deg, max_delta={delta:.3e}",
     })
+
+    # ---- 12. End-to-end surveying v1.1 stats, errorEllipses & Baarda wTest ----
+    def check_surveying_case(
+        fixed_points: dict[str, dict[str, float]],
+        legs: list[dict[str, Any]],
+        free_names: list[str],
+        lsp_result: dict[str, Any],
+        is_traverse: bool,
+        distance_scaling: str = "absolute",
+        lock_bearings: bool = False,
+        cov_scale: str = "a-priori",
+        confidence: float = 0.95,
+    ) -> float:
+        rad_to_deg = 180.0 / math.pi
+        n_params = 2 * len(free_names)
+        free_idx = {name: i for i, name in enumerate(free_names)}
+
+        if is_traverse:
+            pts_map = {f"P{i + 1}": lsp_result["points"][i] for i in range(len(lsp_result["points"]))}
+        else:
+            pts_map = lsp_result["points"]
+
+        dists = [leg["distance"] for leg in legs]
+        mean_d = sum(dists) / len(dists)
+
+        J_free_rows = []
+        C_rows = []
+        free_meta = []  # (leg_idx, kind, tol, res)
+
+        for i, leg in enumerate(legs):
+            pf = pts_map[leg["from"]]
+            pt = pts_map[leg["to"]]
+            de = pt["east"] - pf["east"]
+            dn = pt["north"] - pf["north"]
+            d2 = de * de + dn * dn
+            d = math.sqrt(d2)
+
+            # Bearing row
+            b_row = np.zeros(n_params, dtype=float)
+            d_b_e = rad_to_deg * (dn / d2)
+            d_b_n = rad_to_deg * (-de / d2)
+            if leg["from"] in free_idx:
+                fi = free_idx[leg["from"]]
+                b_row[2 * fi] = -d_b_e
+                b_row[2 * fi + 1] = -d_b_n
+            if leg["to"] in free_idx:
+                ti = free_idx[leg["to"]]
+                b_row[2 * ti] = d_b_e
+                b_row[2 * ti + 1] = d_b_n
+
+            if lock_bearings or leg.get("bearingTolerance", 0.01) == 0:
+                C_rows.append(b_row)
+                assert lsp_result["legs"][i]["bearingRedundancyNumber"] is None
+                assert lsp_result["legs"][i]["bearingWTest"] is None
+            else:
+                b_tol = leg["bearingTolerance"]
+                b_res = lsp_result["legs"][i]["bearing"]["residual"]
+                J_free_rows.append(b_row / b_tol)
+                free_meta.append((i, "bearing", b_tol, b_res))
+
+            # Distance row
+            d_row = np.zeros(n_params, dtype=float)
+            d_d_e = de / d
+            d_d_n = dn / d
+            if leg["from"] in free_idx:
+                fi = free_idx[leg["from"]]
+                d_row[2 * fi] = -d_d_e
+                d_row[2 * fi + 1] = -d_d_n
+            if leg["to"] in free_idx:
+                ti = free_idx[leg["to"]]
+                d_row[2 * ti] = d_d_e
+                d_row[2 * ti + 1] = d_d_n
+
+            raw_d_tol = leg["distanceTolerance"]
+            if raw_d_tol == 0:
+                C_rows.append(d_row)
+                assert lsp_result["legs"][i]["distanceRedundancyNumber"] is None
+                assert lsp_result["legs"][i]["distanceWTest"] is None
+            else:
+                d_tol = raw_d_tol * (leg["distance"] / mean_d) if distance_scaling == "proportional" else raw_d_tol
+                d_res = lsp_result["legs"][i]["distance"]["residual"]
+                J_free_rows.append(d_row / d_tol)
+                free_meta.append((i, "distance", d_tol, d_res))
+
+        Jw_mat = np.array(J_free_rows, dtype=float)
+        if C_rows:
+            C_mat = np.array(C_rows, dtype=float)
+            _, s_vals, vt = np.linalg.svd(C_mat, full_matrices=True)
+            tol_rank = 1e-10 * max(1.0, float(s_vals[0]))
+            rank_c = int(np.sum(s_vals > tol_rank))
+            Z = vt[rank_c:].T
+            Jz = Jw_mat @ Z
+            cov_ap = Z @ np.linalg.inv(Jz.T @ Jz) @ Z.T
+        else:
+            rank_c = 0
+            cov_ap = np.linalg.inv(Jw_mat.T @ Jw_mat)
+
+        df_ref = Jw_mat.shape[0] - (n_params - rank_c)
+        cost_ref = float(np.sum([(m[3] / m[2]) ** 2 for m in free_meta]))
+        vf_ref = cost_ref / df_ref
+        s0_ref = math.sqrt(vf_ref)
+        cov_ref = cov_ap * vf_ref if cov_scale == "a-posteriori" else cov_ap
+        alpha = 1.0 - confidence
+
+        deltas: list[float] = [
+            abs(lsp_result["stats"]["degreesOfFreedom"] - df_ref),
+            abs(lsp_result["stats"]["varianceFactor"] - vf_ref),
+            abs(lsp_result["stats"]["sigma0"] - s0_ref),
+            abs(lsp_result["stats"]["chiSquare"]["pValue"] - float(chi2.sf(cost_ref, df_ref))),
+            abs(lsp_result["stats"]["chiSquare"]["lowerBound"] - float(chi2.ppf(alpha / 2.0, df_ref))),
+            abs(lsp_result["stats"]["chiSquare"]["upperBound"] - float(chi2.ppf(1.0 - alpha / 2.0, df_ref))),
+            float(np.max(np.abs(np.array(lsp_result["stats"]["covariance"], dtype=float) - cov_ref))),
+        ]
+
+        # Per-leg redundancy & Baarda wTest (always from a-priori covariance)
+        hat_diag = np.diag(Jw_mat @ cov_ap @ Jw_mat.T)
+        for k, (leg_i, kind, tol_k, res_k) in enumerate(free_meta):
+            r_ref = min(1.0, max(0.0, 1.0 - float(hat_diag[k])))
+            w_ref = res_k / (tol_k * math.sqrt(r_ref)) if r_ref > 1e-12 else None
+            r_key = f"{kind}RedundancyNumber"
+            w_key = f"{kind}WTest"
+            deltas.append(abs(lsp_result["legs"][leg_i][r_key] - r_ref))
+            if w_ref is not None:
+                deltas.append(abs(lsp_result["legs"][leg_i][w_key] - w_ref))
+
+        # Per-station 2D error ellipses vs numpy.linalg.eigh (omitting Fixed Points)
+        k_conf = math.sqrt(-2.0 * math.log(1.0 - confidence))
+        if is_traverse:
+            assert lsp_result["errorEllipses"][0] is None
+            ellipse_map = {
+                f"P{i + 1}": lsp_result["errorEllipses"][i]
+                for i in range(len(lsp_result["errorEllipses"]))
+                if lsp_result["errorEllipses"][i] is not None
+            }
+        else:
+            for fp_name in fixed_points:
+                assert fp_name not in lsp_result["errorEllipses"], f"Fixed Point {fp_name} leaked into errorEllipses"
+            ellipse_map = lsp_result["errorEllipses"]
+
+        assert set(ellipse_map.keys()) == set(free_names)
+        for idx, name in enumerate(free_names):
+            block = cov_ref[2 * idx : 2 * idx + 2, 2 * idx : 2 * idx + 2]
+            evals, evecs = np.linalg.eigh(block)
+            evals = np.maximum(0.0, evals)
+            i_maj = int(np.argmax(evals))
+            i_min = 1 - i_maj
+            maj_ref = k_conf * math.sqrt(float(evals[i_maj]))
+            min_ref = k_conf * math.sqrt(float(evals[i_min]))
+            e_lsp = ellipse_map[name]
+            deltas.append(abs(e_lsp["semiMajor"] - maj_ref))
+            deltas.append(abs(e_lsp["semiMinor"] - min_ref))
+            if abs(evals[i_maj] - evals[i_min]) > 1e-12 * (float(block[0, 0]) + float(block[1, 1]) + 1.0):
+                vec = evecs[:, i_maj]
+                deg_ref = math.degrees(math.atan2(vec[0], vec[1])) % 180.0
+                deg_diff = abs(e_lsp["orientationDeg"] - deg_ref)
+                deg_diff = min(deg_diff, 180.0 - deg_diff)
+                deltas.append(deg_diff)
+
+        return max(deltas)
+
+    # Build traverse leg dicts with explicit from/to matching adjustTraverse()
+    trav_raw_legs = inputs["traverse"]["legs"]
+    trav_n = len(trav_raw_legs)
+    trav_legs = [
+        {**leg, "from": f"P{i + 1}", "to": f"P{(i + 1) % trav_n + 1}"}
+        for i, leg in enumerate(trav_raw_legs)
+    ]
+    trav_free = [f"P{i + 1}" for i in range(1, trav_n)]
+    trav_fixed = {"P1": inputs["traverse"]["startPoint"]}
+
+    # Preserve adjustNetwork()'s insertion order for free stations
+    net_in = inputs["network"]
+    net_free: list[str] = []
+    for leg in net_in["legs"]:
+        for s in (leg["from"], leg["to"]):
+            if s not in net_in["fixedPoints"] and s not in net_free:
+                net_free.append(s)
+
+    surveying_stats_cases = [
+        ("traverseAbs stats/ellipses", trav_fixed, trav_legs, trav_free, lsp["traverseAbs"], True, "absolute", False, "a-priori", 0.95),
+        ("traverseAbsPost (0.99)", trav_fixed, trav_legs, trav_free, lsp["traverseAbsPost"], True, "absolute", False, "a-posteriori", 0.99),
+        ("traverseProp stats/ellipses", trav_fixed, trav_legs, trav_free, lsp["traverseProp"], True, "proportional", False, "a-priori", 0.95),
+        ("traverseLockBearings stats", trav_fixed, trav_legs, trav_free, lsp["traverseLockBearings"], True, "absolute", True, "a-priori", 0.95),
+        ("network stats/ellipses", net_in["fixedPoints"], net_in["legs"], net_free, lsp["network"], False, "absolute", False, "a-priori", 0.95),
+        ("networkPost (0.99)", net_in["fixedPoints"], net_in["legs"], net_free, lsp["networkPost"], False, "absolute", False, "a-posteriori", 0.99),
+    ]
+    for label, fp, lgs, fn, lres, is_tr, dscale, lb, cscale, conf in surveying_stats_cases:
+        d_max = check_surveying_case(fp, lgs, fn, lres, is_tr, dscale, lb, cscale, conf)
+        results.append({
+            "domain": label,
+            "reference": f"numpy.linalg.eigh/inv & scipy.stats.chi2",
+            "max_delta": d_max,
+            "detail": f"scale={cscale}, conf={conf}, max_delta={d_max:.3e}",
+        })
 
     if emit_json:
         print(json.dumps({"results": results, "ref": ref_export}, indent=2))
