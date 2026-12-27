@@ -42,6 +42,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "build:site": "npm run build && vitepress build docs",
+    "docs:dev": "vitepress dev docs",
     "serve": "vitepress dev docs",
     "preview:site": "vitepress preview docs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

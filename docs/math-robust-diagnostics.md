@@ -1,53 +1,73 @@
 ---
 title: "6. Outliers & Locked Values: IRLS & Flags — Least Squares Plus"
-description: How IRLS lets the same least-squares engine run L1 and Huber loss, how locked measurements are held tight in stages, how standardizedResidual flags typos, and what v1.0 intentionally keeps simple.
+description: How IRLS lets the same least-squares engine run L1 and Huber loss, how locked measurements are tightened in stages, how standardizedResidual flags typos, and what v1.0 keeps simple.
 ---
 
 # 6. Outliers & Locked Values: IRLS & Flags
 
-In [3. L2 vs L1 vs Huber](./learn-loss.html), you saw how **L1 (Least Absolute Error)** and **Huber** resist mistyped readings. Yet `src/core/solver.ts` only has **one** core math engine — the damped Levenberg-Marquardt solver from [Article 5](./math-iterations.html).
+In [3. L2 vs L1 vs Huber](./learn-loss.html), you saw how **L1 (Least Absolute Error)** and **Huber** resist mistyped readings. Yet `least-squares-plus` only uses **one** core math engine — the damped Levenberg-Marquardt solver from [Article 5](./math-iterations.html).
 
-How does a least-squares engine solve non-squared losses without writing a separate solver from scratch? By **quietly turning down the volume on wild readings** between rounds.
+How can a least-squares engine solve non-squared losses without writing a separate solver from scratch? By **quietly turning down the volume on wild readings** between rounds.
 
 **Builds on:** [5. Taking Safe Steps: Damping & Convergence](./math-iterations.html).
 
 ## IRLS: turning down the volume on outliers {#irls}
 
-Suppose one reading on your survey sheet is way off from the line suggested by every other reading. If you temporarily give that wild reading a **bigger effective Tolerance** (smaller weight), it stops dragging the fit off course.
+Suppose one reading on your sheet sits far away from the line suggested by every other reading. If you temporarily give that wild reading a **looser effective Tolerance** (a smaller weight), it stops dragging the fit off course.
 
-In textbooks, repeating a weighted least-squares solve while updating the weights after each round is called **Iteratively Reweighted Least Squares (IRLS)**.
+In textbooks, running weighted least squares repeatedly while updating each reading's weight after every round is called **Iteratively Reweighted Least Squares (IRLS)**.
 
-Inside `src/core/solver.ts`, every free **Measurement** starts with its normal scale `1 / tolerance`. After an initial **L2 (Least Squares)** pass, IRLS runs up to `30` refinement rounds, multiplying each reading's weight by a shrinking factor based on its unitless gap `u = |residual / tolerance|`:
+Here is why a simple weight adjustment turns L2's squared penalty into L1's flat pull. Let `u` be how many Tolerances away a reading currently sits (`u = |Residual / Tolerance|`):
 
-- **L1 (`loss: 'l1'`):** shrinks the squared weight by `1 / max(1e-6, u)`. A reading `10×` further away gets `1/10` the squared weight, so its pull stays flat instead of growing.
-- **Huber (`loss: { type: 'huber', k }`):**
-  - Inside the cutoff (`u ≤ k`): factor stays **`1`** (plain **L2** smoothing).
-  - Past the cutoff (`u > k`): shrinks the squared weight by **`k / u`** (caps the pull just like **L1**).
+- **Under L2**, a reading `10` Tolerances away pays a giant squared penalty of `10² = 100`.
+- **Under L1 (`loss: 'l1'`)**, IRLS multiplies that reading's squared penalty by **`1 / u`** (`1 / 10`), using a tiny floor of `0.000001` so it never divides by zero when `u = 0`. Check the arithmetic: `(1 / 10) × 10² = 10` — literally L1's plain distance (`10`)! Its pull stays steady instead of exploding.
+- **Under Huber (`loss: { type: 'huber', k }`)**:
+  - **Inside the cutoff (`u ≤ k`):** weight stays at **`1`** (plain **L2** smoothing).
+  - **Past the cutoff (`u > k`):** multiplies the squared penalty by **`k / u`** (caps the pull just like **L1**).
 
-Think of it as a committee vote: the first pass takes everyone's guess equally; if one person is shouting a number miles away from the group, the next round listens to them more quietly, and within a few rounds the answer locks onto the consensus.
+Think of it as a committee vote: the first pass gives everyone a normal vote; if one person shouts a number miles away from the group, the next round turns their microphone down, and within a few rounds the answer locks onto the consensus.
 
-::: details Why the tiny `1e-6` floor in L1?
-Plain absolute value $|u|$ has a sharp V-shaped crease at $u = 0$. Dividing by `0` when a **Residual** hits zero would crash with `Infinity`.
+::: details The formal algebra (M-estimators, Huber $\rho_k(u)$, and IRLS weights)
+Let $u_i = r_i / t_i$ be the standardized residual for free **Measurement** $i$. In robust statistics, L2, L1, and Huber are all **M-estimators** that minimize $\sum_i \rho(u_i)$:
 
-Rounding that crease with `L1_SMOOTHING_EPS = 1e-6` keeps the math smooth while matching exact linear programming (`scipy.optimize.linprog`) to within about `5e-7`. Notice also that locked **Measurements** (`tolerance: 0`) are **never** reweighted — they always keep their tight constraint weight.
+- **L2:** $\rho_{\text{L2}}(u) = u^2$
+- **L1 (smoothed near zero with $\epsilon = 10^{-6}$):** $\rho_{\text{L1}}(u) = |u|$
+- **Huber (cutoff $k > 0$, default $k = 1.345$):**
+  $$\rho_k(u) = \begin{cases} u^2 & \text{if } |u| \le k \\ 2k|u| - k^2 & \text{if } |u| > k \end{cases}$$
+
+*(These exact sums are also what `least-squares-plus` reports in `result.cost` over free **Measurements**.)*
+
+At the minimum, the gradient with respect to $p$ sets $\sum_i \psi(u_i) \frac{\partial u_i}{\partial p} = 0$, where $\psi(u) = \frac{1}{2}\rho'(u)$ is the **influence function** (bounded for L1 and Huber). Defining the IRLS squared-penalty weight $w_i = \psi(u_i) / u_i$ turns that condition into an ordinary weighted least-squares equation $\sum_i w_i u_i \frac{\partial u_i}{\partial p} = 0$:
+
+- **L1:** $w_i = \dfrac{1}{\max(\epsilon,\, |u_i|)}$ (with $\epsilon = 10^{-6}$)
+- **Huber:** $w_i = \begin{cases} 1 & \text{if } |u_i| \le k \\ k / |u_i| & \text{if } |u_i| > k \end{cases}$
+
+Inside each damped Levenberg-Marquardt pass, row $i$ of the weighted Jacobian $J_w$ and residual vector $r_w$ is scaled by the **square-root weight** $\sqrt{w_i} / t_i$, so squaring that row produces $w_i (r_i / t_i)^2$.
+
+*Why the $\epsilon = 10^{-6}$ floor in L1?* Plain $|u|$ has a sharp V-shaped corner at $u = 0$, where $1 / |u|$ would divide by zero. Rounding that tiny corner keeps every step smooth while matching exact linear programming (`scipy.optimize.linprog`) to within about `5e-7`.
+
+*Internal implementation (`src/core/solver.ts`, not part of the public API):* After an initial L2 pass, IRLS runs up to `30` outer reweighting rounds (`MAX_IRLS_ITERATIONS`), stopping early once `stepTolerance` or `costTolerance` is met. Locked **Measurements** (`tolerance: 0`) are **never** reweighted.
 :::
 
 ## Holding locked Measurements exact (`tolerance: 0`) {#locked-staging}
 
-When you set `tolerance: 0`, you want that **Measurement** to stay completely fixed. You cannot literally divide by `0` to form `1 / tolerance`, so the solver mimics a lock with a tiny effective **Tolerance**.
+When you set `tolerance: 0`, you want that **Measurement** to stay completely fixed. You cannot divide by `0` to compute `1 / tolerance`, so the solver mimics a lock with a tiny effective **Tolerance**.
 
-If you make that lock **too tight on round 1**, curved constraints turn into a razor-thin canyon wall where the solver gets stuck taking microscopic steps.
+If you make that lock **too tight on round 1**, curved formulas turn into a razor-thin canyon wall where the solver gets stuck taking microscopic steps.
 
-Instead, `src/core/solver.ts` tightens locked constraints in **three progressive stages** (`LOCK_PENALTY_STAGES = [1e-2, 1e-4, 1e-6]` relative to the smallest free **Tolerance**):
+Instead, the solver tightens locked **Measurements** in **three progressive stages** (each relative to your smallest free **Tolerance**):
 
-1. **Stage 1 (`1e-2`):** Loose enough to slide smoothly along the curve toward the right neighborhood.
-2. **Stage 2 (`1e-4`):** Tightens `100×`, pulling every locked value close to exact.
-3. **Stage 3 (`1e-6`):** Tightens another `100×` to machine-level precision.
+1. **Stage 1 (`1/100` of your tightest free Tolerance):** Loose enough to slide smoothly along the curve into the right neighborhood.
+2. **Stage 2 (`1/10,000`):** Tightens `100×`, pulling every locked value close to exact.
+3. **Stage 3 (`1/1,000,000`):** Tightens another `100×`, holding locked values accurate to about six significant digits.
 
-After the solver finishes, `verifyLockedMeasurements` double-checks every locked reading against `1e-6 * max(1, |value|)`. If two locked constraints fight each other (making it impossible to satisfy both), the solver throws a clear error telling you which index could not be satisfied.
+After the solver finishes, it double-checks every locked reading to verify that it actually stayed fixed. If two locked constraints fight each other (making it impossible to satisfy both at once), the solver throws a clear error telling you which reading could not be satisfied instead of returning a broken answer silently.
 
-::: details Example error if a lock cannot be satisfied
-If you cap a locked problem at `maxIterations: 1` (or feed contradictory locked values), `src/core/solver.ts` refuses to return a bad answer silently:
+::: details Why staged penalties instead of Lagrange multipliers (and edge cases)
+In constrained optimization textbooks, exact equality constraints are often solved with **Lagrange multipliers** (forming an indefinite KKT saddle-point matrix). `least-squares-plus` uses **quadratic penalty continuation** (`LOCK_PENALTY_STAGES = [1e-2, 1e-4, 1e-6]` in `src/core/solver.ts`, internal implementation) because it keeps the entire library on a single positive-definite Householder-QR Levenberg-Marquardt engine — tiny code, zero special KKT pivot logic, and locked values accurate to `~1e-6`.
+
+- **What if *every* Measurement is locked (`tolerance: 0`)?** With no free Tolerance to scale against, the stages fall back directly to `1e-2`, `1e-4`, and `1e-6`.
+- **Verification threshold:** After solving, the internal `verifyLockedMeasurements` check requires $|r_i| \le 10^{-6} \cdot \max(1, |y_i|)$ — testing absolute error for small numbers near `0` and relative error for large coordinates (such as `1000 m`). If a lock fails (for example, from contradictory locks or `maxIterations: 1`), it throws:
 
 ```text
 Error: Locked measurement at index 2 could not be satisfied (residual 9.250e-5 exceeds tolerance). Check that locked constraints are not contradictory or over-constrained.
@@ -62,9 +82,9 @@ Once a fit finishes, how do you spot which reading was wrong? Divide every **Res
 standardizedResidual = residual / tolerance
 ```
 
-For locked **Measurements** (`tolerance === 0`), `computeStandardizedResidual` always returns `0` (never `NaN` or `Infinity`).
+For locked **Measurements** (`tolerance: 0`), the solver always reports `0` (never an invalid division-by-zero error).
 
-Let's compare `standardizedResiduals` across **L2**, **L1**, and **Huber** on our sensor line from [3. L2 vs L1 vs Huber](./learn-loss.html) (where `x = 4` was typed as `19.0` instead of `9.0`, and every reading has `tolerance = 0.2`):
+Compare `standardizedResiduals` across **L2**, **L1**, and **Huber** on our sensor line from [3. L2 vs L1 vs Huber](./learn-loss.html) (where `x = 4` was typed as `19.0` instead of `9.0`, and every reading has `tolerance: 0.2`):
 
 ```js
 import { fitLinear } from 'least-squares-plus';
@@ -87,24 +107,36 @@ Verified outputs from Node 22 (rounded to 2 decimal places for readability):
 
 Look at the difference:
 
-- **L2** smears the typo across the whole line, making four completely healthy readings look broken (`6.75`, `10.58`, `18.74`).
-- **L1** and **Huber** pin the entire mistake squarely onto **`x = 4`** (`-49.6` / `-49.23`), leaving every clean reading comfortably inside **`±1`**.
+- **L2** spreads the mistake across every point, making four completely healthy readings look broken (`6.75`, `10.58`, `18.74`).
+- **L1** and **Huber** point directly at **`x = 4`** (`-49.6` and `-49.23`), leaving every clean reading comfortably inside **`±1`**.
 
-## Deliberate v1.0 simplifications {#v1-simplifications}
+Notice also that Huber got even closer to the true slope (`2.0`) here than in [3. L2 vs L1 vs Huber](./learn-loss.html) (`2.0449` vs `2.176`): supplying realistic `0.2` **Tolerances** lowered Huber's cutoff from `1.345` down to `1.345 × 0.2 = 0.269`, catching the typo much earlier.
 
-`least-squares-plus` v1.0 stays small, fast, and zero-dependency by leaving out a few heavy geodetic and statistical features:
+::: details Textbook caveat: leverage and local redundancy (`√(1 − hᵢᵢ)`)
+In regression statistics and geodetic blunder detection (Baarda's data-snooping $w$-test), a fully **Studentized residual** divides by each residual's own standard deviation:
 
-- **No formal uncertainty matrices yet:** Standard errors, covariance matrices, error ellipses, and chi-square pass/fail tests are not computed in v1.0. Rely on `converged`, `stopReason`, `cost`, and `standardizedResiduals` to check fit quality.
-- **Flat 2D Easting/Northing:** Surveying helpers assume a planar grid without Earth curvature or map-projection scale factors.
-- **Unweighted `rSquared` on curve fits:** `rSquared` still uses plain squared gaps even under `'l1'` or Huber loss.
+$$w_i = \frac{r_i}{t_i \sqrt{1 - h_{ii}}}$$
+
+where $h_{ii}$ is the diagonal leverage entry of the hat matrix $H = J_w (J_w^T J_w)^{-1} J_w^T$ (equivalently, $1 - h_{ii}$ is the **local redundancy number** of reading $i$).
+
+Because v1.0 deliberately omits covariance and hat matrices, `standardizedResidual` computes $r_i / t_i$ directly. That is fast and catches almost all blunders cleanly, with one caveat: on a low-redundancy point (like the extreme endpoint of a line or a weakly checked traverse leg where $h_{ii}$ is close to $1$), a large mistake can absorb into the fitted answer and show a smaller `r_i / t_i` than its true size. Running `'l1'` first helps uncover blunders even on high-leverage points.
+:::
+
+## What v1.0 deliberately keeps simple {#v1-simplifications}
+
+`least-squares-plus` v1.0 stays small, fast, and zero-dependency by leaving out a few heavy statistical and map-projection features:
+
+- **No automatic error bars or statistical pass/fail grades yet:** The library gives you the best-fit answer plus `converged`, `stopReason`, `cost`, and `standardizedResiduals` — it does not yet compute formal uncertainty ranges (like standard errors, covariance matrices, error ellipses, or chi-square pass/fail tests).
+- **Flat-ground 2D coordinates:** Surveying helpers assume flat ground (like a property lot, fenceline, or building site) without curving for the round Earth or map-projection scale factors.
+- **Standard `rSquared` on curve fits:** On lines and curves, `rSquared` (a 0-to-1 score showing how much of the vertical spread the curve explains) always uses plain squared gaps — even when you pick `'l1'` or Huber loss.
 
 See [Accuracy, deliberate shortcuts, and cross-library checks](./learn-core.html#accuracy-and-shortcuts) for the full NumPy/SciPy verification table, or browse the complete [API Reference](./api.html) for every option and return field.
 
 ## The whole series in six lines {#series-summary}
 
-1. [Why Squaring Works: The Bell Curve](./math-bell-curve.html) — why minimizing $\sum (r / \text{tol})^2$ finds the most likely answer.
-2. [Do You Really Need Matrices?](./math-matrices.html) — why a 2D `number[][]` grid stops coupled unknowns from zig-zagging.
-3. [Solving Flat Problems: Normals & QR](./math-solving-linear.html) — turning a flat problem into an upper triangle without squaring precision away.
-4. [Straightening Curves: Taylor & Sensitivities](./math-linearization.html) — zooming in on curves and measuring slopes by nudging.
+1. [Why Squaring Works: The Bell Curve](./math-bell-curve.html) — why minimizing the sum of `(Residual / Tolerance)²` finds the most likely answer.
+2. [Do You Really Need Matrices?](./math-matrices.html) — why a 2D spreadsheet table stops coupled unknowns from zig-zagging.
+3. [Solving Flat Problems: Normals & QR](./math-solving-linear.html) — folding a flat problem into an upper triangle without squaring away decimal precision.
+4. [Straightening Curves: Taylor & Sensitivities](./math-linearization.html) — zooming in on curves and measuring local slopes by nudging.
 5. [Taking Safe Steps: Damping & Convergence](./math-iterations.html) — keeping steps safe with Levenberg-Marquardt damping `λ` and four clear stop rules.
-6. **Outliers & Locked Values: IRLS & Flags** — reweighting wild readings, staging locks cleanly, and flagging typos with `standardizedResidual`.
+6. **Outliers & Locked Values: IRLS & Flags** — turning down wild readings with IRLS, staging locks cleanly, and flagging typos with `standardizedResidual`.
