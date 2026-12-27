@@ -371,6 +371,250 @@ describe('adjustNetwork()', () => {
   });
 });
 
+describe('v1.1 stats, 2D error ellipses & Baarda wTest', () => {
+  const squareWithCrossTie: NetworkLegInput[] = [
+    { from: 'A', to: 'B', bearing: 0, distance: 100.02, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+    { from: 'B', to: 'C', bearing: 90, distance: 99.99, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+    { from: 'C', to: 'D', bearing: 180, distance: 100.01, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+    { from: 'D', to: 'A', bearing: 270, distance: 100.0, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+    { from: 'A', to: 'C', bearing: 45, distance: Math.SQRT2 * 100, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+  ];
+
+  test('adjustNetwork returns stats, errorEllipses (omitting Fixed Points), and leg redundancy/wTest under L2', () => {
+    const result = adjustNetwork({
+      fixedPoints: { A: { east: 0, north: 0 } },
+      legs: squareWithCrossTie,
+    });
+
+    // 5 legs × 2 obs = 10 free measurements; 3 free stations × 2 params = 6 unknowns -> df = 4
+    expect(result.stats).toBeDefined();
+    expect(result.stats!.degreesOfFreedom).toBe(4);
+    expect(result.stats!.covarianceScale).toBe('a-priori');
+    expect(result.stats!.varianceFactor).toBeCloseTo(result.cost / 4, 12);
+    expect(result.stats!.sigma0).toBeCloseTo(Math.sqrt(result.cost / 4), 12);
+    expect(result.stats!.chiSquare).toBeDefined();
+    expect(result.stats!.chiSquare!.confidence).toBe(0.95);
+    expect(result.stats!.chiSquare!.statistic).toBeCloseTo(result.cost, 12);
+    expect(result.stats!.covariance).toHaveLength(6);
+
+    // Fixed Point 'A' must be omitted from standardErrors and errorEllipses
+    expect(result.stats!.standardErrors).toBeDefined();
+    expect(Object.keys(result.stats!.standardErrors!).sort()).toEqual(['B', 'C', 'D']);
+    expect('A' in result.stats!.standardErrors!).toBe(false);
+
+    expect(result.errorEllipses).toBeDefined();
+    expect(Object.keys(result.errorEllipses!).sort()).toEqual(['B', 'C', 'D']);
+    expect('A' in result.errorEllipses!).toBe(false);
+
+    for (const [idx, name] of ['B', 'C', 'D'].entries()) {
+      const cov = result.stats!.covariance!;
+      const se = result.stats!.standardErrors![name]!;
+      expect(se.x).toBeCloseTo(Math.sqrt(cov[2 * idx]![2 * idx]!), 12);
+      expect(se.y).toBeCloseTo(Math.sqrt(cov[2 * idx + 1]![2 * idx + 1]!), 12);
+
+      const ellipse = result.errorEllipses![name]!;
+      expect(ellipse.confidence).toBe(0.95);
+      expect(ellipse.semiMajor).toBeGreaterThanOrEqual(ellipse.semiMinor);
+      expect(ellipse.orientationDeg).toBeGreaterThanOrEqual(0);
+      expect(ellipse.orientationDeg).toBeLessThan(180);
+    }
+
+    // Per-leg redundancy numbers sum to df = 4, and wTests match standardizedResidual / sqrt(r)
+    let redundancySum = 0;
+    for (const leg of result.legs) {
+      expect(leg.bearingRedundancyNumber).not.toBeNull();
+      expect(leg.distanceRedundancyNumber).not.toBeNull();
+      expect(leg.bearingWTest).not.toBeNull();
+      expect(leg.distanceWTest).not.toBeNull();
+      redundancySum += leg.bearingRedundancyNumber! + leg.distanceRedundancyNumber!;
+      expect(leg.bearingWTest!).toBeCloseTo(
+        leg.bearing!.standardizedResidual / Math.sqrt(leg.bearingRedundancyNumber!),
+        10,
+      );
+      expect(leg.distanceWTest!).toBeCloseTo(
+        leg.distance!.standardizedResidual / Math.sqrt(leg.distanceRedundancyNumber!),
+        10,
+      );
+    }
+    expect(redundancySum).toBeCloseTo(4, 8);
+  });
+
+  test('adjustNetwork respects covarianceScale: a-posteriori and confidence: 0.99', () => {
+    const aPriori = adjustNetwork(
+      { fixedPoints: { A: { east: 0, north: 0 } }, legs: squareWithCrossTie },
+      { covarianceScale: 'a-priori', confidence: 0.95 },
+    );
+    const aPosteriori = adjustNetwork(
+      { fixedPoints: { A: { east: 0, north: 0 } }, legs: squareWithCrossTie },
+      { covarianceScale: 'a-posteriori', confidence: 0.99 },
+    );
+
+    expect(aPosteriori.stats!.covarianceScale).toBe('a-posteriori');
+    expect(aPosteriori.stats!.chiSquare!.confidence).toBe(0.99);
+    const sigma0 = aPosteriori.stats!.sigma0!;
+    const confScale = Math.sqrt(Math.log(1 - 0.99) / Math.log(1 - 0.95));
+
+    for (const name of ['B', 'C', 'D']) {
+      expect(aPosteriori.stats!.standardErrors![name]!.x).toBeCloseTo(
+        aPriori.stats!.standardErrors![name]!.x * sigma0,
+        12,
+      );
+      expect(aPosteriori.errorEllipses![name]!.confidence).toBe(0.99);
+      expect(aPosteriori.errorEllipses![name]!.semiMajor).toBeCloseTo(
+        aPriori.errorEllipses![name]!.semiMajor * sigma0 * confScale,
+        10,
+      );
+    }
+  });
+
+  test('adjustNetwork handles lockBearings: true by setting bearing redundancy/wTest to null', () => {
+    const result = adjustNetwork(
+      { fixedPoints: { A: { east: 0, north: 0 } }, legs: squareWithCrossTie },
+      { lockBearings: true },
+    );
+
+    expect(result.errorEllipses).toBeDefined();
+    expect('A' in result.errorEllipses!).toBe(false);
+    for (const leg of result.legs) {
+      expect(leg.bearingRedundancyNumber).toBeNull();
+      expect(leg.bearingWTest).toBeNull();
+      expect(typeof leg.distanceRedundancyNumber).toBe('number');
+    }
+  });
+
+  test.each([
+    ['East-West (90°)', 0, 0.01, 0.05, 90],
+    ['North-South (0°)', 0, 0.05, 0.01, 0],
+    ['NE-SW (45°)', 45, 0.05, 0.01, 45],
+    ['Circle (0°)', 0, 0.02, 0.02, 0],
+  ])('adjustNetwork produces exact ellipse orientation: %s', (_label, bearingDeg, distTol, latTol, expectedOrientation) => {
+    // Place station B at 100 m along `bearingDeg`. Bearing tolerance is converted to lateral tolerance.
+    const dist = 100;
+    const bearingTolDeg = (latTol / dist) * (180 / Math.PI);
+    const result = adjustNetwork({
+      fixedPoints: { A: { east: 0, north: 0 } },
+      legs: [{ from: 'A', to: 'B', bearing: bearingDeg, distance: dist, bearingTolerance: bearingTolDeg, distanceTolerance: distTol }],
+    });
+
+    const ellipse = result.errorEllipses!['B']!;
+    const chi2Scale = Math.sqrt(-2 * Math.log(1 - 0.95));
+    expect(ellipse.semiMajor).toBeCloseTo(chi2Scale * Math.max(distTol, latTol), 4);
+    expect(ellipse.semiMinor).toBeCloseTo(chi2Scale * Math.min(distTol, latTol), 4);
+    expect(ellipse.orientationDeg).toBeCloseTo(expectedOrientation, 3);
+  });
+
+  test.each([
+    ['l1', 'l1' as const],
+    ['huber', { type: 'huber' as const, k: 1.345 }],
+  ])('adjustNetwork omits Gaussian stats and errorEllipses under %s loss', (_label, loss) => {
+    const result = adjustNetwork(
+      { fixedPoints: { A: { east: 0, north: 0 } }, legs: squareWithCrossTie },
+      { loss },
+    );
+
+    expect(result.stats).toEqual({ degreesOfFreedom: 4 });
+    expect(result.errorEllipses).toBeUndefined();
+    for (const leg of result.legs) {
+      expect(leg.bearingRedundancyNumber).toBeNull();
+      expect(leg.bearingWTest).toBeNull();
+      expect(leg.distanceRedundancyNumber).toBeNull();
+      expect(leg.distanceWTest).toBeNull();
+    }
+  });
+
+  test('adjustNetwork handles zero-free-stations cleanly with v1.1 stats', () => {
+    const result = adjustNetwork({
+      fixedPoints: {
+        A: { east: 0, north: 0 },
+        B: { east: 100, north: 0 },
+      },
+      legs: [
+        { from: 'A', to: 'B', bearing: 90, distance: 100.05, bearingTolerance: 0, distanceTolerance: 0.01 },
+      ],
+    });
+
+    expect(result.stats).toBeDefined();
+    expect(result.stats!.degreesOfFreedom).toBe(1);
+    expect(result.stats!.varianceFactor).toBeCloseTo(25, 10);
+    expect(result.stats!.sigma0).toBeCloseTo(5, 10);
+    expect(result.stats!.chiSquare).toBeDefined();
+    expect(result.errorEllipses).toBeUndefined();
+    expect(result.legs[0]!.bearingRedundancyNumber).toBeNull();
+    expect(result.legs[0]!.bearingWTest).toBeNull();
+    expect(result.legs[0]!.distanceRedundancyNumber).toBeCloseTo(1, 12);
+    expect(result.legs[0]!.distanceWTest).toBeCloseTo(-5, 10);
+
+    expect(() =>
+      adjustNetwork(
+        {
+          fixedPoints: { A: { east: 0, north: 0 }, B: { east: 100, north: 0 } },
+          legs: [{ from: 'A', to: 'B', bearing: 90, distance: 100 }],
+        },
+        { confidence: 1.5 },
+      ),
+    ).toThrow('confidence');
+  });
+
+  test('adjustTraverse returns aligned errorEllipses (null at Fixed Points) and leg redundancy/wTest', () => {
+    const legs: TraverseLegInput[] = [
+      { bearing: 0, distance: 100.04, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+      { bearing: 90, distance: 100.0, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+      { bearing: 180, distance: 100.0, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+      { bearing: 270, distance: 100.0, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+    ];
+
+    const closed = adjustTraverse(legs, {
+      startPoint: { east: 1000, north: 2000 },
+      distanceScaling: 'proportional',
+      confidence: 0.99,
+    });
+    expect(closed.stats).toBeDefined();
+    expect(closed.stats!.degreesOfFreedom).toBe(2);
+    expect(closed.stats!.chiSquare!.confidence).toBe(0.99);
+    expect(closed.errorEllipses).toHaveLength(closed.points.length);
+    expect(closed.errorEllipses![0]).toBeNull();
+    for (let i = 1; i < closed.points.length; i += 1) {
+      expect(closed.errorEllipses![i]).not.toBeNull();
+      expect(closed.errorEllipses![i]!.confidence).toBe(0.99);
+    }
+
+    // Open traverse: both index 0 and index N are Fixed Points -> null
+    const open = adjustTraverse(
+      [
+        { bearing: 90, distance: 100, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+        { bearing: 90, distance: 100.02, bearingTolerance: 0.01, distanceTolerance: 0.01 },
+      ],
+      {
+        startPoint: { east: 0, north: 0 },
+        endPoint: { east: 200, north: 0 },
+      },
+    );
+    expect(open.errorEllipses).toHaveLength(3);
+    expect(open.errorEllipses![0]).toBeNull();
+    expect(open.errorEllipses![1]).not.toBeNull();
+    expect(open.errorEllipses![2]).toBeNull();
+
+    // lockBearings: bearing redundancy/wTest are null
+    const locked = adjustTraverse(legs, { lockBearings: true });
+    for (const leg of locked.legs) {
+      expect(leg.bearingRedundancyNumber).toBeNull();
+      expect(leg.bearingWTest).toBeNull();
+      expect(typeof leg.distanceRedundancyNumber).toBe('number');
+    }
+
+    // L1 / Huber omit errorEllipses and Gaussian stats
+    const l1 = adjustTraverse(legs, { loss: 'l1' });
+    expect(l1.stats).toEqual({ degreesOfFreedom: 2 });
+    expect(l1.errorEllipses).toBeUndefined();
+    for (const leg of l1.legs) {
+      expect(leg.bearingRedundancyNumber).toBeNull();
+      expect(leg.bearingWTest).toBeNull();
+      expect(leg.distanceRedundancyNumber).toBeNull();
+      expect(leg.distanceWTest).toBeNull();
+    }
+  });
+});
+
 describe('package ergonomics & universal runtime', () => {
   test('imports cleanly from compiled dist/index.js in plain JS', async () => {
     const distUrl = new URL('../dist/index.js', import.meta.url).href;
