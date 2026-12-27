@@ -212,6 +212,23 @@ A triangle has three straight sides, so it sounds linear at first glance. What m
 Because the valley slopes change as you move, the solver cannot jump straight to the bottom in one formula. It takes a handful of small downhill steps until it reaches Convergence.
 :::
 
+## Reading uncertainty & fit checks (`result.stats`) {#stats-and-checks}
+
+When you run a default `'l2'` adjustment with extra checks (`degreesOfFreedom > 0`), every result includes a `stats` summary so you can tell whether your **Tolerances** match the real scatter in your **Measurements**:
+
+| Field | What it tells you |
+| --- | --- |
+| `degreesOfFreedom` | How many extra **Measurements** you have beyond the minimum needed to solve (`free readings - free unknowns`). |
+| `sigma0` | Reference standard error (`√(cost / degreesOfFreedom)`). Near **`1.0`** means your **Residuals** match your stated **Tolerances** well. |
+| `chiSquare` | A two-tailed pass/fail test (`passes`, `pValue`, `lowerBound`, `upperBound`) checking whether `sigma0` is reasonable at your chosen `confidence` (default `0.95`). |
+| `standardErrors` | Estimated spread (one standard error, roughly a 68% typical error range) on each adjusted value or parameter, shaped to match the helper's output. |
+| `covarianceScale` | `'a-priori'` (default, uses your stated **Tolerances**) or `'a-posteriori'` (scales uncertainties by `sigma0` when `degreesOfFreedom > 0`). |
+| `wTests` | Blunder-check score adjusted for local **Redundancy** (see [Behind the Math 6](./math-robust-diagnostics.html#statistical-checks)). |
+
+On our locked-hypotenuse triangle (`a = 3.0 ± 0.1`, `b = 4.1 ± 0.1`, `c = 5.0` locked), there is `1` extra check (`degreesOfFreedom: 1`), `sigma0` is `0.8035` (comfortably near `1.0`), and the 95% chi-square test passes (`pValue: 0.4217`).
+
+Under `'l1'` or Huber loss, `stats` still reports `degreesOfFreedom`, while the L2-only uncertainty fields are omitted because squared-error uncertainty formulas assume standard L2 weighting, not robust outlier reweighting. See the [API Reference](./api.html) for every field and type.
+
 <div id="accuracy-and-shortcuts"></div>
 
 ::: details Accuracy, deliberate shortcuts, and cross-library checks
@@ -221,7 +238,7 @@ Because the valley slopes change as you move, the solver cannot jump straight to
 - **Tiny L1 smoothing floor (`1e-6`):** Plain absolute value has a sharp V-shaped corner at zero **Residual** that makes downhill steps bounce. The solver rounds that corner with a tiny floor of `1e-6` on the scaled **Residual** (`|r / tol|`, equivalent to `1e-12` when squared). Against exact linear programming, answers still match to within about `1e-6`.
 - **Estimated slopes when no `jacobian` is given:** When you do not supply exact formulas for how a model moves, the solver nudges each parameter up and down by a tiny step (`cbrt(eps) × max(1, |p|)`, about `6.06e-6` at scale 1) and takes the middle slope (central finite differences).
 - **Unweighted `rSquared` on curve fits:** Even when you choose `'l1'` or Huber loss, `rSquared` (the share of spread in `y` explained by the line, from 0 to 1) still uses standard squared gaps. That number can look lower when the solver wisely ignores a huge outlier.
-- **No formal uncertainty output yet:** Standard errors, covariance matrices, error ellipses, and chi-square pass/fail tests are not included in v1.0. Check `converged`, `stopReason`, `cost`, and each **Residual** to judge fit quality.
+- **L2-only covariance and hypothesis tests:** Standard errors, covariance matrices, error ellipses, chi-square tests, and Baarda `wTest` scores are computed under `'l2'` loss only (omitted under `'l1'` and Huber).
 
 Every solver domain is cross-checked against **NumPy 2.1.3** and **SciPy 1.15.2** in `scripts/cross-verify-scipy.py` and locked into Vitest regression tests:
 

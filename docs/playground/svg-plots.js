@@ -17,6 +17,9 @@ const COLORS = {
   accent: '#0f6b53',
   accentSoft: '#e3f2ed',
   danger: '#b42318',
+  ellipse: '#7c3aed',
+  ellipseSoft: '#f5f3ff',
+  ellipseBorder: '#ddd6fe',
 };
 
 const FONT_FAMILY =
@@ -218,11 +221,12 @@ export function renderPlanPlot(data, options = {}) {
     showArrows: false,
     legendItems: null,
     scaleBadge: null,
+    ellipseMagnify: 1,
     emptyMessage: 'No valid station coordinates to plot.',
     ...options,
   };
 
-  // Step 1: Filter valid finite coordinates from stations, observedStations, misclosure, shiftVectors, and polygon.
+  // Step 1: Filter valid finite coordinates from stations, observedStations, misclosure, shiftVectors, errorEllipses, and polygon.
   const stations = (Array.isArray(data?.stations) ? data.stations : []).filter(
     (s) => s && Number.isFinite(s.east) && Number.isFinite(s.north),
   );
@@ -243,6 +247,19 @@ export function renderPlanPlot(data, options = {}) {
       Number.isFinite(v.from.north) &&
       Number.isFinite(v.to.east) &&
       Number.isFinite(v.to.north),
+  );
+  const ellipseMagnify =
+    Number.isFinite(opts.ellipseMagnify) && opts.ellipseMagnify > 0 ? opts.ellipseMagnify : 1;
+  const errorEllipses = (Array.isArray(data?.errorEllipses) ? data.errorEllipses : []).filter(
+    (e) =>
+      e &&
+      Number.isFinite(e.east) &&
+      Number.isFinite(e.north) &&
+      Number.isFinite(e.semiMajor) &&
+      e.semiMajor > 0 &&
+      Number.isFinite(e.semiMinor) &&
+      e.semiMinor >= 0 &&
+      Number.isFinite(e.orientationDeg),
   );
 
   const allEasts = [
@@ -408,6 +425,22 @@ export function renderPlanPlot(data, options = {}) {
     }
   }
 
+  // Step 6b: Draw optional magnified 2D error ellipses (purple, distinct from red blunder/misclosure).
+  for (let i = 0; i < errorEllipses.length; i += 1) {
+    const e = errorEllipses[i];
+    const cx = projectX(e.east);
+    const cy = projectY(e.north);
+    const rx = Math.max(0.5, e.semiMinor * scale * ellipseMagnify);
+    const ry = Math.max(0.5, e.semiMajor * scale * ellipseMagnify);
+    const deg = e.orientationDeg;
+    const idAttr = e.stationId ? ` data-station-id="${escapeXml(e.stationId)}"` : '';
+    // Surveying orientationDeg is clockwise from North (-SVG Y), so placing semiMajor on ry
+    // and applying SVG rotate(orientationDeg cx cy) rotates it clockwise from North accurately.
+    parts.push(
+      `<ellipse data-role="error-ellipse"${idAttr} cx="${fmt(cx)}" cy="${fmt(cy)}" rx="${fmt(rx)}" ry="${fmt(ry)}" transform="rotate(${fmt(deg)} ${fmt(cx)} ${fmt(cy)})" fill="${COLORS.ellipse}" fill-opacity="0.14" stroke="${COLORS.ellipse}" stroke-width="1.5" />`,
+    );
+  }
+
   // Step 7: Draw station markers and escaped labels.
   for (let i = 0; i < stations.length; i += 1) {
     const station = stations[i];
@@ -431,12 +464,30 @@ export function renderPlanPlot(data, options = {}) {
   }
 
   // Step 7b: Optional scale magnification badge in top-left corner.
+  let badgeTopY = 12;
   if (opts.scaleBadge) {
     const badgeW = Math.max(88, opts.scaleBadge.length * 6.8 + 16);
     parts.push(
       `<g data-role="scale-badge">` +
-        `<rect x="14" y="12" width="${fmt(badgeW)}" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1" />` +
-        `<text x="${fmt(14 + badgeW / 2)}" y="27" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">${escapeXml(opts.scaleBadge)}</text>` +
+        `<rect x="14" y="${badgeTopY}" width="${fmt(badgeW)}" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1" />` +
+        `<text x="${fmt(14 + badgeW / 2)}" y="${badgeTopY + 15}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">${escapeXml(opts.scaleBadge)}</text>` +
+        `</g>`,
+    );
+    badgeTopY += 28;
+  }
+
+  // Step 7c: Optional 95% error ellipse magnification badge.
+  if (errorEllipses.length > 0) {
+    const confPct =
+      Number.isFinite(errorEllipses[0].confidence) && errorEllipses[0].confidence > 0
+        ? Math.round(errorEllipses[0].confidence * 100)
+        : 95;
+    const label = `${confPct}% ellipses ×${formatTick(ellipseMagnify)}`;
+    const badgeW = Math.max(108, label.length * 6.8 + 16);
+    parts.push(
+      `<g data-role="ellipse-badge">` +
+        `<rect x="14" y="${badgeTopY}" width="${fmt(badgeW)}" height="22" rx="11" fill="${COLORS.ellipseSoft}" stroke="${COLORS.ellipseBorder}" stroke-width="1" />` +
+        `<text x="${fmt(14 + badgeW / 2)}" y="${badgeTopY + 15}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${COLORS.ellipse}">${escapeXml(label)}</text>` +
         `</g>`,
     );
   }
@@ -459,6 +510,11 @@ export function renderPlanPlot(data, options = {}) {
             `<circle cx="${fmt(lx + 5)}" cy="${fmt(ly)}" r="4.5" fill="${color}" />`,
           );
           lx += 16;
+        } else if (item.kind === 'ellipse') {
+          legendParts.push(
+            `<ellipse cx="${fmt(lx + 7)}" cy="${fmt(ly)}" rx="6.5" ry="4" fill="${color}" fill-opacity="0.14" stroke="${color}" stroke-width="1.5" />`,
+          );
+          lx += 19;
         } else if (item.kind === 'dashed') {
           legendParts.push(
             `<line x1="${fmt(lx)}" y1="${fmt(ly)}" x2="${fmt(lx + 20)}" y2="${fmt(ly)}" stroke="${color}" stroke-width="1.9" stroke-dasharray="5 3" />`,
@@ -494,18 +550,26 @@ export function renderPlanPlot(data, options = {}) {
         `<line x1="${fmt(startX + 232)}" y1="${fmt(ly)}" x2="${fmt(startX + 252)}" y2="${fmt(ly)}" stroke="${COLORS.accent}" stroke-width="2.25" />`,
         `<text x="${fmt(startX + 258)}" y="${fmt(ly + 4)}">Adjusted</text>`,
       ];
+      let nextX = startX + 318;
       if (hasMisclosure) {
         legendParts.push(
-          `<line x1="${fmt(startX + 318)}" y1="${fmt(ly)}" x2="${fmt(startX + 338)}" y2="${fmt(ly)}" stroke="${COLORS.danger}" stroke-width="2" stroke-dasharray="4 3" />`,
-          `<text x="${fmt(startX + 344)}" y="${fmt(ly + 4)}">Misclosure</text>`,
+          `<line x1="${fmt(nextX)}" y1="${fmt(ly)}" x2="${fmt(nextX + 20)}" y2="${fmt(ly)}" stroke="${COLORS.danger}" stroke-width="2" stroke-dasharray="4 3" />`,
+          `<text x="${fmt(nextX + 26)}" y="${fmt(ly + 4)}">Misclosure</text>`,
         );
+        nextX += 94;
+      }
+      if (errorEllipses.length > 0) {
+        legendParts.push(
+          `<ellipse cx="${fmt(nextX + 7)}" cy="${fmt(ly)}" rx="6.5" ry="4" fill="${COLORS.ellipse}" fill-opacity="0.14" stroke="${COLORS.ellipse}" stroke-width="1.5" />`,
+          `<text x="${fmt(nextX + 19)}" y="${fmt(ly + 4)}">95% ellipse</text>`,
+        );
+        nextX += 92;
       }
       if (shiftVectors.length > 0) {
-        const sx = hasMisclosure ? startX + 412 : startX + 318;
         legendParts.push(
-          `<line x1="${fmt(sx)}" y1="${fmt(ly)}" x2="${fmt(sx + 16)}" y2="${fmt(ly)}" stroke="#2563eb" stroke-width="2" />`,
-          renderArrowHead(sx, ly, sx + 20, ly, sx + 20, ly, 6, '#2563eb', null),
-          `<text x="${fmt(sx + 26)}" y="${fmt(ly + 4)}">Shift vector</text>`,
+          `<line x1="${fmt(nextX)}" y1="${fmt(ly)}" x2="${fmt(nextX + 16)}" y2="${fmt(ly)}" stroke="#2563eb" stroke-width="2" />`,
+          renderArrowHead(nextX, ly, nextX + 20, ly, nextX + 20, ly, 6, '#2563eb', null),
+          `<text x="${fmt(nextX + 26)}" y="${fmt(ly + 4)}">Shift vector</text>`,
         );
       }
       parts.push(`<g aria-label="Legend" font-size="11" fill="${COLORS.muted}">${legendParts.join('')}</g>`);

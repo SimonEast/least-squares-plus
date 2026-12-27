@@ -128,14 +128,38 @@ $$w_i = \frac{r_i}{t_i \sqrt{1 - h_{ii}}}$$
 
 where $h_{ii}$ is the diagonal leverage entry of the hat matrix $H = J_w (J_w^T J_w)^{-1} J_w^T$ (equivalently, $1 - h_{ii}$ is the **local redundancy number** of reading $i$).
 
-Because v1.0 deliberately omits covariance and hat matrices, `standardizedResidual` computes $r_i / t_i$ directly. That is fast and catches almost all blunders cleanly, with one caveat: on a low-redundancy point (like the extreme endpoint of a line or a weakly checked traverse leg where $h_{ii}$ is close to $1$), a large mistake can absorb into the fitted answer and show a smaller `r_i / t_i` than its true size. Running `'l1'` first helps uncover blunders even on high-leverage points.
+Starting in v1.1, `least-squares-plus` computes both `standardizedResidual` ($r_i / t_i$) and, under `'l2'` loss, the exact `redundancyNumbers` and Baarda `wTests` for every free **Measurement**. On a low-redundancy point where $h_{ii}$ is close to $1$, a large mistake can absorb into the fitted answer and show a smaller `r_i / t_i` than its true size — so checking `wTest` (or running `'l1'` first) helps uncover blunders even on weakly checked readings.
 :::
 
-## What v1.0 deliberately keeps simple {#v1-simplifications}
+## Statistical checks: `sigma0`, chi-square, redundancy, and error ellipses {#statistical-checks}
 
-`least-squares-plus` v1.0 stays small, fast, and zero-dependency by leaving out a few heavy statistical and map-projection features:
+Once an `'l2'` adjustment finishes with extra checks (`degreesOfFreedom > 0`), four numbers work together to judge your fit:
 
-- **No automatic error bars or statistical pass/fail grades yet:** The library gives you the best-fit answer plus `converged`, `stopReason`, `cost`, and `standardizedResiduals` — it does not yet compute formal uncertainty ranges (like standard errors, covariance matrices, error ellipses, or chi-square pass/fail tests).
+1. **Reference standard error (`sigma0`):** Compare your total mismatch score (`cost`) against your extra checks (degrees of freedom, `df`). If `cost` is about equal to `df`, then `sigma0` sits near **`1.0`** — your **Tolerances** match the real noise in the data. Much larger than `1.0` means either a blunder or optimistic **Tolerances**; much smaller means your **Tolerances** were generous.
+2. **Global chi-square test (`chiSquare`):** Checks whether `cost` falls inside the expected 95% band for `df` extra checks. Outside the upper bound suggests a blunder or tight **Tolerances**; below the lower bound suggests loose **Tolerances**.
+3. **Local redundancy (`redundancyNumbers`) & Baarda `wTest`:** Local redundancy runs from `0` (no extra check on that reading) to `1` (fully cross-checked). Dividing the standardized residual by `√redundancy` gives `wTest` — a fairer blunder score that spots mistakes even on weakly checked readings.
+4. **2D error ellipses (`errorEllipses`):** On surveying **Traverses** and **Networks**, each free **Station** gets an ellipse showing its likely position zone at 95% confidence (`semiMajor`, `semiMinor`, and `orientationDeg` clockwise from North).
+
+::: details The formal algebra (`s₀²`, χ² bounds, `Q_x`, and 2D ellipse eigendecomposition)
+Under `'l2'` loss with $m$ free **Measurements**, $n$ free unknowns, and $d = m - n > 0$ degrees of freedom:
+
+- **A-posteriori variance factor & reference standard error:**
+  $$s_0^2 = \frac{r_w^T r_w}{d} = \frac{\text{cost}}{d}, \qquad s_0 = \sqrt{s_0^2}$$
+- **Two-tailed chi-square test** at confidence level $1 - \alpha$ (default $0.95$, so $\alpha = 0.05$):
+  $$\chi^2_{d,\,\alpha/2} \le r_w^T r_w \le \chi^2_{d,\,1-\alpha/2}, \qquad p = Q\!\left(\frac{d}{2},\, \frac{r_w^T r_w}{2}\right)$$
+  where $Q$ is the upper regularized incomplete gamma function (computed via Lanczos $\ln\Gamma(z)$ and series / modified Lentz continued fraction in `src/core/stats.ts`, internal implementation, not part of the public API).
+- **Parameter covariance:**
+  $$Q_x^{\text{a-priori}} = (J_w^T J_w)^{-1}, \qquad Q_x^{\text{a-posteriori}} = s_0^2 (J_w^T J_w)^{-1}$$
+- **2D error ellipse** from the $2 \times 2$ Easting/Northing covariance block $\begin{bmatrix} \sigma_E^2 & \sigma_{EN} \\ \sigma_{EN} & \sigma_N^2 \end{bmatrix}$:
+  $$\lambda_{1,2} = \frac{\sigma_E^2 + \sigma_N^2}{2} \pm \sqrt{\left(\frac{\sigma_E^2 - \sigma_N^2}{2}\right)^2 + \sigma_{EN}^2}, \qquad k = \sqrt{-2 \ln(1 - \text{confidence})}$$
+  with semi-axes $a = k\sqrt{\lambda_1}$, $b = k\sqrt{\lambda_2}$ ($k \approx 2.4477$ at 95% confidence), and major-axis azimuth $\theta = \frac{1}{2}\operatorname{atan2}(2\sigma_{EN},\, \sigma_N^2 - \sigma_E^2)$ wrapped to $[0^\circ, 180^\circ)$ clockwise from North.
+:::
+
+## What v1.1 deliberately keeps simple {#v1-simplifications}
+
+`least-squares-plus` v1.1 stays small, fast, and zero-dependency by leaving out a few heavy statistical and map-projection features:
+
+- **L2-only covariance and hypothesis tests:** Standard errors, covariance matrices, chi-square tests, error ellipses, and Baarda `wTest` scores are computed under `'l2'` loss only (omitted under `'l1'` and Huber).
 - **Flat-ground 2D coordinates:** Surveying helpers assume flat ground (like a property lot, fenceline, or building site) without curving for the round Earth or map-projection scale factors.
 - **Standard `rSquared` on curve fits:** On lines and curves, `rSquared` (a 0-to-1 score showing how much of the vertical spread the curve explains) always uses plain squared gaps — even when you pick `'l1'` or Huber loss.
 
@@ -148,4 +172,4 @@ See [Accuracy, deliberate shortcuts, and cross-library checks](./learn-core.html
 3. [Solving Flat Problems: Normals & QR](./math-solving-linear.html) — folding a flat problem into an upper triangle without squaring away decimal precision.
 4. [Straightening Curves: Taylor & Sensitivities](./math-linearization.html) — zooming in on curves and measuring local slopes by nudging.
 5. [Taking Safe Steps: Damping & Convergence](./math-iterations.html) — keeping steps safe with Levenberg-Marquardt damping `λ` and four clear stop rules.
-6. **Outliers & Locked Values: IRLS & Flags** — turning down wild readings with IRLS, staging locks cleanly, and flagging typos with `standardizedResidual`.
+6. **Outliers & Locked Values: IRLS & Flags** — turning down wild readings with IRLS, staging locks cleanly, flagging typos with `standardizedResidual` / `wTest`, and checking uncertainty with `sigma0`, chi-square, and error ellipses.

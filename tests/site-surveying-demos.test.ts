@@ -270,4 +270,72 @@ describe('NETWORK_PRESETS & runNetworkDemo()', () => {
     expect(runNetworkDemo('A\tnotanumber\t1000', 'A\tB\t90\t100').ok).toBe(false);
     expect(runNetworkDemo('A\t1000\t1000', 'A\tB\t\t').ok).toBe(false);
   });
+
+  test('renders magnified 95% error ellipses and statsSummary under L2, omitted under L1/Huber or when toggled off', () => {
+    const preset = NETWORK_PRESETS.find((p: { id: string }) => p.id === 'block-blunder');
+    const l2On = runNetworkDemo(preset.fixedText, preset.legsText, {
+      dmsMode: preset.dmsMode,
+      loss: 'l2',
+      showErrorEllipses: true,
+    });
+    expect(l2On.ok).toBe(true);
+    expectWellFormedXml(l2On.svg);
+    expect(l2On.svg).not.toMatch(/NaN|Infinity/);
+    expect(l2On.svg).toContain('<ellipse');
+    expect(l2On.svg).toContain('data-role="error-ellipse"');
+    expect(l2On.svg).toContain('95% ellipses ×');
+    expect(l2On.ellipseMagnify).toBeGreaterThanOrEqual(1);
+    expect(l2On.statsSummary).not.toBeNull();
+    expect(Number.isFinite(l2On.statsSummary.sigma0)).toBe(true);
+    expect(l2On.statsSummary.chiSquareLabel).toMatch(/^(Passes|Outside) 95% χ²$/);
+
+    const l2Off = runNetworkDemo(preset.fixedText, preset.legsText, {
+      dmsMode: preset.dmsMode,
+      loss: 'l2',
+      showErrorEllipses: false,
+    });
+    expect(l2Off.ok).toBe(true);
+    expect(l2Off.svg).not.toContain('<ellipse');
+
+    const l1 = runNetworkDemo(preset.fixedText, preset.legsText, {
+      dmsMode: preset.dmsMode,
+      loss: 'l1',
+    });
+    expect(l1.ok).toBe(true);
+    expect(l1.svg).not.toContain('<ellipse');
+    expect(l1.statsSummary).toBeNull();
+
+    const huber = runNetworkDemo(preset.fixedText, preset.legsText, {
+      dmsMode: preset.dmsMode,
+      loss: { type: 'huber', k: 1.345 },
+    });
+    expect(huber.ok).toBe(true);
+    expect(huber.svg).not.toContain('<ellipse');
+    expect(huber.statsSummary).toBeNull();
+  });
+
+  test('traverse demo renders magnified 95% error ellipses and statsSummary under L2', () => {
+    const preset = TRAVERSE_PRESETS.find((p: { id: string }) => p.id === 'closed-square');
+    const l2 = runTraverseDemo(preset.legsText, {
+      dmsMode: preset.dmsMode,
+      startPoint: preset.startPoint,
+      loss: 'l2',
+    });
+    expect(l2.ok).toBe(true);
+    expectWellFormedXml(l2.svg);
+    expect(l2.svg).toContain('<ellipse');
+    expect(l2.svg).toContain('95% ellipses ×');
+    expect(l2.ellipseMagnify).toBeGreaterThanOrEqual(1);
+    expect(l2.statsSummary).not.toBeNull();
+    expect(Number.isFinite(l2.statsSummary.sigma0)).toBe(true);
+
+    const l2Off = runTraverseDemo(preset.legsText, {
+      dmsMode: preset.dmsMode,
+      startPoint: preset.startPoint,
+      loss: 'l2',
+      showErrorEllipses: false,
+    });
+    expect(l2Off.ok).toBe(true);
+    expect(l2Off.svg).not.toContain('<ellipse');
+  });
 });

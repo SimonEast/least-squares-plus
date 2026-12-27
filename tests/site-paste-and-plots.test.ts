@@ -321,6 +321,58 @@ describe('renderPlanPlot()', () => {
     expectCleanSvg(svg);
     expect(svg).toContain('No valid station coordinates');
   });
+
+  test('renders magnified 95% error ellipses with rotation, badge, and non-red legend swatch', () => {
+    const svg = renderPlanPlot(
+      {
+        stations: [
+          { id: 'A', east: 0, north: 0, fixed: true },
+          { id: 'B', east: 100, north: 0 },
+          { id: 'C', east: 100, north: 100 },
+        ],
+        adjustedLegs: [
+          { from: 'A', to: 'B' },
+          { from: 'B', to: 'C' },
+        ],
+        errorEllipses: [
+          {
+            stationId: 'B',
+            east: 100,
+            north: 0,
+            semiMajor: 0.04,
+            semiMinor: 0.02,
+            orientationDeg: 35,
+            confidence: 0.95,
+          },
+        ],
+      },
+      { ellipseMagnify: 500 },
+    );
+    expectCleanSvg(svg);
+    expect(svg).toContain('<ellipse');
+    expect(svg).toContain('data-role="error-ellipse"');
+    expect(svg).toContain('data-station-id="B"');
+    expect(svg).toContain('rotate(35 ');
+    expect(svg).toContain('95% ellipses ×500');
+    expect(svg).toContain('#7c3aed');
+    // Must not use danger red for error ellipses when no blunder/misclosure exists
+    expect(svg).not.toContain('#b42318');
+  });
+
+  test('guards against non-finite or negative error ellipse dimensions without NaN/Infinity', () => {
+    const svg = renderPlanPlot({
+      stations: [
+        { id: 'A', east: 0, north: 0, fixed: true },
+        { id: 'B', east: 100, north: 100 },
+      ],
+      errorEllipses: [
+        { stationId: 'B', east: 100, north: 100, semiMajor: Number.NaN, semiMinor: 0.01, orientationDeg: 0 },
+        { stationId: 'C', east: 50, north: 50, semiMajor: -1, semiMinor: 0.01, orientationDeg: 45 },
+      ],
+    });
+    expectCleanSvg(svg);
+    expect(svg).not.toContain('<ellipse');
+  });
 });
 
 describe('renderScatterPlot()', () => {

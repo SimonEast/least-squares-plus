@@ -28,7 +28,7 @@ Requires Node 22+ (in cloud VMs, prepend `$HOME/.local/node22/bin` to `PATH`).
 
 ## Repo structure
 
-- `src/` — zero-dependency TypeScript library source (`index.ts`, `adjust.ts`, `surveying.ts`, `triangles.ts`, `fit-polygon.ts`, `fit-curves.ts`, `dms.ts`, and `src/core/` for `solver.ts` & `linalg.ts`)
+- `src/` — zero-dependency TypeScript library source (`index.ts`, `adjust.ts`, `surveying.ts`, `triangles.ts`, `fit-polygon.ts`, `fit-curves.ts`, `dms.ts`, and `src/core/` for `solver.ts`, `linalg.ts`, & `stats.ts`)
 - `dist/` — compiled ESM output and `.d.ts` declarations (published to npm)
 - `docs/` — VitePress documentation & playground site (deployed to GitHub Pages via `.github/workflows/deploy.yml`):
   - `docs/*.md` — Markdown pages (`index.md`, `api.md`, `start-*`, `learn-*`, `guide-*`, `using-least-squares-in-surveying.md`); internal notes (`RELEASE.md`, `closure plan.md`) are excluded via `srcExclude`

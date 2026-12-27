@@ -408,6 +408,42 @@ Every function also returns these four diagnostic fields:
 | `iterations` | `number` | Number of iterations the solver ran. |
 | `cost` | `number` | Final weighted objective (total scaled mismatch score) over free measurements (for L2, `Σ (residual / tolerance)²`; for L1, `Σ |residual / tolerance|`). |
 
+## Statistics & error ellipses
+
+Under `'l2'` loss, every solver and helper also returns `result.stats`, `redundancyNumbers`, and `wTests`. Surveying helpers (`adjustTraverse()` and `adjustNetwork()`) add 2D `errorEllipses` and per-leg `bearingRedundancyNumber` / `bearingWTest` / `distanceRedundancyNumber` / `distanceWTest`.
+
+- **`stats.sigma0`:** Reference standard error (`√(cost / df)` when `df > 0`). Near `1.0` means your residuals match your tolerances well.
+- **`stats.chiSquare`:** Two-tailed variance-factor test (`passes`, `pValue`, `lowerBound`, `upperBound`, `degreesOfFreedom`, `confidence`).
+- **`stats.covarianceScale`:** `'a-priori'` (default, uses your stated tolerances) or `'a-posteriori'` (scales uncertainties by `sigma0`; omitted when `df <= 0`).
+- **`errorEllipses`:** 95% confidence ellipse for each free station (`semiMajor`, `semiMinor`, `orientationDeg` clockwise from North, `confidence`). Fixed points are omitted in `adjustNetwork()` and `null` in `adjustTraverse()`.
+
+```js
+import { adjustNetwork } from 'least-squares-plus';
+
+const net = adjustNetwork(
+  {
+    fixedPoints: {
+      A: { east: 0, north: 0 },
+      B: { east: 100, north: 0 },
+    },
+    legs: [
+      { from: 'A', to: 'C', bearing: 45, distance: 70.75, bearingTolerance: 0.02, distanceTolerance: 0.05 },
+      { from: 'B', to: 'C', bearing: 315, distance: 70.71, bearingTolerance: 0.02, distanceTolerance: 0.05 },
+      { from: 'A', to: 'C', distance: 70.72, distanceTolerance: 0.03 },
+    ],
+  },
+  { loss: 'l2', covarianceScale: 'a-priori', confidence: 0.95 },
+);
+
+console.log(net.stats.degreesOfFreedom); // 3
+console.log(net.stats.sigma0);           // ~0.408
+console.log(net.stats.chiSquare.passes); // true (pValue ~0.919)
+console.log(net.errorEllipses.C);        // { semiMajor: ~0.0542, semiMinor: ~0.0436, orientationDeg: ~135.01, confidence: 0.95 }
+console.log(net.legs[0].distanceWTest);  // ~-0.6645
+```
+
+Under `'l1'` or Huber loss, `stats` still reports `degreesOfFreedom`, while covariance, chi-square, error ellipses, and `wTest` values are omitted because squared-error uncertainty formulas assume standard L2 weighting, not robust outlier reweighting.
+
 ## Accuracy, shortcuts, and independent checks
 
 `least-squares-plus` is cross-checked across all 7 domains against **NumPy 2.1.3** and **SciPy 1.15.2** (see `scripts/cross-verify-scipy.py` and `tests/cross-library-verification.test.ts`):
@@ -416,13 +452,13 @@ Every function also returns these four diagnostic fields:
 - **Rigid polygon L2 fit:** matches exact Kabsch / Procrustes SVD with `0` difference.
 - **L1, Huber (`k = 1.345`), locked triangle, traverse, and multi-loop network:** match within `1.1e-8` to `9.7e-6` (the largest gap comes from penalty-locked bearings).
 
-Deliberate v1.0 shortcuts:
+Deliberate v1.1 shortcuts:
 
 - **2D flat Easting/Northing** (no Earth curvature, ellipsoid, or map-projection scale factor).
 - **L1 IRLS smoothing floor (`1e-6` on `|residual / tolerance|`, `1e-12` squared)** to keep downhill steps stable near zero.
 - **Central finite-difference slopes** (`cbrt(Number.EPSILON) * max(1, |p|)`, about `6.06e-6`) when no analytic `jacobian` is supplied.
 - **Unweighted `rSquared`** on curve fits, even under `'l1'` or Huber loss.
-- **No covariance matrix, error ellipses, or chi-square test yet.**
+- **L2-only covariance and hypothesis tests:** `covariance`, `sigma0`, `chiSquare`, `errorEllipses`, and `wTest` are reported under `'l2'` loss only (omitted under `'l1'` and Huber).
 
 See [Accuracy, deliberate shortcuts, and cross-library checks](https://simoneast.github.io/least-squares-plus/learn-core.html#accuracy-and-shortcuts) and the [API Reference](https://simoneast.github.io/least-squares-plus/api.html#accuracy-known-limits) for details.
 
