@@ -13,7 +13,7 @@ Walk around a block measuring every angle and distance, and you rarely land back
 
 A **Bearing** is a horizontal direction measured clockwise from North, from `0°` to `360°`. North is `0°`, East is `90°`, South is `180°`, and West is `270°`.
 
-Field books often pack degrees, minutes, and seconds into one number called **D.MMSS**. For example, `45.3015` means 45° 30′ 15″. Convert it to decimal degrees with [`dms`](./api.html#dms), and convert back with [`toDms`](./api.html#toDms):
+Field books often pack degrees, minutes, and seconds into one number called **D.MMSS**. For example, `45.3015` means 45° 30′ 15″. Convert it to decimal degrees with [`dms`](./api.html#dms), and convert back with [`toDms`](./api.html#todms):
 
 ```js
 import { dms, toDms } from 'least-squares-plus';
@@ -29,7 +29,7 @@ The solver handles wrap-around across North automatically, so a Bearing of `359.
 
 A **Traverse** is a single chain or closed loop of measured **Legs** starting from a **Fixed Point**. Each Leg holds a Bearing, a horizontal distance, and optional Tolerances.
 
-When you plot the raw Legs end-to-end, the gap between where you land and where you are supposed to close is the **Misclosure**. Pass the Legs to [`adjustTraverse`](./api.html#adjustTraverse) to measure the Misclosure and close the loop:
+When you plot the raw Legs end-to-end, the gap between where you land and where you are supposed to close is the **Misclosure**. Pass the Legs to [`adjustTraverse`](./api.html#adjusttraverse) to measure the Misclosure and close the loop:
 
 ```js
 import { adjustTraverse, dms } from 'least-squares-plus';
@@ -64,7 +64,7 @@ Before adjustment, the loop misses the start peg by `0.0749 m` East and `-0.0500
   <DocsVisual name="traverse-closure" />
   <figcaption>
 
-**Before vs after:** The dashed loop shows where the raw Legs land if plotted end-to-end; the solid loop shows the adjusted closed Traverse from [`adjustTraverse`](./api.html#adjustTraverse). The tiny `0.0901 m` Misclosure gap is magnified `180×` on the drawing so you can see the direction of the adjustment clearly.
+**Before vs after:** The dashed loop shows where the raw Legs land if plotted end-to-end; the solid loop shows the adjusted closed Traverse from [`adjustTraverse`](./api.html#adjusttraverse). The tiny `0.0901 m` Misclosure gap is magnified `180×` on the drawing so you can see the direction of the adjustment clearly.
 
   </figcaption>
 </figure>
@@ -89,7 +89,7 @@ const locked = adjustTraverse(legs, {
 
 A single loop is a Traverse. As soon as you add a cross-tie across the middle or join two loops together, you have a **Network** of **Stations** linked by Legs.
 
-Use [`adjustNetwork`](./api.html#adjustNetwork) whenever a Station has more than two Legs meeting at it. You only need to list your `fixedPoints`; the solver works out starting coordinates for every other Station automatically:
+Use [`adjustNetwork`](./api.html#adjustnetwork) whenever a Station has more than two Legs meeting at it. You only need to list your `fixedPoints`; the solver works out starting coordinates for every other Station automatically:
 
 ```js
 import { adjustNetwork } from 'least-squares-plus';
@@ -158,7 +158,7 @@ A tiny angle error moves the far end of a long Leg much further than it moves th
 If your long Legs swing too freely compared to your distances, tighten `bearingTolerance` or switch to `distanceScaling: 'proportional'`.
 
 ::: details Can I adjust a Network with only distances or only Bearings?
-Yes. In [`adjustNetwork`](./api.html#adjustNetwork), both `bearing` and `distance` are optional on each Leg. Just make sure every free Station has enough Measurements connecting it to at least one Fixed Point so its location is tied to a Fixed Point.
+Yes. In [`adjustNetwork`](./api.html#adjustnetwork), both `bearing` and `distance` are optional on each Leg. Just make sure every free Station has enough Measurements connecting it to at least one Fixed Point so its location is tied to a Fixed Point.
 :::
 
 ::: tip See it on real problems

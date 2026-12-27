@@ -18,7 +18,7 @@ Four end-to-end worked examples covering surveying, sensor calibration, building
 
 A rectangular block has two short `50 m` ends and two long `250 m` sides. After walking the loop, the raw Easting [**Misclosure**](./learn-surveying.html#traverse-misclosure) is `0.30 m`. You want the long sides to absorb more of the distance correction than the short ends, because longer legs accumulate more tape or electronic distance meter (EDM) stretch.
 
-Use [`adjustTraverse`](./api.html#adjustTraverse) with [`distanceScaling: 'proportional'`](./learn-surveying.html#distance-scaling) and [`dms`](./api.html#dms) for **D.MMSS** inputs. Call [`toDms`](./api.html#toDms) to print adjusted **Bearings** back in **D.MMSS**.
+Use [`adjustTraverse`](./api.html#adjusttraverse) with [`distanceScaling: 'proportional'`](./learn-surveying.html#distance-scaling) and [`dms`](./api.html#dms) for **D.MMSS** inputs. Call [`toDms`](./api.html#todms) to print adjusted **Bearings** back in **D.MMSS**.
 
 ```js
 import { adjustTraverse, dms, toDms } from 'least-squares-plus';
@@ -69,7 +69,7 @@ console.log(
 
 A lab bench records thermistor voltage from `0°C` to `60°C` in `10°C` steps. You want a smooth curve to predict voltage at `25°C`, `55°C`, and slightly past the measured range at `75°C`.
 
-Use [`fitPolynomial`](./api.html#fitPolynomial) to compare degrees `2`, `3`, and `5`. Watch for [overfitting](./learn-curves.html#overfitting): a higher degree always chases the noise inside your data and climbs `R²`, even when its edge prediction gets worse.
+Use [`fitPolynomial`](./api.html#fitpolynomial) to compare degrees `2`, `3`, and `5`. Watch for [overfitting](./learn-curves.html#overfitting): a higher degree always chases the noise inside your data and climbs `R²`, even when its edge prediction gets worse.
 
 ```js
 import { fitPolynomial } from 'least-squares-plus';
@@ -102,7 +102,7 @@ for (const degree of [2, 3, 5]) {
 
 You re-survey six fence pegs around a rectangular building envelope whose design plan sits at shift `(50, 100)` rotated `10°` clockwise. Five pegs sit within a couple of centimetres of the plan. Peg 5 was hit by a mower and sits roughly `1.04 m` out of place.
 
-Use [`fitPolygon`](./api.html#fitPolygon) with `tolerance: 0.05` on every measured peg and compare [**L2**](./learn-loss.html#l2), [**Huber**](./learn-loss.html#huber), and [**L1**](./learn-loss.html#l1). Setting a realistic **Tolerance** matters: with default `tolerance: 1`, the `1.04 m` miss would stay inside Huber's `k = 1.345` cutoff and behave just like L2.
+Use [`fitPolygon`](./api.html#fitpolygon) with `tolerance: 0.05` on every measured peg and compare [**L2**](./learn-loss.html#l2), [**Huber**](./learn-loss.html#huber), and [**L1**](./learn-loss.html#l1). Setting a realistic **Tolerance** matters: with default `tolerance: 1`, the `1.04 m` miss would stay inside Huber's `k = 1.345` cutoff and behave just like L2.
 
 ```js
 import { fitPolygon } from 'least-squares-plus';
@@ -150,7 +150,7 @@ for (const [label, loss] of [
 
 ## Case 4: Fuel-economy dataset with one data-entry typo {#case-pricing}
 
-A highway trip logs fuel use (`L/100 km`) at speeds from `60 km/h` to `120 km/h`. At `110 km/h`, someone typed `14.2` instead of `7.4`. Compare [`fitLinear`](./api.html#fitLinear) with default L2, [`fitLinear`](./api.html#fitLinear) with Huber, and [`fitLinearL1`](./api.html#fitLinearL1).
+A highway trip logs fuel use (`L/100 km`) at speeds from `60 km/h` to `120 km/h`. At `110 km/h`, someone typed `14.2` instead of `7.4`. Compare [`fitLinear`](./api.html#fitlinear) with default L2, [`fitLinear`](./api.html#fitlinear) with Huber, and [`fitLinearL1`](./api.html#fitlinearl1).
 
 ```js
 import { fitLinear, fitLinearL1 } from 'least-squares-plus';
@@ -175,8 +175,8 @@ for (const [label, fit] of [['l2', l2], ['huber', huber], ['l1', l1]]) {
 
 | Method | `slope` | `intercept` | `rSquared` | `predict(110)` | Typo residual (`110 km/h`) |
 | --- | --- | --- | --- | --- | --- |
-| [`fitLinear`](./api.html#fitLinear) (`'l2'`) | `0.09429` | `-1.0714` | `0.4254` | `9.300` | `-4.9` |
-| [`fitLinear`](./api.html#fitLinear) (Huber) | `0.05874` | `1.4171` | `0.3045` | `7.878` | `-6.322` |
-| [`fitLinearL1`](./api.html#fitLinearL1) (`'l1'`) | `0.045` | `2.4` | `0.1979` | `7.350` | `-6.85` |
+| [`fitLinear`](./api.html#fitlinear) (`'l2'`) | `0.09429` | `-1.0714` | `0.4254` | `9.300` | `-4.9` |
+| [`fitLinear`](./api.html#fitlinear) (Huber) | `0.05874` | `1.4171` | `0.3045` | `7.878` | `-6.322` |
+| [`fitLinearL1`](./api.html#fitlinearl1) (`'l1'`) | `0.045` | `2.4` | `0.1979` | `7.350` | `-6.85` |
 
 **Takeaway:** L1 sits directly on the clean readings (**Residuals** of `0` to `0.05` on the six good speeds) and predicts `7.350 L/100 km` at `110 km/h`. Notice why `rSquared` drops under L1 (`0.1979` vs `0.4254`): `rSquared` is unweighted and measures squared distance to every point, including the bad `14.2` typo. Always read `rSquared` alongside the sorted **Residuals**.

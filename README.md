@@ -424,7 +424,7 @@ Deliberate v1.0 shortcuts:
 - **Unweighted `rSquared`** on curve fits, even under `'l1'` or Huber loss.
 - **No covariance matrix, error ellipses, or chi-square test yet.**
 
-See [Accuracy, deliberate shortcuts, and cross-library checks](https://simoneast.github.io/least-squares-plus/learn-core.html#accuracy-and-shortcuts) and the [API Reference](https://simoneast.github.io/least-squares-plus/api.html#accuracy-and-shortcuts) for details.
+See [Accuracy, deliberate shortcuts, and cross-library checks](https://simoneast.github.io/least-squares-plus/learn-core.html#accuracy-and-shortcuts) and the [API Reference](https://simoneast.github.io/least-squares-plus/api.html#accuracy-known-limits) for details.
 
 ## License
 

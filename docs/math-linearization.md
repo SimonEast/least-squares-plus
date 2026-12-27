@@ -59,7 +59,7 @@ Solving that linear subproblem via Householder QR (from [Article 3](./math-solvi
 
 ## Building the sensitivity table by nudging {#central-differences}
 
-When you pass a custom formula to [`adjust`](./api.html#adjust) or [`fitNonlinear`](./api.html#fitNonlinear) without supplying exact slope formulas (such as the optional `jacobian` callback in [`fitNonlinear`](./api.html#fitNonlinear)), how does the solver build that sensitivity table (called the **Jacobian** in textbooks)?
+When you pass a custom formula to [`adjust`](./api.html#adjust) or [`fitNonlinear`](./api.html#fitnonlinear) without supplying exact slope formulas (such as the optional `jacobian` callback in [`fitNonlinear`](./api.html#fitnonlinear)), how does the solver build that sensitivity table (called the **Jacobian** in textbooks)?
 
 It **nudges each unknown slightly up and slightly down** by a tiny step `h`, checks how far the formula's output `f(guess)` moves, and divides by the total nudge (`2h`):
 
@@ -102,7 +102,7 @@ Now you have the full recipe for solving any curved problem:
 
 1. Start from a reasonable initial guess for the unknowns.
 2. Calculate the current **Residuals** (how far off every **Measurement** sits right now).
-3. Build the local sensitivity table — either from exact slope formulas (when supplied via `jacobian` in [`fitNonlinear`](./api.html#fitNonlinear)) or by nudging each unknown up and down.
+3. Build the local sensitivity table — either from exact slope formulas (when supplied via `jacobian` in [`fitNonlinear`](./api.html#fitnonlinear)) or by nudging each unknown up and down.
 4. Pretend the model is flat inside that tiny window and ask Householder QR for a coordinated nudge toward the bottom of the local bowl.
 5. Apply the nudge and repeat until the corrections become tiny.
 

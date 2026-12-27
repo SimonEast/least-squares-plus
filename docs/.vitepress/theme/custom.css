@@ -1278,22 +1278,26 @@
 
 /* ---------- API Reference Page (.api-page frontmatter pageClass) ---------- */
 
-/* Widen reading measure on the API reference so signatures and 3-column tables breathe. */
+.api-page .vp-doc .eyebrow {
+  margin: 12px 0 16px;
+}
+
+.api-page .vp-doc .eyebrow .VPBadge {
+  margin-left: 0;
+  transform: none;
+}
+
+.api-page .vp-doc .hero-actions {
+  margin: 18px 0 4px;
+}
+
 .api-page .vp-doc h2 {
   scroll-margin-top: 84px;
 }
 
-.api-page .docs-article {
-  max-width: none;
-}
-
-.api-page .docs-article-lead {
-  max-width: 68ch;
-}
-
 /* Quick-jump export index grid */
 .api-quick-jump {
-  margin: 26px 0 32px;
+  margin: 24px 0 32px;
   padding: 18px 20px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1307,24 +1311,28 @@
   gap: 16px 24px;
 }
 
-.api-jump-group-title {
+.api-quick-jump-grid > div > p:first-child {
   margin: 0 0 8px;
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  line-height: 1.3;
   color: var(--muted);
 }
 
-.api-jump-chips {
+.api-quick-jump-grid > div > p:last-child {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin: 0;
+  line-height: 1.35;
 }
 
 .api-jump-chip,
 .vp-doc a.api-jump-chip,
-.vp-doc .api-quick-jump-grid a {
+.vp-doc .api-quick-jump-grid a,
+.vp-doc .api-quick-jump-footer a {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
@@ -1340,41 +1348,46 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
+.api-jump-chip code,
+.vp-doc .api-quick-jump-grid a code,
+.vp-doc .api-quick-jump-footer a code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
 .api-jump-chip:hover,
 .vp-doc a.api-jump-chip:hover,
-.vp-doc .api-quick-jump-grid a:hover {
+.vp-doc .api-quick-jump-grid a:hover,
+.vp-doc .api-quick-jump-footer a:hover {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
   text-decoration: none;
 }
 
-.api-quick-jump-footer {
+.api-page .vp-doc p.api-quick-jump-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
+  margin: 14px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--surface-alt);
   font-size: 0.84rem;
+  line-height: 1.4;
   color: var(--muted);
 }
 
-/* Group headings inside #examples */
-.api-group-heading {
-  margin: 30px 0 12px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--border);
+.api-page .vp-doc p.api-quick-jump-footer > strong:first-child {
   font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--muted);
-}
-
-.api-group-heading:first-of-type {
-  margin-top: 16px;
+  margin-right: 2px;
 }
 
 /* Individual export card */
@@ -1384,7 +1397,7 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   padding: 20px 24px;
-  margin-bottom: 18px;
+  margin: 16px 0 20px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -1393,28 +1406,23 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.api-entry-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding-bottom: 10px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--surface-alt);
-}
-
 /* 92px clears VitePress sticky navbar height (64px) with comfortable breathing room */
-.api-page .api-entry-head h3 {
-  margin: 0;
-  font-size: 1.08rem;
+.api-page .vp-doc .api-entry h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--surface-alt);
+  font-size: 1.12rem;
   line-height: 1.3;
   color: var(--text);
   scroll-margin-top: 92px;
   overflow-wrap: anywhere;
 }
 
-.api-entry-head h3 code {
+.api-page .vp-doc .api-entry h3 code {
   background: none;
   padding: 0;
   font-size: inherit;
@@ -1422,95 +1430,71 @@
   color: inherit;
 }
 
-.api-kind-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid rgba(15, 107, 83, 0.18);
-  white-space: nowrap;
+.api-page .vp-doc .api-entry h3 .VPBadge {
+  margin-left: auto;
+  transform: none;
 }
 
-.api-page .api-entry pre.code-block {
+.api-page .vp-doc .api-entry div[class*="language-"] {
   margin: 0 0 14px;
-  padding: 13px 16px;
-  border-radius: var(--radius-sm);
-  border: none;
-  font-size: 0.83rem;
-  line-height: 1.55;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
-.api-desc {
-  margin: 0 0 14px;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: var(--text);
-  max-width: 72ch;
-}
-
-/* Parameter / Returns / Errors structured rows */
-.api-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--surface-alt);
-  list-style: none;
-}
-
-.api-page .api-meta li {
-  margin-bottom: 0;
-}
-
-.api-meta-row {
-  display: grid;
-  grid-template-columns: minmax(140px, 185px) minmax(0, 1fr);
-  gap: 4px 16px;
-  align-items: baseline;
-  font-size: 0.91rem;
-  line-height: 1.52;
-}
-
-.api-meta-term {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.api-meta-term code {
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
-
-.api-meta-detail {
-  min-width: 0;
+.api-page .vp-doc .api-entry > p.example {
+  margin: 10px 0 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
   color: var(--muted);
 }
 
-.api-meta-detail code {
+.api-page .vp-doc .api-entry > p:not(.api-links):not(.example) {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+/* Parameter / Returns / Errors Markdown list inside each card */
+.api-page .vp-doc .api-entry > ul {
+  margin: 0;
+  padding: 12px 0 0 18px;
+  border-top: 1px solid var(--surface-alt);
+  font-size: 0.92rem;
+}
+
+.api-page .vp-doc .api-entry > ul li {
+  margin: 6px 0;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.api-page .vp-doc .api-entry > ul li:first-child {
+  margin-top: 0;
+}
+
+.api-page .vp-doc .api-entry > ul li > strong:first-child {
+  color: var(--text);
+}
+
+.api-page .vp-doc .api-entry > ul li code {
   color: var(--text);
 }
 
 /* Learn & Case Study link pills */
-.api-links {
+.api-page .vp-doc p.api-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  margin-top: 14px;
+  margin: 14px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--surface-alt);
+  line-height: 1.4;
 }
 
-.api-links-label {
+.api-page .vp-doc p.api-links > strong:first-child {
   font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -1520,7 +1504,8 @@
 }
 
 .api-link-pill,
-.vp-doc a.api-link-pill {
+.vp-doc a.api-link-pill,
+.vp-doc .api-links a {
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
@@ -1535,53 +1520,41 @@
 }
 
 .api-link-pill:hover,
-.vp-doc a.api-link-pill:hover {
+.vp-doc a.api-link-pill:hover,
+.vp-doc .api-links a:hover {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
   text-decoration: none;
 }
 
-/* Shared SolverOptions & CoreDiagnostics tables on api.md */
-.api-page .ref-grid {
-  grid-template-columns: 1fr;
-  gap: 28px;
-  margin-top: 32px;
+/* Shared SolverOptions & CoreDiagnostics Markdown tables on api.md */
+.api-page .vp-doc table {
+  display: table;
+  width: 100%;
+  font-size: 0.9rem;
 }
 
-.api-page .ref-subheading {
-  margin: 0 0 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  font-size: 1.18rem;
-  scroll-margin-top: 84px;
-}
-
-.api-page .table-wrap {
-  -webkit-overflow-scrolling: touch;
-}
-
-.api-page .ref-table th {
+.api-page .vp-doc table th {
   white-space: nowrap;
 }
 
-.api-page .ref-table td:first-child,
-.api-page .ref-table td:nth-child(2) {
+.api-page .vp-doc table td:first-child,
+.api-page .vp-doc table td:nth-child(2) {
   white-space: nowrap;
   width: 1%;
 }
 
-.api-page .ref-table td:first-child code {
+.api-page .vp-doc table td:first-child code {
   font-weight: 600;
   color: var(--text);
 }
 
-.api-page .ref-table td:last-child {
-  min-width: 240px;
+.api-page .vp-doc table td:last-child {
   color: var(--muted);
 }
 
-.api-page .ref-table td:last-child code {
+.api-page .vp-doc table td:last-child code {
   color: var(--text);
 }
 
@@ -1611,14 +1584,9 @@
     padding: 16px;
   }
 
-  .api-page .api-entry pre.code-block {
-    padding: 11px 13px;
-    font-size: 0.79rem;
-  }
-
-  .api-meta-row {
-    grid-template-columns: 1fr;
-    gap: 2px;
+  .api-page .vp-doc table {
+    display: block;
+    overflow-x: auto;
   }
 }
 

@@ -29,7 +29,7 @@ Think of the adjustment as a **tug-of-war**. Every Measurement pulls the final a
 
 ## L1 (Least Absolute Error) — the equal tug {#l1}
 
-**L1 (Least Absolute Error)** minimizes the sum of plain absolute weighted [Residuals](./learn-core.html#residual) (`loss: 'l1'`, or [`fitLinearL1`](./api.html#fitLinearL1)).
+**L1 (Least Absolute Error)** minimizes the sum of plain absolute weighted [Residuals](./learn-core.html#residual) (`loss: 'l1'`, or [`fitLinearL1`](./api.html#fitlinearl1)).
 
 - **How it pulls:** Every Measurement pulls with the same steady force regardless of how far away it sits.
 - **Best for:** Field sheets or spreadsheets that might contain a single gross blunder or mistyped digit.
@@ -80,9 +80,9 @@ Exact results from Node 22 (true line has slope `2.00`, intercept `1.00`):
 | Method | Slope | Intercept | Residual at typo (`x = 4`) |
 | --- | --- | --- | --- |
 | True line (no typo) | 2.000 | 1.000 | — |
-| [`fitLinear`](./api.html#fitLinear) (`loss: 'l2'`) | 2.866 | 0.519 | -7.018 |
-| [`fitLinearL1`](./api.html#fitLinearL1) (`loss: 'l1'`) | 2.020 | 1.000 | -9.920 |
-| [`fitLinear`](./api.html#fitLinear) (`huber, k: 1.345`) | 2.176 | 0.902 | -9.395 |
+| [`fitLinear`](./api.html#fitlinear) (`loss: 'l2'`) | 2.866 | 0.519 | -7.018 |
+| [`fitLinearL1`](./api.html#fitlinearl1) (`loss: 'l1'`) | 2.020 | 1.000 | -9.920 |
+| [`fitLinear`](./api.html#fitlinear) (`huber, k: 1.345`) | 2.176 | 0.902 | -9.395 |
 
 Look at the residual at `x = 4`: L2 tries so hard to shrink the typo that it tilts the whole line upward (slope `2.866`). L1 stays right on the true line (slope `2.020`) and puts the full `-9.920` residual where the typo actually lives. Huber sits safely between the two.
 

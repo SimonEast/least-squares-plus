@@ -47,11 +47,11 @@ Once you check or fix the blunder, switch back to **L2** for the final adjustmen
 
 | Surveying job | Library export | Where to learn more |
 | --- | --- | --- |
-| Close a single loop or open chain between two marks | [`adjustTraverse`](./api.html#adjustTraverse) | [5. Surveying Adjustments](./learn-surveying.html#traverse-misclosure) · [Traverse Case Study](./guide-cases.html#case-traverse) |
-| Balance a multi-loop block with cross-ties or mixed legs | [`adjustNetwork`](./api.html#adjustNetwork) | [Multi-loop Networks](./learn-surveying.html#networks) |
-| Convert `D.MMSS` plan bearings to decimal degrees | [`dms`](./api.html#dms), [`toDms`](./api.html#toDms) | [Bearings & D.MMSS](./learn-surveying.html#bearings-and-dms) |
-| Align measured fence corners onto a title plan without stretching | [`fitPolygon`](./api.html#fitPolygon) | [6. Triangles & Rigid Fit](./learn-shapes.html#rigid-fit) |
-| Square up a 3–4–5 building corner | [`adjustRightTriangle`](./api.html#adjustRightTriangle) | [Cleaning up a right triangle](./learn-shapes.html#right-triangles) |
+| Close a single loop or open chain between two marks | [`adjustTraverse`](./api.html#adjusttraverse) | [5. Surveying Adjustments](./learn-surveying.html#traverse-misclosure) · [Traverse Case Study](./guide-cases.html#case-traverse) |
+| Balance a multi-loop block with cross-ties or mixed legs | [`adjustNetwork`](./api.html#adjustnetwork) | [Multi-loop Networks](./learn-surveying.html#networks) |
+| Convert `D.MMSS` plan bearings to decimal degrees | [`dms`](./api.html#dms), [`toDms`](./api.html#todms) | [Bearings & D.MMSS](./learn-surveying.html#bearings-and-dms) |
+| Align measured fence corners onto a title plan without stretching | [`fitPolygon`](./api.html#fitpolygon) | [6. Triangles & Rigid Fit](./learn-shapes.html#rigid-fit) |
+| Square up a 3–4–5 building corner | [`adjustRightTriangle`](./api.html#adjustrighttriangle) | [Cleaning up a right triangle](./learn-shapes.html#right-triangles) |
 
 ## Where to go next {#where-next}
 

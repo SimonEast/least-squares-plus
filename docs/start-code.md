@@ -50,7 +50,7 @@ The folder now contains a `package.json` file and a `node_modules` folder holdin
 
 Open any plain text editor (Notepad on Windows, TextEdit set to plain text on macOS, or VS Code). Paste the script below — or the snippet from **Show code** in the [online calculators](./start-web.html#show-code) — and save it inside `my-adjustment` as `adjust.mjs`. The `.mjs` ending tells Node.js that the file uses `import`.
 
-This example calls [`adjustRightTriangle`](./api.html#adjustRightTriangle) on a 3–4–5 triangle with a slight error on side `b` and a locked hypotenuse `c` (see [Locking a Measurement](./learn-core.html#locking)):
+This example calls [`adjustRightTriangle`](./api.html#adjustrighttriangle) on a 3–4–5 triangle with a slight error on side `b` and a locked hypotenuse `c` (see [Locking a Measurement](./learn-core.html#locking)):
 
 ```js
 import { adjustRightTriangle } from 'least-squares-plus';

@@ -33,7 +33,7 @@ With `4` points (`count = 4`), two short formulas from high-school algebra give 
 Every step uses plain addition, subtraction, multiplication, and division.
 
 ::: details Run this in JavaScript and compare with `fitLinear`
-Both the four-sum loop and [`fitLinear`](./api.html#fitLinear) return the exact same line (`slope: 0.8`, `intercept: 1.5`). Verified in Node 22:
+Both the four-sum loop and [`fitLinear`](./api.html#fitlinear) return the exact same line (`slope: 0.8`, `intercept: 1.5`). Verified in Node 22:
 
 ```js
 import { fitLinear } from 'least-squares-plus';

@@ -36,7 +36,7 @@ This site uses **Measurement**, **Bearing**, and **Fixed Point** consistently ev
 - A **smaller Tolerance** tells the solver: "I trust this reading — keep it close to what I typed."
 - A **larger Tolerance** tells the solver: "This reading is rougher — you may stretch it more."
 
-For example, compare three runs of [`adjustRightTriangle`](./api.html#adjustRightTriangle) on the same triangle (`a = 3.0`, `b = 4.1`, `c = 5.0`):
+For example, compare three runs of [`adjustRightTriangle`](./api.html#adjustrighttriangle) on the same triangle (`a = 3.0`, `b = 4.1`, `c = 5.0`):
 
 | Tolerance setup | Adjusted `a` | Adjusted `b` | Adjusted `c` |
 | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ Because the units cancel out, you can compare bearings in degrees, distances in 
 - Past `±2` or `±3`: worth checking for a typo, bumped peg (survey stake knocked out of place), or misread mark.
 - Locked Measurements (`tolerance: 0`): always report `0` (never `NaN` or `Infinity`).
 
-In [`adjustTraverse`](./api.html#adjustTraverse) and [`adjustNetwork`](./api.html#adjustNetwork), the solver divides by the *effective* Tolerance (after applying `distanceScaling: 'proportional'` or `lockBearings`). In [`fitPolygon`](./api.html#fitPolygon), each corner reports `distance / tolerance` (always zero or positive).
+In [`adjustTraverse`](./api.html#adjusttraverse) and [`adjustNetwork`](./api.html#adjustnetwork), the solver divides by the *effective* Tolerance (after applying `distanceScaling: 'proportional'` or `lockBearings`). In [`fitPolygon`](./api.html#fitpolygon), each corner reports `distance / tolerance` (always zero or positive).
 
 ## Redundancy (more Measurements than unknowns) {#redundancy}
 
@@ -107,12 +107,12 @@ In the field, you often measure the same distance, angle, or point twice as a ch
 
 | Function | Duplicate rows work directly? | What to do |
 | --- | --- | --- |
-| [`adjustNetwork`](./api.html#adjustNetwork) | **Yes** | Add another **Leg** with the same `from` and `to` Stations. |
-| [`fitLinear`](./api.html#fitLinear), [`fitLinearL1`](./api.html#fitLinearL1), [`fitPolynomial`](./api.html#fitPolynomial), [`fitNonlinear`](./api.html#fitNonlinear) | **Yes** | Repeat the same `x` value with each measured `y` reading. |
+| [`adjustNetwork`](./api.html#adjustnetwork) | **Yes** | Add another **Leg** with the same `from` and `to` Stations. |
+| [`fitLinear`](./api.html#fitlinear), [`fitLinearL1`](./api.html#fitlinearl1), [`fitPolynomial`](./api.html#fitpolynomial), [`fitNonlinear`](./api.html#fitnonlinear) | **Yes** | Repeat the same `x` value with each measured `y` reading. |
 | [`adjust`](./api.html#adjust) | **Yes** | Include both readings in your input list and repeat the same formula output twice. |
-| [`adjustTraverse`](./api.html#adjustTraverse) | **No** | A **Traverse** chains **Legs** end-to-end. A duplicate row adds an extra leg instead of a re-check — average first, or use [`adjustNetwork`](./api.html#adjustNetwork). |
-| [`adjustRightTriangle`](./api.html#adjustRightTriangle) | **No** | Accepts one `{ a, b, c }` object. Average repeat readings first, or pass them to [`adjust`](./api.html#adjust). |
-| [`fitPolygon`](./api.html#fitPolygon) | **No** | Pairs measured corners one-to-one with target corners. Average repeat corners first, or duplicate both the measured and target entry. |
+| [`adjustTraverse`](./api.html#adjusttraverse) | **No** | A **Traverse** chains **Legs** end-to-end. A duplicate row adds an extra leg instead of a re-check — average first, or use [`adjustNetwork`](./api.html#adjustnetwork). |
+| [`adjustRightTriangle`](./api.html#adjustrighttriangle) | **No** | Accepts one `{ a, b, c }` object. Average repeat readings first, or pass them to [`adjust`](./api.html#adjust). |
+| [`fitPolygon`](./api.html#fitpolygon) | **No** | Pairs measured corners one-to-one with target corners. Average repeat corners first, or duplicate both the measured and target entry. |
 
 ## Convergence {#convergence}
 
@@ -120,7 +120,7 @@ In the field, you often measure the same distance, angle, or point twice as a ch
 
 **The concept:** **Convergence** is the point where further solver steps change the answer by less than a tiny threshold, ending the adjustment cleanly without waiting for `maxIterations`.
 
-Every helper — including [`adjust`](./api.html#adjust) and [`adjustRightTriangle`](./api.html#adjustRightTriangle) — returns four diagnostic fields so you always know how the run ended:
+Every helper — including [`adjust`](./api.html#adjust) and [`adjustRightTriangle`](./api.html#adjustrighttriangle) — returns four diagnostic fields so you always know how the run ended:
 
 | Field | What it tells you |
 | --- | --- |

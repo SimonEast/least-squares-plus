@@ -76,7 +76,7 @@ Look at the zero in the bottom-left corner — the remaining numbers form a neat
 
 Whether you have 2 unknowns or 200, once a table is triangular with zeros below the diagonal, solving it takes one fast reverse pass from the bottom row to the top.
 
-Check that exact answer against [`fitLinear`](./api.html#fitLinear) in Node 22:
+Check that exact answer against [`fitLinear`](./api.html#fitlinear) in Node 22:
 
 ```js
 import { fitLinear } from 'least-squares-plus';

@@ -38,7 +38,7 @@ Measured the same thing twice? Check [When you can enter a Measurement twice](./
 Survey plans often store angles in [**D.MMSS**](./learn-surveying.html#bearings-and-dms) format where `45.3015` means 45° 30' 15".
 
 - **In the browser calculators:** **Traverse** and **Network** default to **`D.MMSS` (`45.3015`)** natively, with a toggle to switch to decimal degrees (`45.5042`). You can paste `D.MMSS` straight from Excel without converting it first.
-- **In JavaScript/TypeScript code:** [`dms()`](./api.html#dms) and [`toDms()`](./api.html#toDms) are only needed when writing JavaScript/TypeScript code. Library functions expect decimal **Bearings** from `0` to `360` clockwise from North.
+- **In JavaScript/TypeScript code:** [`dms()`](./api.html#dms) and [`toDms()`](./api.html#todms) are only needed when writing JavaScript/TypeScript code. Library functions expect decimal **Bearings** from `0` to `360` clockwise from North.
 - Do not mix both formats in the same column. A value like `45.75` throws an error in [`dms()`](./api.html#dms) because minutes cannot be `75`.
 
 ## Step 4: Lock trusted rows with Tolerance `0` {#lock-rows}

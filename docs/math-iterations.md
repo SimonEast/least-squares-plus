@@ -21,7 +21,7 @@ If the canyon curves sharply, walking 50 metres in a straight line launches you 
 
 ## Levenberg-Marquardt: a built-in safety leash {#lm-damping}
 
-`least-squares-plus` adds a safety leash called **damping** — a shock absorber that holds back overly bold jumps (written with the Greek letter **`λ`**, pronounced *"lambda"*, configurable via [`initialDamping`](./api.html#solver-options), default `0.001`). This blend of bold jumps and careful downhill steps is called **Levenberg-Marquardt** in textbooks.
+`least-squares-plus` adds a safety leash called **damping** — a shock absorber that holds back overly bold jumps (written with the Greek letter **`λ`**, pronounced *"lambda"*, configurable via [`initialDamping`](./api.html#shared-solveroptions), default `0.001`). This blend of bold jumps and careful downhill steps is called **Levenberg-Marquardt** in textbooks.
 
 How can one single number (`λ`) both shorten a jump and steer it safer? Inside the math, `λ` adds a penalty for moving far away from where you currently stand — like attaching a bungee cord to your current spot:
 
@@ -66,7 +66,7 @@ $$\left(J_w^T J_w + \lambda D^2\right)\Delta p = -J_w^T r_w$$
 
 ## How the solver knows when to stop {#stop-reasons}
 
-Real-world **Measurements** rarely agree to zero error, so the solver cannot wait for `cost = 0`. Instead, it checks **four stopping rules** and reports whichever one fired in `stopReason` (all configurable via [`SolverOptions`](./api.html#solver-options)):
+Real-world **Measurements** rarely agree to zero error, so the solver cannot wait for `cost = 0`. Instead, it checks **four stopping rules** and reports whichever one fired in `stopReason` (all configurable via [`SolverOptions`](./api.html#shared-solveroptions)):
 
 | `stopReason` | Default option | Everyday meaning | `converged` |
 | --- | --- | --- | --- |

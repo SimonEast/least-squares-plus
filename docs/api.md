@@ -1,112 +1,89 @@
 ---
 title: API Reference — Least Squares Plus
-description: "Complete JavaScript and TypeScript API reference for all 12 runtime exports in least-squares-plus: signatures, options, return fields, validation errors, and Learn links."
+description: "Complete JavaScript and TypeScript API reference for all 12 runtime exports in least-squares-plus: signatures, examples, options, return fields, validation errors, and Learn links."
 pageClass: api-page
+outline: [2, 3]
 ---
 
-<header class="docs-article-header">
-<div class="eyebrow">
-<span class="badge">Reference</span>
-<span class="badge">12 runtime exports</span>
-<span class="badge">Node.js + Browser ESM</span>
-</div>
-<h1>API Reference</h1>
-<p class="docs-article-lead">
-Every public runtime export in <code>least-squares-plus</code>, with exact
-TypeScript signatures, parameters, defaults, return fields, and thrown validation
-errors. For concepts and examples, follow the Learn and Guide links in each entry.
-</p>
-<div class="hero-actions">
-<a class="btn-secondary" href="./index.html#playground">← Back to the calculators</a>
-<a class="btn-primary" href="#examples">Jump to entries</a>
-</div>
-</header>
+# API Reference
+
+[Reference]{.badge} [12 runtime exports]{.badge} [Node.js + Browser ESM]{.badge} {.eyebrow}
+
+Every public runtime export in `least-squares-plus`, with TypeScript signatures, plain JavaScript examples, defaults, return fields, and thrown validation errors. For concepts and walkthroughs, follow the Learn and Guide links in each entry.
+
+[← Back to the calculators](./index.html#playground){.btn-secondary} [Jump to entries](#core-angle-helpers){.btn-primary}
+{.hero-actions}
 
 <nav class="api-quick-jump" aria-label="Quick jump to runtime exports">
 <div class="api-quick-jump-grid">
+
 <div>
-<div class="api-jump-group-title">Core &amp; Angle Helpers</div>
-<div class="api-jump-chips">
-<a class="api-jump-chip" href="#VERSION">VERSION</a>
-<a class="api-jump-chip" href="#adjust">adjust</a>
-<a class="api-jump-chip" href="#dms">dms</a>
-<a class="api-jump-chip" href="#toDms">toDms</a>
+
+**Core & Angle Helpers**
+
+[`VERSION`](#version) [`adjust`](#adjust) [`dms`](#dms) [`toDms`](#todms)
+
 </div>
-</div>
+
 <div>
-<div class="api-jump-group-title">Surveying</div>
-<div class="api-jump-chips">
-<a class="api-jump-chip" href="#adjustTraverse">adjustTraverse</a>
-<a class="api-jump-chip" href="#adjustNetwork">adjustNetwork</a>
+
+**Surveying**
+
+[`adjustTraverse`](#adjusttraverse) [`adjustNetwork`](#adjustnetwork)
+
 </div>
-</div>
+
 <div>
-<div class="api-jump-group-title">Shapes &amp; Geometry</div>
-<div class="api-jump-chips">
-<a class="api-jump-chip" href="#adjustRightTriangle">adjustRightTriangle</a>
-<a class="api-jump-chip" href="#fitPolygon">fitPolygon</a>
+
+**Shapes & Geometry**
+
+[`adjustRightTriangle`](#adjustrighttriangle) [`fitPolygon`](#fitpolygon)
+
 </div>
-</div>
+
 <div>
-<div class="api-jump-group-title">Curves &amp; Models</div>
-<div class="api-jump-chips">
-<a class="api-jump-chip" href="#fitLinear">fitLinear</a>
-<a class="api-jump-chip" href="#fitLinearL1">fitLinearL1</a>
-<a class="api-jump-chip" href="#fitPolynomial">fitPolynomial</a>
-<a class="api-jump-chip" href="#fitNonlinear">fitNonlinear</a>
+
+**Curves & Models**
+
+[`fitLinear`](#fitlinear) [`fitLinearL1`](#fitlinearl1) [`fitPolynomial`](#fitpolynomial) [`fitNonlinear`](#fitnonlinear)
+
 </div>
+
 </div>
-</div>
-<div class="api-quick-jump-footer">
-<span class="api-links-label">Shared types</span>
-<a class="api-jump-chip" href="#solver-options">SolverOptions</a>
-<a class="api-jump-chip" href="#diagnostics">CoreDiagnostics</a>
-</div>
+
+**Shared types** [`SolverOptions`](#shared-solveroptions) [`CoreDiagnostics`](#shared-corediagnostics) {.api-quick-jump-footer}
 </nav>
 
-<section id="examples">
-<h2>Runtime exports</h2>
+## Core & Angle Helpers
 
-<div class="api-group-heading">Core &amp; Angle Helpers</div>
+::: api-entry
 
-<!-- 1. VERSION -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="VERSION"><code>VERSION</code></h3>
-<span class="api-kind-badge">Constant</span>
-</div>
+### `VERSION` <Badge type="tip" text="Constant" />
 
 ```ts
 export const VERSION: '1.0.0';
 ```
 
-<p class="api-desc">
-String constant holding the current package version (<code>'1.0.0'</code>). Useful
-for logging which library version produced an adjustment report.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail"><code>string</code> matching <code>package.json</code>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">None.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-why.html">1. Why Measurements Disagree</a>
-<a class="api-link-pill" href="./start-code.html">First Script</a>
-</div>
-</article>
+Example: {.example}
 
-<!-- 2. adjust -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="adjust"><code>adjust(inputs, formula, options?)</code></h3>
-<span class="api-kind-badge">Core solver</span>
-</div>
+```js
+import { VERSION } from 'least-squares-plus';
+
+console.log(VERSION); // '1.0.0'
+```
+
+String constant holding the current package version (`'1.0.0'`). Useful for logging which library version produced an adjustment report.
+
+- **Returns** — `string` matching `package.json`.
+- **Errors** — None.
+
+**Learn** [1. Why Measurements Disagree](./learn-why.html) [First Script](./start-code.html) {.api-links}
+
+:::
+
+::: api-entry
+
+### `adjust()` <Badge type="tip" text="Core solver" />
 
 ```ts
 export function adjust(
@@ -116,127 +93,100 @@ export function adjust(
 ): AdjustResult;
 ```
 
-<p class="api-desc">
-Adjusts a list of <strong>Measurements</strong> so the leading free values satisfy
-<code>formula</code>. The number of derived outputs <code>k</code> returned by
-<code>formula</code> is detected automatically; the last <code>k</code> entries in
-<code>inputs</code> act as measured targets for those outputs.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>inputs</code></span>
-<span class="api-meta-detail">At least 2 entries. Plain numbers default to <code>tolerance: 1</code>. Object form accepts <code>{ value, tolerance? }</code>; <code>tolerance: 0</code> locks that value exact.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>formula</code></span>
-<span class="api-meta-detail">Function receiving the leading <code>freeValues</code> and returning a finite number or non-empty finite number array of length <code>k &lt; inputs.length</code>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options</code></span>
-<span class="api-meta-detail">Optional <a href="#solver-options"><code>SolverOptions</code></a> (<code>loss</code>, <code>maxIterations</code>, <code>costTolerance</code>, <code>stepTolerance</code>, <code>gradientTolerance</code>, <code>initialDamping</code>).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail"><code>{ adjusted: number[], residuals: number[], standardizedResiduals: number[], ...diagnostics }</code> (<a href="#diagnostics"><code>CoreDiagnostics</code></a>). Each residual is <code>adjusted[i] - observed[i]</code>; each <a href="./learn-core.html#standardized-residual">standardized residual</a> is <code>residuals[i] / tolerance[i]</code> (or <code>0</code> when locked).</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>inputs</code> has fewer than 2 items, contains non-finite values or negative <strong>Tolerances</strong>, if <code>formula</code> is not a function or returns non-finite/wrong-length output, if <code>k &gt;= inputs.length</code>, or if all free inputs are locked and a locked derived target cannot be satisfied.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-curves.html#any-formula">Any formula with adjust()</a>
-<a class="api-link-pill" href="./learn-core.html#locking">Locking a Measurement</a>
-</div>
-</article>
+Examples: {.example}
 
-<!-- 3. dms -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="dms"><code>dms(dmmss)</code></h3>
-<span class="api-kind-badge">Angle helper</span>
-</div>
+```js
+import { adjust } from 'least-squares-plus';
+
+// Example 1: Plain numbers (each defaults to tolerance: 1)
+const simple = adjust([3.0, 4.1, 5.0], ([a, b]) => Math.hypot(a, b));
+// simple.adjusted -> [2.9763, 4.0676, 5.0402]
+
+// Example 2: Custom tolerances, locking the 3rd value (tolerance: 0), and solver options
+const locked = adjust(
+  [
+    { value: 3.0, tolerance: 0.02 },
+    { value: 4.1, tolerance: 0.2 },
+    { value: 5.0, tolerance: 0 },
+  ],
+  ([a, b]) => Math.hypot(a, b),
+  { loss: 'l2', maxIterations: 100 },
+);
+// locked.adjusted -> [2.9993, 4.0006, 5]
+```
+
+Adjusts a list of **Measurements** so the leading free values satisfy `formula`. The number of derived outputs `k` returned by `formula` is detected automatically; the last `k` entries in `inputs` act as measured targets for those outputs.
+
+- **`inputs`** — At least 2 entries. Plain numbers default to `tolerance: 1`. Object form accepts `{ value, tolerance? }`; `tolerance: 0` locks that value exact.
+- **`formula`** — Function receiving the leading `freeValues` and returning a finite number or non-empty finite number array of length `k < inputs.length`.
+- **`options`** — Optional [`SolverOptions`](#shared-solveroptions) (`loss`, `maxIterations`, `costTolerance`, `stepTolerance`, `gradientTolerance`, `initialDamping`).
+- **Returns** — `{ adjusted: number[], residuals: number[], standardizedResiduals: number[], ...diagnostics }` ([`CoreDiagnostics`](#shared-corediagnostics)). Each residual is `adjusted[i] - observed[i]`; each [standardized residual](./learn-core.html#standardized-residual) is `residuals[i] / tolerance[i]` (or `0` when locked).
+- **Errors** — Throws if `inputs` has fewer than 2 items, contains non-finite values or negative **Tolerances**, if `formula` is not a function or returns non-finite/wrong-length output, if `k >= inputs.length`, or if all free inputs are locked and a locked derived target cannot be satisfied.
+
+**Learn** [Any formula with adjust()](./learn-curves.html#any-formula) [Locking a Measurement](./learn-core.html#locking) {.api-links}
+
+:::
+
+::: api-entry
+
+### `dms()` <Badge type="tip" text="Angle helper" />
 
 ```ts
 export function dms(dmmss: number): number;
 ```
 
-<p class="api-desc">
-Converts compact surveyor <strong>D.MMSS</strong> notation (for example,
-<code>45.3015</code> for 45° 30' 15", or negative angles) into decimal degrees.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>dmmss</code></span>
-<span class="api-meta-detail">Finite number packed as <code>D.MMSS</code> (supports fractional seconds such as <code>45.30155</code>).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail">Decimal degrees as a <code>number</code> (<code>0</code> without negative zero).</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>dmmss</code> is not a finite number, if minutes are <code>&gt;= 60</code>, or if seconds are <code>&gt;= 60</code>.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-surveying.html#bearings-and-dms">Bearings and D.MMSS</a>
-<a class="api-link-pill" href="./guide-excel.html#dms-vs-decimal">D.MMSS vs decimal in Excel</a>
-</div>
-</article>
+Example: {.example}
 
-<!-- 4. toDms -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="toDms"><code>toDms(decimalDegrees, secondDecimals?)</code></h3>
-<span class="api-kind-badge">Angle helper</span>
-</div>
+```js
+import { dms } from 'least-squares-plus';
+
+dms(45.3015); // 45.504166666666656 (45° 30' 15")
+dms(-12.3);   // -12.5 (-12° 30' 00")
+```
+
+Converts compact surveyor **D.MMSS** notation (for example, `45.3015` for 45° 30' 15", or negative angles) into decimal degrees.
+
+- **`dmmss`** — Finite number packed as `D.MMSS` (supports fractional seconds such as `45.30155`).
+- **Returns** — Decimal degrees as a `number` (`0` without negative zero).
+- **Errors** — Throws if `dmmss` is not a finite number, if minutes are `>= 60`, or if seconds are `>= 60`.
+
+**Learn** [Bearings and D.MMSS](./learn-surveying.html#bearings-and-dms) [D.MMSS vs decimal in Excel](./guide-excel.html#dms-vs-decimal) {.api-links}
+
+:::
+
+::: api-entry
+
+### `toDms()` <Badge type="tip" text="Angle helper" />
 
 ```ts
 export function toDms(decimalDegrees: number, secondDecimals?: number): number;
 ```
 
-<p class="api-desc">
-Converts decimal degrees back into compact surveyor <strong>D.MMSS</strong>
-notation. Rounds total seconds first so carry-over rolls cleanly (for example,
-<code>45° 59' 59.99999"</code> becomes <code>46</code> instead of
-<code>45.5960</code>).
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>decimalDegrees</code></span>
-<span class="api-meta-detail">Finite angle in decimal degrees.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>secondDecimals</code></span>
-<span class="api-meta-detail">Optional integer from <code>0</code> to <code>10</code> (default: <code>4</code>).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail">Packed <code>D.MMSS</code> number with trailing floating-point dust stripped.</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>decimalDegrees</code> is not a finite number, or if <code>secondDecimals</code> is not an integer between <code>0</code> and <code>10</code>.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-surveying.html#bearings-and-dms">Bearings and D.MMSS</a>
-<a class="api-link-pill" href="./guide-cases.html#case-traverse">Case 1: Boundary traverse</a>
-</div>
-</article>
+Example: {.example}
 
-<div class="api-group-heading">Surveying</div>
+```js
+import { toDms } from 'least-squares-plus';
 
-<!-- 5. adjustTraverse -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="adjustTraverse"><code>adjustTraverse(legs, options?)</code></h3>
-<span class="api-kind-badge">Surveying</span>
-</div>
+toDms(45.50425);    // 45.30153 (45° 30' 15.3")
+toDms(45.50425, 0); // 45.3015  (rounded to whole seconds)
+```
+
+Converts decimal degrees back into compact surveyor **D.MMSS** notation. Rounds total seconds first so carry-over rolls cleanly (for example, `45° 59' 59.99999"` becomes `46` instead of `45.5960`).
+
+- **`decimalDegrees`** — Finite angle in decimal degrees.
+- **`secondDecimals`** — Optional integer from `0` to `10` (default: `4`).
+- **Returns** — Packed `D.MMSS` number with trailing floating-point dust stripped.
+- **Errors** — Throws if `decimalDegrees` is not a finite number, or if `secondDecimals` is not an integer between `0` and `10`.
+
+**Learn** [Bearings and D.MMSS](./learn-surveying.html#bearings-and-dms) [Case 1: Boundary traverse](./guide-cases.html#case-traverse) {.api-links}
+
+:::
+
+## Surveying
+
+::: api-entry
+
+### `adjustTraverse()` <Badge type="tip" text="Surveying" />
 
 ```ts
 export function adjustTraverse(
@@ -245,59 +195,56 @@ export function adjustTraverse(
 ): TraverseResult;
 ```
 
-<p class="api-desc">
-Adjusts a single ordered closed or open <strong>Traverse</strong> starting from a
-<strong>Fixed Point</strong>. Delegates to <a href="#adjustNetwork"><code>adjustNetwork</code></a>
-internally with auto-named <strong>Stations</strong> <code>P1..Pn</code>.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>legs</code></span>
-<span class="api-meta-detail">Non-empty array of <code>{ bearing, distance, bearingTolerance?, distanceTolerance? }</code>. Bearing defaults to <code>0.01°</code> tolerance; distance defaults to <code>0.01</code>. Closed <strong>Traverses</strong> require at least 2 <strong>Legs</strong>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options.startPoint</code></span>
-<span class="api-meta-detail">Starting <strong>Fixed Point</strong> <code>{ east, north }</code> (default: <code>{ east: 0, north: 0 }</code>).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options.endPoint</code></span>
-<span class="api-meta-detail">Optional ending <strong>Fixed Point</strong> for an open <strong>Traverse</strong>. Omit to close back onto <code>startPoint</code>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options.lockBearings</code></span>
-<span class="api-meta-detail">Boolean shorthand to lock all <strong>Bearings</strong> so only distances move (default: <code>false</code>).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options.distanceScaling</code></span>
-<span class="api-meta-detail"><code>'absolute'</code> (default) or <code>'proportional'</code> (scales distance <strong>Tolerance</strong> by leg length relative to mean leg length).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options</code> (solver)</span>
-<span class="api-meta-detail">All <a href="#solver-options"><code>SolverOptions</code></a> fields.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail"><code>{ legs, points, misclosureBefore, misclosureAfter, ...diagnostics }</code>. Each leg has <code>{ bearing: { observed, adjusted, residual, standardizedResidual }, distance: { ... } }</code> using the effective <strong>Tolerance</strong> (including <code>distanceScaling: 'proportional'</code> and <code>lockBearings</code>; <code>0</code> when locked). Each <strong>Misclosure</strong> has <code>{ east, north, distance }</code>.</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>legs</code> is empty, if a closed <strong>Traverse</strong> has fewer than 2 legs, if any bearing is non-finite, if any distance is non-positive or non-finite, if any tolerance is negative, if <code>startPoint</code>/<code>endPoint</code> are invalid, or if solver options are invalid.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-surveying.html#traverse-misclosure">Traverse Misclosure</a>
-<a class="api-link-pill" href="./learn-surveying.html#distance-scaling">Distance scaling</a>
-<a class="api-link-pill" href="./guide-cases.html#case-traverse">Case 1: Boundary traverse</a>
-</div>
-</article>
+Examples: {.example}
 
-<!-- 6. adjustNetwork -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="adjustNetwork"><code>adjustNetwork(input, options?)</code></h3>
-<span class="api-kind-badge">Surveying</span>
-</div>
+```js
+import { adjustTraverse, dms } from 'least-squares-plus';
+
+// Example 1: Closed 4-leg traverse with per-leg tolerances and proportional distance scaling
+const closed = adjustTraverse(
+  [
+    { bearing: dms(0), distance: 100.02, bearingTolerance: 0.01, distanceTolerance: 0.02 },
+    { bearing: dms(90.0015), distance: 50.0, bearingTolerance: 0.01, distanceTolerance: 0.02 },
+    { bearing: dms(180), distance: 100.0, bearingTolerance: 0.01, distanceTolerance: 0.02 },
+    { bearing: dms(270), distance: 50.03, bearingTolerance: 0.01, distanceTolerance: 0.02 },
+  ],
+  { startPoint: { east: 1000, north: 2000 }, distanceScaling: 'proportional' },
+);
+// closed.misclosureBefore.distance -> 0.0342, closed.misclosureAfter.distance -> 0
+
+// Example 2: Open traverse closing onto a known endPoint with locked bearings
+const open = adjustTraverse(
+  [
+    { bearing: 90, distance: 50.02 },
+    { bearing: 0, distance: 30.01 },
+  ],
+  {
+    startPoint: { east: 0, north: 0 },
+    endPoint: { east: 50, north: 30 },
+    lockBearings: true,
+  },
+);
+// open.legs[0].distance.adjusted -> 50, open.legs[1].distance.adjusted -> 30
+```
+
+Adjusts a single ordered closed or open **Traverse** starting from a **Fixed Point**. Delegates to [`adjustNetwork`](#adjustnetwork) internally with auto-named **Stations** `P1..Pn`.
+
+- **`legs`** — Non-empty array of `{ bearing, distance, bearingTolerance?, distanceTolerance? }`. Bearing defaults to `0.01°` tolerance; distance defaults to `0.01`. Closed **Traverses** require at least 2 **Legs**.
+- **`options.startPoint`** — Starting **Fixed Point** `{ east, north }` (default: `{ east: 0, north: 0 }`).
+- **`options.endPoint`** — Optional ending **Fixed Point** for an open **Traverse**. Omit to close back onto `startPoint`.
+- **`options.lockBearings`** — Boolean shorthand to lock all **Bearings** so only distances move (default: `false`).
+- **`options.distanceScaling`** — `'absolute'` (default) or `'proportional'` (scales distance **Tolerance** by leg length relative to mean leg length).
+- **`options` (solver)** — All [`SolverOptions`](#shared-solveroptions) fields.
+- **Returns** — `{ legs, points, misclosureBefore, misclosureAfter, ...diagnostics }`. Each leg has `{ bearing: { observed, adjusted, residual, standardizedResidual }, distance: { ... } }` using the effective **Tolerance** (including `distanceScaling: 'proportional'` and `lockBearings`; `0` when locked). Each **Misclosure** has `{ east, north, distance }`.
+- **Errors** — Throws if `legs` is empty, if a closed **Traverse** has fewer than 2 legs, if any bearing is non-finite, if any distance is non-positive or non-finite, if any tolerance is negative, if `startPoint`/`endPoint` are invalid, or if solver options are invalid.
+
+**Learn** [Traverse Misclosure](./learn-surveying.html#traverse-misclosure) [Distance scaling](./learn-surveying.html#distance-scaling) [Case 1: Boundary traverse](./guide-cases.html#case-traverse) {.api-links}
+
+:::
+
+::: api-entry
+
+### `adjustNetwork()` <Badge type="tip" text="Surveying" />
 
 ```ts
 export function adjustNetwork(
@@ -306,61 +253,48 @@ export function adjustNetwork(
 ): NetworkResult;
 ```
 
-<p class="api-desc">
-Adjusts any flat 2D Easting/Northing surveying <strong>Network</strong>,
-including multi-loop blocks with cross-ties and bearing-only or distance-only
-<strong>Legs</strong>. Computes missing free <strong>Station</strong> starting
-coordinates automatically via step-by-step chaining from your <strong>Fixed Points</strong>.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.fixedPoints</code></span>
-<span class="api-meta-detail">Non-empty map of <strong>Station</strong> names to exact <code>{ east, north }</code> coordinates.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.initialPoints</code></span>
-<span class="api-meta-detail">Optional starting <code>{ east, north }</code> guesses for free <strong>Stations</strong> (needed for distance-only stations).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.legs</code></span>
-<span class="api-meta-detail">Non-empty array of <code>{ from, to, bearing?, distance?, bearingTolerance?, distanceTolerance? }</code>. Each leg must include a bearing, a distance, or both. Defaults: <code>bearingTolerance: 0.01</code>, <code>distanceTolerance: 0.01</code>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options.lockBearings</code></span>
-<span class="api-meta-detail">Boolean (default: <code>false</code>).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options.distanceScaling</code></span>
-<span class="api-meta-detail"><code>'absolute'</code> (default) or <code>'proportional'</code>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options</code> (solver)</span>
-<span class="api-meta-detail">All <a href="#solver-options"><code>SolverOptions</code></a> fields.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail"><code>{ points: Record&lt;string, Point2D&gt;, legs: NetworkLegResult[], ...diagnostics }</code>. Each leg&rsquo;s <code>bearing</code>/<code>distance</code> includes <code>{ observed, adjusted, residual, standardizedResidual }</code> using the effective <strong>Tolerance</strong>.</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>fixedPoints</code> is empty or has blank names, if <code>legs</code> is empty, if any leg has <code>from === to</code> or lacks both bearing and distance, if any distance is non-positive, if any <strong>Station</strong> is disconnected from all <strong>Fixed Points</strong>, if a distance-only network has only 1 <strong>Fixed Point</strong>, or if BFS cannot compute starting coordinates for a station without <code>initialPoints</code>. Also throws if two stations collapse to the same point during solving.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-surveying.html#networks">Multi-loop Networks</a>
-<a class="api-link-pill" href="./learn-surveying.html#lock-bearings">Locking all Bearings</a>
-</div>
-</article>
+Example: {.example}
 
-<div class="api-group-heading">Shapes &amp; Geometry</div>
+```js
+import { adjustNetwork } from 'least-squares-plus';
 
-<!-- 7. adjustRightTriangle -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="adjustRightTriangle"><code>adjustRightTriangle(sides, options?)</code></h3>
-<span class="api-kind-badge">Geometry</span>
-</div>
+const res = adjustNetwork(
+  {
+    fixedPoints: {
+      A: { east: 0, north: 0 },
+      B: { east: 100, north: 0 },
+    },
+    legs: [
+      { from: 'A', to: 'C', bearing: 45, distance: 70.75, bearingTolerance: 0.02, distanceTolerance: 0.05 },
+      { from: 'B', to: 'C', bearing: 315, distance: 70.71, bearingTolerance: 0.02, distanceTolerance: 0.05 },
+      { from: 'A', to: 'C', distance: 70.72, distanceTolerance: 0.03 }, // distance-only check leg
+    ],
+  },
+  { loss: 'l2' },
+);
+// res.points.C -> { east: 50.0059, north: 50.0058 }
+```
+
+Adjusts any flat 2D Easting/Northing surveying **Network**, including multi-loop blocks with cross-ties and bearing-only or distance-only **Legs**. Computes missing free **Station** starting coordinates automatically via step-by-step chaining from your **Fixed Points**.
+
+- **`input.fixedPoints`** — Non-empty map of **Station** names to exact `{ east, north }` coordinates.
+- **`input.initialPoints`** — Optional starting `{ east, north }` guesses for free **Stations** (needed for distance-only stations).
+- **`input.legs`** — Non-empty array of `{ from, to, bearing?, distance?, bearingTolerance?, distanceTolerance? }`. Each leg must include a bearing, a distance, or both. Defaults: `bearingTolerance: 0.01`, `distanceTolerance: 0.01`.
+- **`options.lockBearings`** — Boolean (default: `false`).
+- **`options.distanceScaling`** — `'absolute'` (default) or `'proportional'`.
+- **`options` (solver)** — All [`SolverOptions`](#shared-solveroptions) fields.
+- **Returns** — `{ points: Record<string, Point2D>, legs: NetworkLegResult[], ...diagnostics }`. Each leg's `bearing`/`distance` includes `{ observed, adjusted, residual, standardizedResidual }` using the effective **Tolerance**.
+- **Errors** — Throws if `fixedPoints` is empty or has blank names, if `legs` is empty, if any leg has `from === to` or lacks both bearing and distance, if any distance is non-positive, if any **Station** is disconnected from all **Fixed Points**, if a distance-only network has only 1 **Fixed Point**, or if BFS cannot compute starting coordinates for a station without `initialPoints`. Also throws if two stations collapse to the same point during solving.
+
+**Learn** [Multi-loop Networks](./learn-surveying.html#networks) [Locking all Bearings](./learn-surveying.html#lock-bearings) {.api-links}
+
+:::
+
+## Shapes & Geometry
+
+::: api-entry
+
+### `adjustRightTriangle()` <Badge type="tip" text="Geometry" />
 
 ```ts
 export function adjustRightTriangle(
@@ -369,42 +303,38 @@ export function adjustRightTriangle(
 ): RightTriangleResult;
 ```
 
-<p class="api-desc">
-Adjusts the three measured sides of a right-angle triangle so
-<code>a² + b² = c²</code> while respecting each side's <strong>Tolerance</strong>
-(<code>0</code> locks a side exact).
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>sides</code></span>
-<span class="api-meta-detail">Object <code>{ a, b, c }</code> where each side is a positive finite number (default <code>tolerance: 1</code>) or <code>{ value, tolerance? }</code>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options</code></span>
-<span class="api-meta-detail">Optional <a href="#solver-options"><code>SolverOptions</code></a>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail"><code>{ values: { a, b, c }, residuals: { a, b, c }, standardizedResiduals: { a, b, c }, ...diagnostics }</code>. Each residual is <code>adjusted - observed</code>; each <a href="./learn-core.html#standardized-residual">standardized residual</a> is <code>residual / tolerance</code> (or <code>0</code> when locked).</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>sides</code> is not an object, if any side is missing, non-positive, or non-finite, if any tolerance is negative, or if all sides are locked and disagree with each other.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-shapes.html#right-triangles">Right-angle triangles</a>
-<a class="api-link-pill" href="./learn-why.html">1. Why Measurements Disagree</a>
-</div>
-</article>
+Examples: {.example}
 
-<!-- 8. fitPolygon -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="fitPolygon"><code>fitPolygon(input, options?)</code></h3>
-<span class="api-kind-badge">Geometry</span>
-</div>
+```js
+import { adjustRightTriangle } from 'least-squares-plus';
+
+// Example 1: Plain numbers (equal default tolerance of 1 on each side)
+const simple = adjustRightTriangle({ a: 3.0, b: 4.1, c: 5.0 });
+// simple.values -> { a: 2.976, b: 4.068, c: 5.04 }
+
+// Example 2: Object form with custom tolerances and a locked hypotenuse (tolerance: 0)
+const locked = adjustRightTriangle({
+  a: { value: 3.0, tolerance: 0.1 },
+  b: { value: 4.1, tolerance: 0.1 },
+  c: { value: 5.0, tolerance: 0 },
+});
+// locked.values -> { a: 2.953, b: 4.035, c: 5 }
+```
+
+Adjusts the three measured sides of a right-angle triangle so `a² + b² = c²` while respecting each side's **Tolerance** (`0` locks a side exact).
+
+- **`sides`** — Object `{ a, b, c }` where each side is a positive finite number (default `tolerance: 1`) or `{ value, tolerance? }`.
+- **`options`** — Optional [`SolverOptions`](#shared-solveroptions).
+- **Returns** — `{ values: { a, b, c }, residuals: { a, b, c }, standardizedResiduals: { a, b, c }, ...diagnostics }`. Each residual is `adjusted - observed`; each [standardized residual](./learn-core.html#standardized-residual) is `residual / tolerance` (or `0` when locked).
+- **Errors** — Throws if `sides` is not an object, if any side is missing, non-positive, or non-finite, if any tolerance is negative, or if all sides are locked and disagree with each other.
+
+**Learn** [Right-angle triangles](./learn-shapes.html#right-triangles) [1. Why Measurements Disagree](./learn-why.html) {.api-links}
+
+:::
+
+::: api-entry
+
+### `fitPolygon()` <Badge type="tip" text="Geometry" />
 
 ```ts
 export function fitPolygon(
@@ -413,49 +343,46 @@ export function fitPolygon(
 ): FitPolygonResult;
 ```
 
-<p class="api-desc">
-Finds the best rigid 2D shift and rotation aligning <code>measured</code> corners
-onto <code>target</code> corners without stretching or scaling. Rotation
-(<code>rotationDeg</code>) is clockwise from North in <code>(-180, 180]</code>.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.measured</code></span>
-<span class="api-meta-detail">Array of at least 2 points <code>{ east, north, tolerance? }</code>. Default <code>tolerance: 1</code>; <code>0</code> locks a corner.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.target</code></span>
-<span class="api-meta-detail">Array of <code>{ east, north }</code> target points matching <code>measured.length</code>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options</code></span>
-<span class="api-meta-detail">Optional <a href="#solver-options"><code>SolverOptions</code></a>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail"><code>{ shiftEast, shiftNorth, rotationDeg, fittedPoints, residuals, ...diagnostics }</code>. Each residual is <code>{ east, north, distance, standardizedResidual }</code> using <code>fitted - target</code> and <code>distance / tolerance</code> (or <code>0</code> when locked).</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>measured</code> has fewer than 2 points, if <code>target.length !== measured.length</code>, if any coordinate is non-finite, or if any tolerance is negative.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-shapes.html#rigid-fit">Rigid polygon best-fit</a>
-<a class="api-link-pill" href="./learn-shapes.html#spotting-bumped-peg">Spotting a bumped peg</a>
-<a class="api-link-pill" href="./guide-cases.html#case-fenceline">Case 3: Fenceline set-out</a>
-</div>
-</article>
+Example: {.example}
 
-<div class="api-group-heading">Curves &amp; Models</div>
+```js
+import { fitPolygon } from 'least-squares-plus';
 
-<!-- 9. fitLinear -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="fitLinear"><code>fitLinear(data, options?)</code></h3>
-<span class="api-kind-badge">Curve fit</span>
-</div>
+const res = fitPolygon(
+  {
+    measured: [
+      { east: 10, north: 20, tolerance: 0.05 },
+      { east: 20, north: 20, tolerance: 0.05 },
+      { east: 20, north: 30, tolerance: 0.05 },
+    ],
+    target: [
+      { east: 0, north: 0 },
+      { east: 10, north: 0 },
+      { east: 10, north: 10 },
+    ],
+  },
+  { loss: { type: 'huber', k: 1.345 } },
+);
+// res -> { shiftEast: -10, shiftNorth: -20, rotationDeg: 0, ... }
+```
+
+Finds the best rigid 2D shift and rotation aligning `measured` corners onto `target` corners without stretching or scaling. Rotation (`rotationDeg`) is clockwise from North in `(-180, 180]`.
+
+- **`input.measured`** — Array of at least 2 points `{ east, north, tolerance? }`. Default `tolerance: 1`; `0` locks a corner.
+- **`input.target`** — Array of `{ east, north }` target points matching `measured.length`.
+- **`options`** — Optional [`SolverOptions`](#shared-solveroptions).
+- **Returns** — `{ shiftEast, shiftNorth, rotationDeg, fittedPoints, residuals, ...diagnostics }`. Each residual is `{ east, north, distance, standardizedResidual }` using `fitted - target` and `distance / tolerance` (or `0` when locked).
+- **Errors** — Throws if `measured` has fewer than 2 points, if `target.length !== measured.length`, if any coordinate is non-finite, or if any tolerance is negative.
+
+**Learn** [Rigid polygon best-fit](./learn-shapes.html#rigid-fit) [Spotting a bumped peg](./learn-shapes.html#spotting-bumped-peg) [Case 3: Fenceline set-out](./guide-cases.html#case-fenceline) {.api-links}
+
+:::
+
+## Curves & Models
+
+::: api-entry
+
+### `fitLinear()` <Badge type="tip" text="Curve fit" />
 
 ```ts
 export function fitLinear(
@@ -464,46 +391,38 @@ export function fitLinear(
 ): LinearFitResult;
 ```
 
-<p class="api-desc">
-Fits a straight line <code>y = slope * x + intercept</code> to <code>{ x, y }</code>
-data using weighted <strong>L2</strong> (default), <strong>L1</strong>, or Huber
-loss.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>data</code></span>
-<span class="api-meta-detail">Equal-length finite numeric arrays <code>x</code> and <code>y</code> with at least 2 points.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options.tolerances</code></span>
-<span class="api-meta-detail">Optional per-point <strong>Tolerance</strong> array matching <code>y.length</code> (default: <code>1</code> each; <code>0</code> locks).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options</code> (solver)</span>
-<span class="api-meta-detail">All <a href="#solver-options"><code>SolverOptions</code></a> fields.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail"><code>{ slope, intercept, predict(x), fitted, residuals, standardizedResiduals, rSquared, ...diagnostics }</code>. Residuals are <code>fitted - y</code>; each <a href="./learn-core.html#standardized-residual">standardized residual</a> is <code>residual / tolerance</code> (or <code>0</code> when locked).</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>x</code>/<code>y</code> are missing, unequal length, contain non-finite numbers, or have fewer than 2 points, or if <code>tolerances</code> has wrong length or negative values.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-curves.html#straight-lines">Fitting straight lines</a>
-<a class="api-link-pill" href="./guide-cases.html#case-pricing">Case 4: Fuel-economy typo</a>
-</div>
-</article>
+Examples: {.example}
 
-<!-- 10. fitLinearL1 -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="fitLinearL1"><code>fitLinearL1(data, options?)</code></h3>
-<span class="api-kind-badge">Curve fit</span>
-</div>
+```js
+import { fitLinear } from 'least-squares-plus';
+
+// Example 1: Basic unweighted L2 straight-line fit
+const line = fitLinear({ x: [1, 2, 3, 4], y: [2.1, 3.9, 6.2, 7.9] });
+// line.slope -> 1.97, line.intercept -> 0.1, line.predict(5) -> 9.95
+
+// Example 2: Per-point tolerances with Huber loss to resist an outlier (y = 15 at x = 4)
+const robust = fitLinear(
+  { x: [1, 2, 3, 4, 5], y: [2, 4, 6, 15, 10] },
+  { tolerances: [0.5, 0.5, 0.5, 0.5, 0.5], loss: { type: 'huber', k: 1.345 } },
+);
+// robust.slope -> 2.096, robust.intercept -> -0.096
+```
+
+Fits a straight line `y = slope * x + intercept` to `{ x, y }` data using weighted **L2** (default), **L1**, or Huber loss.
+
+- **`data`** — Equal-length finite numeric arrays `x` and `y` with at least 2 points.
+- **`options.tolerances`** — Optional per-point **Tolerance** array matching `y.length` (default: `1` each; `0` locks).
+- **`options` (solver)** — All [`SolverOptions`](#shared-solveroptions) fields.
+- **Returns** — `{ slope, intercept, predict(x), fitted, residuals, standardizedResiduals, rSquared, ...diagnostics }`. Residuals are `fitted - y`; each [standardized residual](./learn-core.html#standardized-residual) is `residual / tolerance` (or `0` when locked).
+- **Errors** — Throws if `x`/`y` are missing, unequal length, contain non-finite numbers, or have fewer than 2 points, or if `tolerances` has wrong length or negative values.
+
+**Learn** [Fitting straight lines](./learn-curves.html#straight-lines) [Case 4: Fuel-economy typo](./guide-cases.html#case-pricing) {.api-links}
+
+:::
+
+::: api-entry
+
+### `fitLinearL1()` <Badge type="tip" text="Curve fit" />
 
 ```ts
 export function fitLinearL1(
@@ -512,42 +431,30 @@ export function fitLinearL1(
 ): LinearFitResult;
 ```
 
-<p class="api-desc">
-Convenience shorthand for <code>fitLinear(data, { ...options, loss: 'l1' })</code>.
-Uses <strong>L1 (Least Absolute Error)</strong> so a single gross outlier does not
-pull the fitted line away from the rest of the points.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>data</code></span>
-<span class="api-meta-detail">Same as <a href="#fitLinear"><code>fitLinear</code></a> (at least 2 points).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options</code></span>
-<span class="api-meta-detail">Same as <a href="#fitLinear"><code>fitLinear</code></a> except <code>loss</code> is fixed to <code>'l1'</code>.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail">Same <code>LinearFitResult</code> as <a href="#fitLinear"><code>fitLinear</code></a>.</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Same validation errors as <a href="#fitLinear"><code>fitLinear</code></a>.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-loss.html#l1">L1 (Least Absolute Error)</a>
-<a class="api-link-pill" href="./guide-cases.html#case-pricing">Case 4: Fuel-economy typo</a>
-</div>
-</article>
+Example: {.example}
 
-<!-- 11. fitPolynomial -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="fitPolynomial"><code>fitPolynomial(data, options)</code></h3>
-<span class="api-kind-badge">Curve fit</span>
-</div>
+```js
+import { fitLinearL1 } from 'least-squares-plus';
+
+// Ignores the single typo (y = 15 at x = 4)
+const line = fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 15, 10] });
+// line.slope -> 2, line.intercept -> 0, line.predict(4) -> 8
+```
+
+Convenience shorthand for `fitLinear(data, { ...options, loss: 'l1' })`. Uses **L1 (Least Absolute Error)** so a single gross outlier does not pull the fitted line away from the rest of the points.
+
+- **`data`** — Same as [`fitLinear`](#fitlinear) (at least 2 points).
+- **`options`** — Same as [`fitLinear`](#fitlinear) except `loss` is fixed to `'l1'`.
+- **Returns** — Same `LinearFitResult` as [`fitLinear`](#fitlinear).
+- **Errors** — Same validation errors as [`fitLinear`](#fitlinear).
+
+**Learn** [L1 (Least Absolute Error)](./learn-loss.html#l1) [Case 4: Fuel-economy typo](./guide-cases.html#case-pricing) {.api-links}
+
+:::
+
+::: api-entry
+
+### `fitPolynomial()` <Badge type="tip" text="Curve fit" />
 
 ```ts
 export function fitPolynomial(
@@ -556,52 +463,36 @@ export function fitPolynomial(
 ): PolynomialFitResult;
 ```
 
-<p class="api-desc">
-Fits a polynomial <code>c0 + c1*x + c2*x² + ... + c_degree*x^degree</code> to
-<code>{ x, y }</code> data. Returns <code>coefficients</code> in ascending power
-order.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>data</code></span>
-<span class="api-meta-detail">Equal-length finite numeric arrays with at least <code>degree + 1</code> points.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options.degree</code></span>
-<span class="api-meta-detail">Required non-negative integer (<code>1</code> = line, <code>2</code> = quadratic, <code>3</code> = cubic).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options.tolerances</code></span>
-<span class="api-meta-detail">Optional per-point <strong>Tolerance</strong> array (default: <code>1</code> each; <code>0</code> locks).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>options</code> (solver)</span>
-<span class="api-meta-detail">All <a href="#solver-options"><code>SolverOptions</code></a> fields.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail"><code>{ coefficients, predict(x), fitted, residuals, standardizedResiduals, rSquared, ...diagnostics }</code>.</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>options</code> is missing, if <code>degree</code> is not a non-negative integer, if fewer than <code>degree + 1</code> points are provided, or if <code>x</code>/<code>y</code>/<code>tolerances</code> are invalid.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-curves.html#polynomial-curves">Polynomial curves</a>
-<a class="api-link-pill" href="./learn-curves.html#coefficients-order">Coefficient order</a>
-<a class="api-link-pill" href="./learn-curves.html#overfitting">Overfitting</a>
-<a class="api-link-pill" href="./guide-cases.html#case-calibration">Case 2: Thermistor curve</a>
-</div>
-</article>
+Example: {.example}
 
-<!-- 12. fitNonlinear -->
-<article class="api-entry">
-<div class="api-entry-head">
-<h3 id="fitNonlinear"><code>fitNonlinear(input)</code></h3>
-<span class="api-kind-badge">Curve fit</span>
-</div>
+```js
+import { fitPolynomial } from 'least-squares-plus';
+
+// Quadratic fit: y = c0 + c1*x + c2*x²
+const quad = fitPolynomial(
+  { x: [0, 1, 2, 3, 4], y: [1.0, 2.1, 4.9, 10.1, 16.9] },
+  { degree: 2, loss: 'l2' },
+);
+// quad.coefficients -> [1.011, 0.037, 0.986] (ascending powers)
+// quad.predict(5)   -> 25.84
+```
+
+Fits a polynomial `c0 + c1*x + c2*x² + ... + c_degree*x^degree` to `{ x, y }` data. Returns `coefficients` in ascending power order.
+
+- **`data`** — Equal-length finite numeric arrays with at least `degree + 1` points.
+- **`options.degree`** — Required non-negative integer (`1` = line, `2` = quadratic, `3` = cubic).
+- **`options.tolerances`** — Optional per-point **Tolerance** array (default: `1` each; `0` locks).
+- **`options` (solver)** — All [`SolverOptions`](#shared-solveroptions) fields.
+- **Returns** — `{ coefficients, predict(x), fitted, residuals, standardizedResiduals, rSquared, ...diagnostics }`.
+- **Errors** — Throws if `options` is missing, if `degree` is not a non-negative integer, if fewer than `degree + 1` points are provided, or if `x`/`y`/`tolerances` are invalid.
+
+**Learn** [Polynomial curves](./learn-curves.html#polynomial-curves) [Coefficient order](./learn-curves.html#coefficients-order) [Overfitting](./learn-curves.html#overfitting) [Case 2: Thermistor curve](./guide-cases.html#case-calibration) {.api-links}
+
+:::
+
+::: api-entry
+
+### `fitNonlinear()` <Badge type="tip" text="Curve fit" />
 
 ```ts
 export function fitNonlinear(input: {
@@ -614,180 +505,70 @@ export function fitNonlinear(input: {
 } & SolverOptions): NonlinearFitResult;
 ```
 
-<p class="api-desc">
-Fits any custom nonlinear formula <code>y ≈ model(x, params)</code> to
-<code>{ x, y }</code> data. Uses small test nudges on each unknown automatically when no
-analytic <code>jacobian</code> is supplied.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.x</code> / <code>input.y</code></span>
-<span class="api-meta-detail">Equal-length finite numeric arrays with at least <code>initialParams.length</code> points.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.model</code></span>
-<span class="api-meta-detail">Function <code>(x, params) =&gt; number</code> predicting <code>y</code> at one <code>x</code> value.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.initialParams</code></span>
-<span class="api-meta-detail">Non-empty array of finite starting parameter guesses.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.jacobian</code></span>
-<span class="api-meta-detail">Optional shortcut giving how steeply <code>model</code> changes for each parameter; leave it out and the solver estimates this automatically.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input.tolerances</code></span>
-<span class="api-meta-detail">Optional per-point <strong>Tolerance</strong> array (default: <code>1</code> each; <code>0</code> locks).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>input</code> (solver)</span>
-<span class="api-meta-detail">All <a href="#solver-options"><code>SolverOptions</code></a> fields.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Returns</span>
-<span class="api-meta-detail"><code>{ params, predict(x), fitted, residuals, standardizedResiduals, ...diagnostics }</code>.</span>
-</li>
-<li class="api-meta-row is-errors">
-<span class="api-meta-term">Errors</span>
-<span class="api-meta-detail">Throws if <code>model</code> is not a function, if <code>initialParams</code> is empty or contains non-finite values, if <code>jacobian</code> is supplied and not a function, or if <code>x</code>/<code>y</code>/<code>tolerances</code> are invalid.</span>
-</li>
-</ul>
-<div class="api-links">
-<span class="api-links-label">Learn</span>
-<a class="api-link-pill" href="./learn-curves.html#custom-curves">Custom nonlinear curves</a>
-<a class="api-link-pill" href="./learn-core.html#convergence">Convergence</a>
-</div>
-</article>
-</section>
+Example: {.example}
 
-<div class="ref-grid">
-<div>
-<h2 id="solver-options" class="ref-subheading">Shared <code>SolverOptions</code></h2>
-<div class="table-wrap">
-<table class="ref-table">
-<thead>
-<tr>
-<th>Option</th>
-<th>Default</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>loss</code></td>
-<td><code>'l2'</code></td>
-<td><code>'l2'</code>, <code>'l1'</code>, or <code>{ type: 'huber', k? }</code> (blends L2 for small errors with L1 past cutoff <code>k = 1.345</code>; <code>k</code> must be positive and finite).</td>
-</tr>
-<tr>
-<td><code>maxIterations</code></td>
-<td><code>100</code></td>
-<td>Positive integer cap on solver steps before stopping.</td>
-</tr>
-<tr>
-<td><code>costTolerance</code></td>
-<td><code>1e-12</code></td>
-<td>Stop when relative cost change is at or below this value (<code>&gt;= 0</code>).</td>
-</tr>
-<tr>
-<td><code>stepTolerance</code></td>
-<td><code>1e-10</code></td>
-<td>Stop when step size shrinks past <code>stepTolerance * (1 + current size of the unknowns)</code> (<code>&gt;= 0</code>).</td>
-</tr>
-<tr>
-<td><code>gradientTolerance</code></td>
-<td><code>1e-10</code></td>
-<td>Stop when the steepest slope of the score is at or below this value (<code>&gt;= 0</code>).</td>
-</tr>
-<tr>
-<td><code>initialDamping</code></td>
-<td><code>1e-3</code></td>
-<td>Starting Levenberg-Marquardt damping factor (must be positive and finite).</td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>
-See <a href="./learn-core.html#stopping-options">Stopping options</a> and
-<a href="./learn-loss.html">L2 vs L1 vs Huber</a> for guidance on choosing values.
-</p>
-</div>
+```js
+import { fitNonlinear } from 'least-squares-plus';
 
-<div>
-<h2 id="diagnostics" class="ref-subheading">Shared <code>CoreDiagnostics</code></h2>
-<div class="table-wrap">
-<table class="ref-table">
-<thead>
-<tr>
-<th>Field</th>
-<th>Type</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>converged</code></td>
-<td><code>boolean</code></td>
-<td><code>true</code> if a stopping threshold was met before <code>maxIterations</code>.</td>
-</tr>
-<tr>
-<td><code>stopReason</code></td>
-<td><code>StopReason</code></td>
-<td><code>'cost-tolerance'</code>, <code>'step-tolerance'</code>, <code>'gradient-tolerance'</code>, or <code>'max-iterations'</code>.</td>
-</tr>
-<tr>
-<td><code>iterations</code></td>
-<td><code>number</code></td>
-<td>How many steps the solver ran.</td>
-</tr>
-<tr>
-<td><code>cost</code></td>
-<td><code>number</code></td>
-<td>Final weighted mismatch score over free <strong>Measurements</strong> (L2: <code>Σ (r/tol)²</code>; L1: <code>Σ |r/tol|</code>).</td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>
-See <a href="./learn-core.html#convergence">Convergence in Learn 2</a> for how to
-read these four fields.
-</p>
-</div>
-</div>
+// Exponential decay: y = a * exp(-b * x)
+const fit = fitNonlinear({
+  x: [0, 1, 2, 3, 4],
+  y: [10.0, 6.1, 3.7, 2.2, 1.35],
+  model: (x, [a, b]) => a * Math.exp(-b * x),
+  initialParams: [10, 0.5],
+  loss: 'l2',
+});
+// fit.params     -> [10.013, 0.5]
+// fit.predict(5) -> 0.823
+```
 
-<section class="api-section" id="accuracy-and-shortcuts">
-<h2>Accuracy &amp; known limits</h2>
-<p class="api-section-intro">
-Verified across all 7 domains against <strong>NumPy 2.1.3</strong> and
-<strong>SciPy 1.15.2</strong> (<code>scripts/cross-verify-scipy.py</code>):
-exact match on Kabsch SVD rigid polygon fit (<code>0</code> delta),
-<code>1e-15</code>&ndash;<code>1e-9</code> on smooth L2/nonlinear problems, and
-<code>&le; 9.7e-6</code> on L1 and penalty-locked constraints.
-</p>
-<ul class="api-meta">
-<li class="api-meta-row">
-<span class="api-meta-term">2D flat grid</span>
-<span class="api-meta-detail">Surveying helpers use flat Easting/Northing with no Earth curvature, ellipsoid, or map-projection scale factor.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">L1 smoothing</span>
-<span class="api-meta-detail">Uses a <code>1e-6</code> floor on standardized <strong>Residuals</strong> (<code>1e-12</code> squared) so downhill steps stay stable near zero.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Numeric slopes</span>
-<span class="api-meta-detail">Without an analytic <code>jacobian</code>, uses central finite differences with step <code>cbrt(eps) &times; max(1, |p|)</code> (~<code>6.06e-6</code>).</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term"><code>rSquared</code></span>
-<span class="api-meta-detail">Always computed from unweighted squared gaps, so it can dip under <code>'l1'</code> or Huber when ignoring an outlier.</span>
-</li>
-<li class="api-meta-row">
-<span class="api-meta-term">Uncertainty</span>
-<span class="api-meta-detail">Covariance matrices, error ellipses, and chi-square tests are not yet included in v1.0.</span>
-</li>
-</ul>
-<p>
-Full table and plain-language notes:
-<a href="./learn-core.html#accuracy-and-shortcuts">Accuracy, deliberate shortcuts, and cross-library checks</a>.
-</p>
-</section>
+Fits any custom nonlinear formula `y ≈ model(x, params)` to `{ x, y }` data. Uses small test nudges on each unknown automatically when no analytic `jacobian` is supplied.
+
+- **`input.x` / `input.y`** — Equal-length finite numeric arrays with at least `initialParams.length` points.
+- **`input.model`** — Function `(x, params) => number` predicting `y` at one `x` value.
+- **`input.initialParams`** — Non-empty array of finite starting parameter guesses.
+- **`input.jacobian`** — Optional shortcut giving how steeply `model` changes for each parameter; leave it out and the solver estimates this automatically.
+- **`input.tolerances`** — Optional per-point **Tolerance** array (default: `1` each; `0` locks).
+- **`input` (solver)** — All [`SolverOptions`](#shared-solveroptions) fields.
+- **Returns** — `{ params, predict(x), fitted, residuals, standardizedResiduals, ...diagnostics }`.
+- **Errors** — Throws if `model` is not a function, if `initialParams` is empty or contains non-finite values, if `jacobian` is supplied and not a function, or if `x`/`y`/`tolerances` are invalid.
+
+**Learn** [Custom nonlinear curves](./learn-curves.html#custom-curves) [Convergence](./learn-core.html#convergence) {.api-links}
+
+:::
+
+## Shared `SolverOptions`
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `loss` | `'l2'` | `'l2'`, `'l1'`, or `{ type: 'huber', k? }` (blends L2 for small errors with L1 past cutoff `k = 1.345`; `k` must be positive and finite). |
+| `maxIterations` | `100` | Positive integer cap on solver steps before stopping. |
+| `costTolerance` | `1e-12` | Stop when relative cost change is at or below this value (`>= 0`). |
+| `stepTolerance` | `1e-10` | Stop when step size shrinks past `stepTolerance * (1 + current size of the unknowns)` (`>= 0`). |
+| `gradientTolerance` | `1e-10` | Stop when the steepest slope of the score is at or below this value (`>= 0`). |
+| `initialDamping` | `1e-3` | Starting Levenberg-Marquardt damping factor (must be positive and finite). |
+
+See [Stopping options](./learn-core.html#stopping-options) and [L2 vs L1 vs Huber](./learn-loss.html) for guidance on choosing values.
+
+## Shared `CoreDiagnostics`
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `converged` | `boolean` | `true` if a stopping threshold was met before `maxIterations`. |
+| `stopReason` | `StopReason` | `'cost-tolerance'`, `'step-tolerance'`, `'gradient-tolerance'`, or `'max-iterations'`. |
+| `iterations` | `number` | How many steps the solver ran. |
+| `cost` | `number` | Final weighted mismatch score over free **Measurements** (L2: `Σ (r/tol)²`; L1: `Σ |r/tol|`). |
+
+See [Convergence in Learn 2](./learn-core.html#convergence) for how to read these four fields.
+
+## Accuracy & known limits
+
+Verified across all 7 domains against **NumPy 2.1.3** and **SciPy 1.15.2** (`scripts/cross-verify-scipy.py`): exact match on Kabsch SVD rigid polygon fit (`0` delta), `1e-15`–`1e-9` on smooth L2/nonlinear problems, and `≤ 9.7e-6` on L1 and penalty-locked constraints.
+
+- **2D flat grid** — Surveying helpers use flat Easting/Northing with no Earth curvature, ellipsoid, or map-projection scale factor.
+- **L1 smoothing** — Uses a `1e-6` floor on standardized **Residuals** (`1e-12` squared) so downhill steps stay stable near zero.
+- **Numeric slopes** — Without an analytic `jacobian`, uses central finite differences with step `cbrt(eps) × max(1, |p|)` (~`6.06e-6`).
+- **`rSquared`** — Always computed from unweighted squared gaps, so it can dip under `'l1'` or Huber when ignoring an outlier.
+- **Uncertainty** — Covariance matrices, error ellipses, and chi-square tests are not yet included in v1.0.
+
+Full table and plain-language notes: [Accuracy, deliberate shortcuts, and cross-library checks](./learn-core.html#accuracy-and-shortcuts).

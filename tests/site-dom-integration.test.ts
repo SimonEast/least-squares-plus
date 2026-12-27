@@ -338,7 +338,7 @@ describe('showcase site DOM integration (happy-dom)', () => {
     expect(readme).toMatch(/Huber[\s\S]{0,200}1\.345[\s\S]{0,200}small[\s\S]{0,200}L2[\s\S]{0,200}L1/i);
 
     const apiMd = readFileSync(resolve(REPO_ROOT, 'docs', 'api.md'), 'utf8');
-    expect(apiMd).toMatch(/blends L2 for small errors with L1 past cutoff <code>k = 1\.345<\/code>/i);
+    expect(apiMd).toMatch(/blends L2 for small errors with L1 past cutoff `k = 1\.345`/i);
   });
 
   test('inline demo explanations appear in Line & Curve Fit, Traverse, Network, and Fenceline Fit', () => {

@@ -13,7 +13,7 @@ You have a table of paired readings and want one clean rule that predicts new va
 
 Many everyday relationships climb or fall at a steady rate. Think of a spring stretching under load or a sensor voltage rising with temperature.
 
-Use [`fitLinear`](./api.html#fitLinear) to find the best straight line `y = slope × x + intercept`. If a stray typo might sit in the table, use [`fitLinearL1`](./api.html#fitLinearL1) (or pass `loss: 'l1'`) so that single spike does not tilt the line.
+Use [`fitLinear`](./api.html#fitlinear) to find the best straight line `y = slope × x + intercept`. If a stray typo might sit in the table, use [`fitLinearL1`](./api.html#fitlinearl1) (or pass `loss: 'l1'`) so that single spike does not tilt the line.
 
 ```js
 import { fitLinear } from 'least-squares-plus';
@@ -38,7 +38,7 @@ Each [Residual](./learn-core.html#residual) equals `fitted - y`. Small, balanced
 
 Real data often bends. A thrown ball traces an arch. A warming curve accelerates and then flattens out.
 
-Use [`fitPolynomial`](./api.html#fitPolynomial) to fit a smooth bend by choosing a `degree`:
+Use [`fitPolynomial`](./api.html#fitpolynomial) to fit a smooth bend by choosing a `degree`:
 
 | `degree` | Shape | Minimum data points |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Always keep more points than `degree + 1`. If you have only 4 points and ask for
 
 Textbooks and calculators usually write a curve with the highest power first, like `0.2357x² + 0.51x + 1.0486`.
 
-In JavaScript, [`fitPolynomial`](./api.html#fitPolynomial) returns `coefficients` in **ascending power order**: `[c0, c1, c2,...]`. That means `c0` is the constant term, `c1` multiplies `x`, and `c2` multiplies `x²`.
+In JavaScript, [`fitPolynomial`](./api.html#fitpolynomial) returns `coefficients` in **ascending power order**: `[c0, c1, c2,...]`. That means `c0` is the constant term, `c1` multiplies `x`, and `c2` multiplies `x²`.
 
 ```js
 import { fitPolynomial } from 'least-squares-plus';
@@ -122,7 +122,7 @@ The degree-5 curve hits every measured dot perfectly, yet misses badly everywher
 
 Some patterns never look like a polynomial. Cooling coffee, fading radio signals, and battery discharge follow exponential curves that level off toward zero.
 
-Pass your own formula to [`fitNonlinear`](./api.html#fitNonlinear) along with a rough starting guess in `initialParams`:
+Pass your own formula to [`fitNonlinear`](./api.html#fitnonlinear) along with a rough starting guess in `initialParams`:
 
 ```js
 import { fitNonlinear } from 'least-squares-plus';
@@ -176,7 +176,7 @@ console.log({
 Because both sides share the same Tolerance, the solver splits the `0.10 m` shortfall evenly: `-0.05 m` from length and `-0.05 m` from width.
 
 ::: details How `predict(x)` and `residuals` work together
-Every curve helper ([`fitLinear`](./api.html#fitLinear), [`fitLinearL1`](./api.html#fitLinearL1), [`fitPolynomial`](./api.html#fitPolynomial), and [`fitNonlinear`](./api.html#fitNonlinear)) returns a ready-to-use `predict(x)` function.
+Every curve helper ([`fitLinear`](./api.html#fitlinear), [`fitLinearL1`](./api.html#fitlinearl1), [`fitPolynomial`](./api.html#fitpolynomial), and [`fitNonlinear`](./api.html#fitnonlinear)) returns a ready-to-use `predict(x)` function.
 
 At every input point, `fitted[i]` is the same as `predict(x[i])`, and `residuals[i]` is always `fitted[i] - y[i]`. Check those Residuals before trusting predictions far beyond your measured range.
 :::

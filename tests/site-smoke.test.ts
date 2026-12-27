@@ -128,8 +128,8 @@ describe('Theme CSS, copy hygiene, README link, and npm packing', () => {
     expect(css).toMatch(/\.vp-doc\s+a\.btn-primary\s*\{[^}]*color:\s*#fff(?:fff)?\b/s);
     expect(css).toMatch(/\.vp-doc\s+a\.btn-primary:hover\s*\{[^}]*color:\s*#fff(?:fff)?\b/s);
     expect(css).toMatch(/\.vp-doc\s+a\.btn-secondary\s*\{[^}]*color:\s*var\(--text\)/s);
-    expect(css).toMatch(/\.vp-doc\s+a\.api-link-pill\s*\{[^}]*color:\s*var\(--accent\)/s);
-    expect(css).toMatch(/\.vp-doc\s+\.api-quick-jump-grid\s+a\s*\{[^}]*color:\s*var\(--text\)/s);
+    expect(css).toMatch(/\.vp-doc\s+\.api-links\s+a\s*\{[^}]*color:\s*var\(--accent\)/s);
+    expect(css).toMatch(/\.vp-doc\s+\.api-quick-jump-grid\s+a[\s\S]*?\{[^}]*color:\s*var\(--text\)/s);
 
     // Errors metadata row must not use danger/red styling
     expect(css).not.toMatch(/\.api-meta-row\.is-errors\b[^}]*(?:--danger|180,\s*35,\s*24|#5c1f1a)/s);

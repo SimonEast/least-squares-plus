@@ -96,24 +96,38 @@ describe('/perfect-docs automated checks (VitePress)', () => {
     expect(missing).toEqual([]);
   });
 
-  test('docs/api.md frontmatter sets pageClass: api-page', () => {
+  test('docs/api.md frontmatter sets pageClass: api-page and outline: [2, 3] for right-sidebar functions', () => {
     const apiMd = readFileSync(resolve(DOCS_DIR, 'api.md'), 'utf8');
     expect(apiMd).toMatch(/^---[\s\S]*?\bpageClass:\s*api-page\b[\s\S]*?---/);
+    expect(apiMd).toMatch(/^---[\s\S]*?\boutline:\s*\[2,\s*3\][\s\S]*?---/);
   });
 
-  test('all runtime exports from src/index.ts have id="<name>" headings in docs/api.md', () => {
+  test('all runtime exports from src/index.ts have Markdown ### headings in docs/api.md', () => {
     const indexSource = readFileSync(resolve(REPO_ROOT, 'src', 'index.ts'), 'utf8');
     const apiMd = readFileSync(resolve(DOCS_DIR, 'api.md'), 'utf8');
-    const apiIds = extractIds(apiMd);
     const runtimeExports = parseRuntimeExportsFromIndex(indexSource);
 
     expect(runtimeExports.length).toBeGreaterThan(0);
 
-    const missing = runtimeExports.filter((name) => !apiIds.has(name));
+    const missingHeadings = runtimeExports.filter(
+      (name) => !new RegExp(`^###\\s+\`${name}(?:\\(\\))?\``, 'm').test(apiMd),
+    );
     expect(
-      missing,
-      `Undocumented exports missing id="<name>" in docs/api.md: ${missing.join(', ')}`,
+      missingHeadings,
+      `Exports missing Markdown ### headings in docs/api.md (won't appear in VitePress outline): ${missingHeadings.join(', ')}`,
     ).toEqual([]);
+
+    const builtApiPath = resolve(DOCS_DIR, '.vitepress', 'dist', 'api.html');
+    if (existsSync(builtApiPath)) {
+      const builtApi = readFileSync(builtApiPath, 'utf8');
+      const missingRendered = runtimeExports.filter(
+        (name) => !new RegExp(`<h3[^>]*\\bid=["']${name.toLowerCase()}["']`).test(builtApi),
+      );
+      expect(
+        missingRendered,
+        `Built api.html missing rendered <h3 id="..."> for exports: ${missingRendered.join(', ')}`,
+      ).toEqual([]);
+    }
   });
 
   test('every runtime export entry in docs/api.md links back to at least one learn-*.html page', () => {
@@ -124,19 +138,44 @@ describe('/perfect-docs automated checks (VitePress)', () => {
     const missingLearnLinks: string[] = [];
     for (const name of runtimeExports) {
       const entryPattern = new RegExp(
-        `<article[^>]*>[\\s\\S]*?<h3[^>]*\\bid=["']${name}["'][\\s\\S]*?<\\/article>`,
+        `^::: api-entry[\\s\\S]*?^###\\s+\`${name}(?:\\(\\))?\`[\\s\\S]*?^:::$`,
+        'm',
       );
       const match = entryPattern.exec(apiMd);
       if (!match) {
-        missingLearnLinks.push(`${name}: missing <article> entry wrapper`);
+        missingLearnLinks.push(`${name}: missing ::: api-entry block with ### heading`);
         continue;
       }
-      if (!/href=["']\.\/learn-[^"']+\.html(?:#[^"']*)?["']/.test(match[0])) {
+      if (!/(?:\]\(\.\/learn-[^)]+\.html(?:#[^)]*)?\)|href=["']\.\/learn-[^"']+\.html(?:#[^"']*)?["'])/.test(match[0])) {
         missingLearnLinks.push(`${name}: missing link to ./learn-*.html`);
       }
     }
 
     expect(missingLearnLinks).toEqual([]);
+  });
+
+  test('every api.html#anchor link across docs/*.md and README.md resolves to a heading in built api.html', () => {
+    const builtApiPath = resolve(DOCS_DIR, '.vitepress', 'dist', 'api.html');
+    if (!existsSync(builtApiPath)) return;
+
+    const builtIds = extractIds(readFileSync(builtApiPath, 'utf8'));
+    const filesToCheck = [
+      resolve(REPO_ROOT, 'README.md'),
+      ...listSiteMarkdownFiles().map((f) => resolve(DOCS_DIR, f)),
+    ];
+
+    const broken: string[] = [];
+    for (const filePath of filesToCheck) {
+      const content = readFileSync(filePath, 'utf8');
+      for (const match of content.matchAll(/api\.html#([A-Za-z0-9_-]+)/g)) {
+        const anchor = match[1]!;
+        if (!builtIds.has(anchor)) {
+          broken.push(`${filePath.replace(REPO_ROOT + '/', '')}: api.html#${anchor}`);
+        }
+      }
+    }
+
+    expect(broken).toEqual([]);
   });
 
   test('site docs/*.md files contain no redundant boilerplate ("What this assumes: nothing" or "What this unlocks")', () => {
@@ -224,7 +263,7 @@ describe('/perfect-docs automated checks (VitePress)', () => {
   test('docs/api.md documents VERSION 1.0.0 and avoids stale v0.1 references', () => {
     const apiMd = readFileSync(resolve(DOCS_DIR, 'api.md'), 'utf8');
     expect(apiMd).toContain("export const VERSION: '1.0.0';");
-    expect(apiMd).toContain("<code>'1.0.0'</code>");
+    expect(apiMd).toContain("`'1.0.0'`");
     expect(apiMd).not.toContain("0.1.0");
     expect(apiMd).not.toMatch(/\bv0\.1\b/);
   });

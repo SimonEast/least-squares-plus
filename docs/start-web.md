@@ -13,11 +13,11 @@ Go to the [Calculators Playground](./index.html#playground) and choose the tab t
 
 | Calculator tab | Use it for | Matching library export |
 | --- | --- | --- |
-| **Line & Curve Fit** | Fitting a straight line or curve through X/Y rows | [`fitLinear`](./api.html#fitLinear), [`fitLinearL1`](./api.html#fitLinearL1), [`fitPolynomial`](./api.html#fitPolynomial) |
-| **Traverse** | Closing a single loop of **Legs** back onto a **Fixed Point** | [`adjustTraverse`](./api.html#adjustTraverse) |
-| **Network** | Balancing multi-loop blocks with cross-ties | [`adjustNetwork`](./api.html#adjustNetwork) |
-| **Fenceline Fit** | Aligning measured corners onto target corners without stretching | [`fitPolygon`](./api.html#fitPolygon) |
-| **Right Triangle** | Making three sides of a right-angle triangle agree | [`adjustRightTriangle`](./api.html#adjustRightTriangle) |
+| **Line & Curve Fit** | Fitting a straight line or curve through X/Y rows | [`fitLinear`](./api.html#fitlinear), [`fitLinearL1`](./api.html#fitlinearl1), [`fitPolynomial`](./api.html#fitpolynomial) |
+| **Traverse** | Closing a single loop of **Legs** back onto a **Fixed Point** | [`adjustTraverse`](./api.html#adjusttraverse) |
+| **Network** | Balancing multi-loop blocks with cross-ties | [`adjustNetwork`](./api.html#adjustnetwork) |
+| **Fenceline Fit** | Aligning measured corners onto target corners without stretching | [`fitPolygon`](./api.html#fitpolygon) |
+| **Right Triangle** | Making three sides of a right-angle triangle agree | [`adjustRightTriangle`](./api.html#adjustrighttriangle) |
 | **Formula Examples** | Checking any custom relationship between numbers | [`adjust`](./api.html#adjust) |
 
 ## Step 2: Type values or paste from Excel {#enter-data}

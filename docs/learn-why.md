@@ -35,7 +35,7 @@ You cannot simply average them together — they are different sides of the same
 
 A **least squares** adjustment finds the smallest set of tweaks so every number satisfies the rule at the same time.
 
-On that deck frame, holding the diagonal `c` fixed at `5.00 m` and letting sides `a` and `b` share the tweak with [`adjustRightTriangle`](./api.html#adjustRightTriangle) gives:
+On that deck frame, holding the diagonal `c` fixed at `5.00 m` and letting sides `a` and `b` share the tweak with [`adjustRightTriangle`](./api.html#adjustrighttriangle) gives:
 
 | Side | Measured | Adjusted | Change |
 | --- | --- | --- | --- |

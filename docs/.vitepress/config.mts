@@ -1,5 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import bracketedSpans from 'markdown-it-bracketed-spans';
+import container from 'markdown-it-container';
 import { defineConfig } from 'vitepress';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -19,9 +21,17 @@ export default defineConfig({
   // Phased dark mode: Markdown/API pages follow --vp-c-* tokens; unadapted interactive cards stay on a crisp light surface.
   appearance: true,
 
-  // Render $...$ and $$...$$ LaTeX equations to static inline SVGs at build time (via markdown-it-mathjax3).
+  // Render $...$ and $$...$$ LaTeX equations to static inline SVGs at build time (via markdown-it-mathjax3),
+  // enable [text]{.class} bracketed spans, and register the ::: api-entry card container.
   markdown: {
     math: true,
+    config: (md) => {
+      md.use(bracketedSpans);
+      md.use(container, 'api-entry', {
+        render: (tokens, idx) =>
+          tokens[idx].nesting === 1 ? '<article class="api-entry">\n' : '</article>\n',
+      });
+    },
   },
 
   head: [

@@ -13,7 +13,7 @@ Tape a right-angle corner or compare a surveyed fenceline against a title plan. 
 
 Builders and surveyors check square corners with a 3–4–5 triangle. When you measure all three sides, they almost never satisfy `a² + b² = c²` to the millimetre.
 
-Use [`adjustRightTriangle`](./api.html#adjustRightTriangle) to make all three sides agree. Set `tolerance: 0` on any side you know is exact and want to lock:
+Use [`adjustRightTriangle`](./api.html#adjustrighttriangle) to make all three sides agree. Set `tolerance: 0` on any side you know is exact and want to lock:
 
 ```js
 import { adjustRightTriangle } from 'least-squares-plus';
@@ -48,7 +48,7 @@ Even though the sides of a triangle are straight lines, the rule that connects t
 
 Imagine you measured four fence corners in the field and want to lay them on top of a title plan. You need a **rigid fit**: imagine tracing the fence onto a rigid piece of cardboard, then **sliding** and **rotating** it into place.
 
-A rigid fit **never stretches a side** and **never warps a corner angle**. Use [`fitPolygon`](./api.html#fitPolygon) to solve for the best shift (`shiftEast`, `shiftNorth`) and clockwise rotation (`rotationDeg`):
+A rigid fit **never stretches a side** and **never warps a corner angle**. Use [`fitPolygon`](./api.html#fitpolygon) to solve for the best shift (`shiftEast`, `shiftNorth`) and clockwise rotation (`rotationDeg`):
 
 ```js
 import { fitPolygon } from 'least-squares-plus';
@@ -105,7 +105,7 @@ L2 smears the bumped peg across all four corners, making the good pegs look 13�
 </figure>
 
 ::: details How does `rotationDeg` match surveying Bearings?
-[`fitPolygon`](./api.html#fitPolygon) measures `rotationDeg` **clockwise from North**, kept between 180° left and 180° right (`(-180, 180]`). That matches the surveying Bearing convention introduced in [5. Surveying Adjustments](./learn-surveying.html#bearings-and-dms).
+[`fitPolygon`](./api.html#fitpolygon) measures `rotationDeg` **clockwise from North**, kept between 180° left and 180° right (`(-180, 180]`). That matches the surveying Bearing convention introduced in [5. Surveying Adjustments](./learn-surveying.html#bearings-and-dms).
 
 If you pass a point with `tolerance: 0`, that corner is held fixed while the rest of the shape rotates around it to line up with the remaining targets.
 :::
