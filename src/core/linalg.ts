@@ -393,3 +393,369 @@ export function solveCholesky(matrix: number[][], rhs: number[]): number[] {
 
   return x;
 }
+
+/**
+ * Invert an upper-triangular square matrix `R` using column-by-column back-substitution.
+ *
+ * Returns `null` if `R` is completely zero or any diagonal entry has
+ * `|R[i][i]| <= 1e-14 * maxDiag` (singular / numerically ill-conditioned).
+ * Strictly lower-triangular entries in the returned inverse are exact `0`.
+ *
+ * Example:
+ * invertUpperTriangular([[2, 1], [0, 4]]) -> [[0.5, -0.125], [0, 0.25]]
+ */
+export function invertUpperTriangular(R: number[][]): number[][] | null {
+  const { rows, cols } = assertValidMatrix(R, 'R');
+  if (rows !== cols) {
+    throw new Error(`invertUpperTriangular requires a square matrix, got ${rows} × ${cols}.`);
+  }
+
+  const n = rows;
+  let maxDiag = 0;
+  for (let i = 0; i < n; i += 1) {
+    const absDiag = Math.abs(R[i]![i]!);
+    if (absDiag > maxDiag) {
+      maxDiag = absDiag;
+    }
+  }
+  if (maxDiag === 0) {
+    return null;
+  }
+
+  const singularTol = 1e-14 * maxDiag;
+  for (let i = 0; i < n; i += 1) {
+    if (Math.abs(R[i]![i]!) <= singularTol) {
+      return null;
+    }
+  }
+
+  const inv: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+
+  // Solve R * x_j = e_j for each column j from 0..n-1.
+  // Because R is upper triangular, inv[i][j] = 0 for all i > j.
+  for (let j = 0; j < n; j += 1) {
+    const diag = R[j]![j]!;
+    const diagInv = 1 / diag;
+    if (!Number.isFinite(diagInv)) {
+      return null;
+    }
+    inv[j]![j] = diagInv;
+
+    for (let i = j - 1; i >= 0; i -= 1) {
+      let sum = 0;
+      for (let k = i + 1; k <= j; k += 1) {
+        sum += R[i]![k]! * inv[k]![j]!;
+      }
+      const val = -sum / R[i]![i]!;
+      if (!Number.isFinite(val)) {
+        return null;
+      }
+      inv[i]![j] = val;
+    }
+  }
+
+  return inv;
+}
+
+/**
+ * Compute the parameter covariance matrix `(J_wᵀ J_w)⁻¹ = R⁻¹ R⁻ᵀ` directly
+ * from a Householder QR factorization of the weighted Jacobian `J_w`.
+ *
+ * Operating directly on `J_w` avoids squaring the condition number that occurs
+ * when forming the normal matrix `J_wᵀ J_w`. The result is explicitly symmetrized
+ * to eliminate tiny floating-point asymmetries.
+ *
+ * Returns `null` if `m < n` (underdetermined) or `J_w` is rank-deficient.
+ */
+export function computeCovarianceQR(Jw: number[][]): number[][] | null {
+  const { rows: m, cols: n } = assertValidMatrix(Jw, 'Jw');
+  if (m < n) {
+    return null;
+  }
+
+  // Copy Jw so caller data is never mutated during Householder reflections.
+  const qr = Jw.map((row) => row.slice());
+  let maxDiagonal = 0;
+
+  // Step 1: Householder QR factorization to obtain upper-triangular R (n × n).
+  for (let col = 0; col < n; col += 1) {
+    let normSq = 0;
+    for (let r = col; r < m; r += 1) {
+      const value = qr[r]![col]!;
+      normSq += value * value;
+    }
+    const subColNorm = Math.sqrt(normSq);
+    if (subColNorm === 0) {
+      continue;
+    }
+
+    const pivot = qr[col]![col]!;
+    const alpha = pivot >= 0 ? -subColNorm : subColNorm;
+    const v0 = pivot - alpha;
+    const reflectorNormSq = v0 * v0 + (normSq - pivot * pivot);
+    if (reflectorNormSq === 0) {
+      continue;
+    }
+
+    const beta = 2 / reflectorNormSq;
+    for (let j = col + 1; j < n; j += 1) {
+      let dot = v0 * qr[col]![j]!;
+      for (let r = col + 1; r < m; r += 1) {
+        dot += qr[r]![col]! * qr[r]![j]!;
+      }
+      const scale = beta * dot;
+      qr[col]![j] = qr[col]![j]! - scale * v0;
+      for (let r = col + 1; r < m; r += 1) {
+        qr[r]![j] = qr[r]![j]! - scale * qr[r]![col]!;
+      }
+    }
+
+    qr[col]![col] = alpha;
+    for (let r = col + 1; r < m; r += 1) {
+      qr[r]![col] = 0;
+    }
+
+    const absAlpha = Math.abs(alpha);
+    if (absAlpha > maxDiagonal) {
+      maxDiagonal = absAlpha;
+    }
+  }
+
+  // Step 2: Rank check before inverting R.
+  if (maxDiagonal === 0) {
+    return null;
+  }
+  const rankTolerance = Math.max(m, n) * Number.EPSILON * maxDiagonal;
+  for (let i = 0; i < n; i += 1) {
+    if (Math.abs(qr[i]![i]!) <= rankTolerance) {
+      return null;
+    }
+  }
+
+  // Step 3: Extract R (n × n) and invert it.
+  const R = qr.slice(0, n).map((row) => row.slice(0, n));
+  const RInv = invertUpperTriangular(R);
+  if (RInv === null) {
+    return null;
+  }
+
+  // Step 4: Form symmetric covariance C = R⁻¹ R⁻ᵀ.
+  // Computing the upper triangle and mirroring guarantees exact C[i][j] === C[j][i].
+  const cov: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  for (let i = 0; i < n; i += 1) {
+    for (let j = i; j < n; j += 1) {
+      let sum = 0;
+      for (let k = j; k < n; k += 1) {
+        sum += RInv[i]![k]! * RInv[j]![k]!;
+      }
+      if (!Number.isFinite(sum)) {
+        return null;
+      }
+      cov[i]![j] = sum;
+      cov[j]![i] = sum;
+    }
+  }
+
+  return cov;
+}
+
+/**
+ * Compute the exact constrained parameter covariance matrix for locked
+ * (`tolerance: 0`) equality constraints `C Δp = 0` via orthonormal null-space
+ * projection.
+ *
+ * Math:
+ *   1. Compute a column-pivoted Householder QR of `Cᵀ = [Q₁, Q₂] [R₁; 0]`
+ *      (where `C` is `m_c × n` and `Q` is `n × n` orthonormal).
+ *   2. The columns of `Z = Q₂` (`n × (n - rankC)`) form an exact orthonormal
+ *      basis for `ker(C)` (`C Z = 0`, `Zᵀ Z = I`), even when `C` contains
+ *      redundant/dependent rows.
+ *   3. Project the weighted free Jacobian into the null space: `J_z = JFreeW Z`.
+ *   4. Compute `Cov_z = (J_zᵀ J_z)⁻¹` via `computeCovarianceQR(J_z)`.
+ *   5. Lift back to parameter space: `Cov = Z Cov_z Zᵀ`.
+ *
+ * This completely avoids the `1e6` penalty conditioning loss that occurs if
+ * locked measurements are treated as heavily weighted free observations.
+ *
+ * Special cases:
+ * - If `C` is empty (`C.length === 0`) or `rankC === 0`, falls back to `computeCovarianceQR(JFreeW)`.
+ * - If `rankC >= n` (zero free degrees of freedom), returns an `n × n` zero matrix.
+ * - Returns `null` if the reduced problem `JFreeW * Z` is underdetermined or rank-deficient.
+ */
+export function computeConstrainedCovarianceQR(
+  JFreeW: number[][],
+  C: number[][],
+): number[][] | null {
+  const { cols: n } = assertValidMatrix(JFreeW, 'JFreeW');
+
+  if (C.length === 0) {
+    return computeCovarianceQR(JFreeW);
+  }
+
+  const { rows: mc, cols: cCols } = assertValidMatrix(C, 'C');
+  if (cCols !== n) {
+    throw new Error(
+      `Dimension mismatch in computeConstrainedCovarianceQR: JFreeW has ${n} columns, C has ${cCols} columns.`,
+    );
+  }
+
+  // Step 1: Transpose C (mc × n) to CT (n × mc) and initialize Q = I_n.
+  const qr = transpose(C);
+  const Q: number[][] = Array.from({ length: n }, (_, r) =>
+    Array.from({ length: n }, (_, c) => (r === c ? 1 : 0)),
+  );
+
+  // Step 2: Column-pivoted Householder QR of CT (n × mc) while accumulating Q.
+  const limit = Math.min(n, mc);
+  let maxDiagonal = 0;
+
+  for (let col = 0; col < limit; col += 1) {
+    // Pivot: pick the remaining column with largest subcolumn norm for robust rank detection.
+    let bestCol = col;
+    let bestNormSq = 0;
+    for (let j = col; j < mc; j += 1) {
+      let colNormSq = 0;
+      for (let r = col; r < n; r += 1) {
+        const val = qr[r]![j]!;
+        colNormSq += val * val;
+      }
+      if (colNormSq > bestNormSq) {
+        bestNormSq = colNormSq;
+        bestCol = j;
+      }
+    }
+
+    if (bestNormSq === 0) {
+      break;
+    }
+
+    if (bestCol !== col) {
+      for (let r = 0; r < n; r += 1) {
+        const tmp = qr[r]![col]!;
+        qr[r]![col] = qr[r]![bestCol]!;
+        qr[r]![bestCol] = tmp;
+      }
+    }
+
+    const subColNorm = Math.sqrt(bestNormSq);
+    const pivot = qr[col]![col]!;
+    const alpha = pivot >= 0 ? -subColNorm : subColNorm;
+    const v0 = pivot - alpha;
+    const reflectorNormSq = v0 * v0 + (bestNormSq - pivot * pivot);
+    if (reflectorNormSq === 0) {
+      continue;
+    }
+
+    const beta = 2 / reflectorNormSq;
+
+    // Apply reflection H to remaining columns of qr.
+    for (let j = col + 1; j < mc; j += 1) {
+      let dot = v0 * qr[col]![j]!;
+      for (let r = col + 1; r < n; r += 1) {
+        dot += qr[r]![col]! * qr[r]![j]!;
+      }
+      const scale = beta * dot;
+      qr[col]![j] = qr[col]![j]! - scale * v0;
+      for (let r = col + 1; r < n; r += 1) {
+        qr[r]![j] = qr[r]![j]! - scale * qr[r]![col]!;
+      }
+    }
+
+    // Accumulate Q <- Q * H (right-multiply each row of Q by the Householder reflector).
+    for (let r = 0; r < n; r += 1) {
+      let dot = Q[r]![col]! * v0;
+      for (let k = col + 1; k < n; k += 1) {
+        dot += Q[r]![k]! * qr[k]![col]!;
+      }
+      const scale = beta * dot;
+      Q[r]![col] = Q[r]![col]! - scale * v0;
+      for (let k = col + 1; k < n; k += 1) {
+        Q[r]![k] = Q[r]![k]! - scale * qr[k]![col]!;
+      }
+    }
+
+    qr[col]![col] = alpha;
+    for (let r = col + 1; r < n; r += 1) {
+      qr[r]![col] = 0;
+    }
+
+    const absAlpha = Math.abs(alpha);
+    if (absAlpha > maxDiagonal) {
+      maxDiagonal = absAlpha;
+    }
+  }
+
+  // Step 3: Determine numerical rank of C.
+  let rankC = 0;
+  if (maxDiagonal > 0) {
+    const rankTolerance = Math.max(n, mc) * Number.EPSILON * maxDiagonal;
+    for (let i = 0; i < limit; i += 1) {
+      if (Math.abs(qr[i]![i]!) > rankTolerance) {
+        rankC += 1;
+      }
+    }
+  }
+
+  if (rankC === 0) {
+    return computeCovarianceQR(JFreeW);
+  }
+  if (rankC >= n) {
+    return Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  }
+
+  // Step 4: Extract null-space basis Z = Q[:, rankC..n-1] (n × nullDim).
+  const nullDim = n - rankC;
+  const Z: number[][] = Array.from({ length: n }, (_, r) =>
+    Q[r]!.slice(rankC, n),
+  );
+
+  // Step 5: Compute reduced Jacobian J_z = JFreeW * Z (m_f × nullDim).
+  const mf = JFreeW.length;
+  const JReduced: number[][] = Array.from({ length: mf }, () => new Array<number>(nullDim).fill(0));
+  for (let i = 0; i < mf; i += 1) {
+    const jRow = JFreeW[i]!;
+    for (let k = 0; k < nullDim; k += 1) {
+      let sum = 0;
+      for (let p = 0; p < n; p += 1) {
+        sum += jRow[p]! * Z[p]![k]!;
+      }
+      JReduced[i]![k] = sum;
+    }
+  }
+
+  // Step 6: Compute reduced covariance via Householder QR.
+  const covReduced = computeCovarianceQR(JReduced);
+  if (covReduced === null) {
+    return null;
+  }
+
+  // Step 7: Project back Cov = Z * covReduced * Zᵀ and symmetrize explicitly.
+  const zCov: number[][] = Array.from({ length: n }, () => new Array<number>(nullDim).fill(0));
+  for (let i = 0; i < n; i += 1) {
+    for (let k = 0; k < nullDim; k += 1) {
+      let sum = 0;
+      for (let j = 0; j < nullDim; j += 1) {
+        sum += Z[i]![j]! * covReduced[j]![k]!;
+      }
+      zCov[i]![k] = sum;
+    }
+  }
+
+  const cov: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  for (let i = 0; i < n; i += 1) {
+    for (let j = i; j < n; j += 1) {
+      let sum = 0;
+      for (let k = 0; k < nullDim; k += 1) {
+        sum += zCov[i]![k]! * Z[j]![k]!;
+      }
+      if (!Number.isFinite(sum)) {
+        return null;
+      }
+      cov[i]![j] = sum;
+      cov[j]![i] = sum;
+    }
+  }
+
+  return cov;
+}
+
