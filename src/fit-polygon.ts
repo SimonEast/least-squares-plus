@@ -23,6 +23,7 @@ import {
   type CoreDiagnostics,
   type SolverOptions,
 } from './core/solver.js';
+import type { AdjustmentStats } from './core/stats.js';
 
 /** A 2D planar point in `(east, north)` coordinates. */
 export interface Point2D {
@@ -58,6 +59,24 @@ export interface FitPolygonResidual {
   standardizedResidual: number;
 }
 
+/** Parameter standard errors returned on `FitPolygonResult.stats`. */
+export interface FitPolygonStandardErrors {
+  /** Standard error of `shiftEast` (coordinate units). */
+  shiftEast: number;
+  /** Standard error of `shiftNorth` (coordinate units). */
+  shiftNorth: number;
+  /** Standard error of `rotationDeg` (decimal degrees). */
+  rotationDeg: number;
+}
+
+/** Per-point nullable diagnostic values for `redundancyNumbers` and `wTests`. */
+export interface FitPolygonPointStat {
+  /** Easting component diagnostic (`null` for locked points, zero redundancy on wTest, or non-L2 losses). */
+  east: number | null;
+  /** Northing component diagnostic (`null` for locked points, zero redundancy on wTest, or non-L2 losses). */
+  north: number | null;
+}
+
 /** Result returned by `fitPolygon()`. */
 export interface FitPolygonResult extends CoreDiagnostics {
   /** Translation added in the East direction after rotating around `(0, 0)`. */
@@ -77,6 +96,19 @@ export interface FitPolygonResult extends CoreDiagnostics {
   fittedPoints: Point2D[];
   /** Per-point offsets from target (`fitted - target`), plus Euclidean `distance`. */
   residuals: FitPolygonResidual[];
+  /**
+   * Additive v1.1 statistical diagnostics (variance factor, chi-square, covariance,
+   * and `{ shiftEast, shiftNorth, rotationDeg }` standard errors).
+   *
+   * `stats.covariance` is the `3 × 3` matrix in `[shiftEast, shiftNorth, rotationDeg]`
+   * parameter order and units (rotation variance/covariance scaled by `180 / π`).
+   * Under `'l1'` or `'huber'` loss, only `{ degreesOfFreedom }` is populated.
+   */
+  stats?: AdjustmentStats<FitPolygonStandardErrors>;
+  /** Per-point local redundancy numbers `{ east, north }` (`null` for locked points or non-L2 losses). */
+  redundancyNumbers?: FitPolygonPointStat[];
+  /** Per-point Baarda data-snooping `wTest` statistics `{ east, north }` (`null` for locked points, zero redundancy, or non-L2 losses). */
+  wTests?: FitPolygonPointStat[];
 }
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -343,6 +375,55 @@ export function fitPolygon(
     });
   }
 
+  // Step 6: Convert covariance and standard errors from radians to degrees
+  const stats: AdjustmentStats<FitPolygonStandardErrors> | undefined = solveResult.stats
+    ? {
+        degreesOfFreedom: solveResult.stats.degreesOfFreedom,
+        ...(solveResult.stats.covarianceScale !== undefined && {
+          covarianceScale: solveResult.stats.covarianceScale,
+        }),
+        ...(solveResult.stats.varianceFactor !== undefined && {
+          varianceFactor: solveResult.stats.varianceFactor,
+        }),
+        ...(solveResult.stats.sigma0 !== undefined && {
+          sigma0: solveResult.stats.sigma0,
+        }),
+        ...(solveResult.stats.chiSquare !== undefined && {
+          chiSquare: solveResult.stats.chiSquare,
+        }),
+        ...(solveResult.stats.covariance !== undefined && {
+          covariance: solveResult.stats.covariance.map((row, r) =>
+            row.map((val, c) => {
+              const scaleR = r === 2 ? RAD_TO_DEG : 1;
+              const scaleC = c === 2 ? RAD_TO_DEG : 1;
+              return val * scaleR * scaleC;
+            }),
+          ),
+        }),
+        ...(solveResult.stats.standardErrors !== undefined && {
+          standardErrors: {
+            shiftEast: solveResult.stats.standardErrors[0]!,
+            shiftNorth: solveResult.stats.standardErrors[1]!,
+            rotationDeg: solveResult.stats.standardErrors[2]! * RAD_TO_DEG,
+          },
+        }),
+      }
+    : undefined;
+
+  const redundancyNumbers: FitPolygonPointStat[] | undefined = solveResult.redundancyNumbers
+    ? Array.from({ length: count }, (_, i) => ({
+        east: solveResult.redundancyNumbers![i * 2]!,
+        north: solveResult.redundancyNumbers![i * 2 + 1]!,
+      }))
+    : undefined;
+
+  const wTests: FitPolygonPointStat[] | undefined = solveResult.wTests
+    ? Array.from({ length: count }, (_, i) => ({
+        east: solveResult.wTests![i * 2]!,
+        north: solveResult.wTests![i * 2 + 1]!,
+      }))
+    : undefined;
+
   return {
     shiftEast,
     shiftNorth,
@@ -353,5 +434,8 @@ export function fitPolygon(
     converged: solveResult.converged,
     stopReason: solveResult.stopReason,
     iterations: solveResult.iterations,
+    ...(stats !== undefined && { stats }),
+    ...(redundancyNumbers !== undefined && { redundancyNumbers }),
+    ...(wTests !== undefined && { wTests }),
   };
 }

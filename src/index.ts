@@ -40,8 +40,10 @@ export type {
 export { fitPolygon } from './fit-polygon.js';
 export type {
   FitPolygonInput,
+  FitPolygonPointStat,
   FitPolygonResidual,
   FitPolygonResult,
+  FitPolygonStandardErrors,
   MeasuredPoint2D,
 } from './fit-polygon.js';
 
@@ -49,6 +51,7 @@ export { fitLinear, fitLinearL1, fitNonlinear, fitPolynomial } from './fit-curve
 export type {
   CurveFitOptions,
   LinearFitResult,
+  LinearFitStandardErrors,
   NonlinearFitInput,
   NonlinearFitResult,
   PolynomialFitOptions,

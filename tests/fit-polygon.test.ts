@@ -188,4 +188,127 @@ describe('fitPolygon()', () => {
       );
     }
   });
+
+  test('returns a-priori and a-posteriori stats in [shiftEast, shiftNorth, rotationDeg] units', () => {
+    const measured = [
+      { east: 0, north: 0, tolerance: 0.1 },
+      { east: 10, north: 0, tolerance: 0.15 },
+      { east: 10, north: 5, tolerance: 0.1 },
+      { east: 0, north: 5, tolerance: 0.2 },
+    ];
+    const target = [
+      { east: 100.12, north: 200.05 },
+      { east: 108.61, north: 195.02 },
+      { east: 111.15, north: 199.31 },
+      { east: 102.58, north: 204.39 },
+    ];
+
+    const apriori = fitPolygon({ measured, target });
+    expect(apriori.stats).toBeDefined();
+    expect(apriori.stats!.degreesOfFreedom).toBe(5);
+    expect(apriori.stats!.covarianceScale).toBe('a-priori');
+    expect(apriori.stats!.varianceFactor).toBeCloseTo(apriori.cost / 5, 12);
+    expect(apriori.stats!.sigma0).toBeCloseTo(Math.sqrt(apriori.cost / 5), 12);
+    expect(apriori.stats!.chiSquare!.confidence).toBe(0.95);
+    expect(apriori.stats!.chiSquare!.statistic).toBeCloseTo(apriori.cost, 12);
+
+    const cov = apriori.stats!.covariance!;
+    expect(cov).toHaveLength(3);
+    expect(cov[0]).toHaveLength(3);
+    expect(cov[0]![2]).toBeCloseTo(cov[2]![0]!, 12);
+    expect(apriori.stats!.standardErrors!.shiftEast).toBeCloseTo(Math.sqrt(cov[0]![0]!), 12);
+    expect(apriori.stats!.standardErrors!.shiftNorth).toBeCloseTo(Math.sqrt(cov[1]![1]!), 12);
+    expect(apriori.stats!.standardErrors!.rotationDeg).toBeCloseTo(Math.sqrt(cov[2]![2]!), 12);
+
+    // Rotation SE is converted to degrees (~0.5° - 1.5° for ~10m span with ~0.1m tolerance)
+    expect(apriori.stats!.standardErrors!.rotationDeg).toBeGreaterThan(0.1);
+    expect(apriori.stats!.standardErrors!.rotationDeg).toBeLessThan(10);
+
+    // Per-point redundancy numbers sum to df = 2 * 4 - 3 = 5
+    const redSum = apriori.redundancyNumbers!.reduce(
+      (sum, pt) => sum + (pt.east ?? 0) + (pt.north ?? 0),
+      0,
+    );
+    expect(redSum).toBeCloseTo(5, 10);
+
+    for (let i = 0; i < measured.length; i += 1) {
+      const tol = measured[i]!.tolerance;
+      const re = apriori.redundancyNumbers![i]!.east!;
+      const rn = apriori.redundancyNumbers![i]!.north!;
+      expect(apriori.wTests![i]!.east).toBeCloseTo(apriori.residuals[i]!.east / (tol * Math.sqrt(re)), 10);
+      expect(apriori.wTests![i]!.north).toBeCloseTo(apriori.residuals[i]!.north / (tol * Math.sqrt(rn)), 10);
+    }
+
+    const apost = fitPolygon(
+      { measured, target },
+      { covarianceScale: 'a-posteriori', confidence: 0.99 },
+    );
+    expect(apost.stats!.covarianceScale).toBe('a-posteriori');
+    expect(apost.stats!.chiSquare!.confidence).toBe(0.99);
+    const s0 = apost.stats!.sigma0!;
+    const vf = apost.stats!.varianceFactor!;
+    expect(apost.stats!.standardErrors!.shiftEast).toBeCloseTo(
+      apriori.stats!.standardErrors!.shiftEast * s0,
+      10,
+    );
+    expect(apost.stats!.standardErrors!.rotationDeg).toBeCloseTo(
+      apriori.stats!.standardErrors!.rotationDeg * s0,
+      10,
+    );
+    expect(apost.stats!.covariance![2]![2]).toBeCloseTo(cov[2]![2]! * vf, 10);
+  });
+
+  test('omits Gaussian stats under L1/Huber losses and returns null per-point diagnostics', () => {
+    const measured = [
+      { east: 0, north: 0 },
+      { east: 10, north: 0 },
+      { east: 10, north: 5 },
+      { east: 0, north: 5 },
+    ];
+    const target = applyRigidTransform(measured, 5, 10, 15);
+
+    for (const fit of [
+      fitPolygon({ measured, target }, { loss: 'l1' }),
+      fitPolygon({ measured, target }, { loss: { type: 'huber', k: 1.345 } }),
+    ]) {
+      expect(fit.stats).toEqual({ degreesOfFreedom: 5 });
+      expect(fit.redundancyNumbers).toEqual(
+        measured.map(() => ({ east: null, north: null })),
+      );
+      expect(fit.wTests).toEqual(
+        measured.map(() => ({ east: null, north: null })),
+      );
+    }
+  });
+
+  test('sets redundancyNumbers and wTests to null for locked points', () => {
+    const measured = [
+      { east: 0, north: 0, tolerance: 0 },
+      { east: 10, north: 0, tolerance: 0.2 },
+      { east: 10, north: 10, tolerance: 0.5 },
+    ];
+    const target = [
+      { east: 0, north: 0 },
+      { east: 10.1, north: 0 },
+      { east: 10, north: 11 },
+    ];
+
+    const fit = fitPolygon({ measured, target });
+    // 4 free obs, 3 params, 2 locked constraints => df = 4 - (3 - 2) = 3
+    expect(fit.stats!.degreesOfFreedom).toBe(3);
+    expect(fit.redundancyNumbers![0]).toEqual({ east: null, north: null });
+    expect(fit.wTests![0]).toEqual({ east: null, north: null });
+    expect(fit.redundancyNumbers![1]!.east).not.toBeNull();
+    expect(fit.redundancyNumbers![1]!.north).not.toBeNull();
+  });
+
+  test.each([
+    ['invalid covarianceScale', { covarianceScale: 'bad' }, 'covarianceScale'],
+    ['confidence out of range', { confidence: 1.2 }, 'confidence'],
+  ])('throws clear error for %s', (_label, opts, expectedMsg) => {
+    const pts = [{ east: 0, north: 0 }, { east: 1, north: 0 }];
+    // @ts-expect-error testing invalid runtime options
+    expect(() => fitPolygon({ measured: pts, target: pts }, opts)).toThrow(expectedMsg);
+  });
 });
+

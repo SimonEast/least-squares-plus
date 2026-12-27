@@ -15,6 +15,7 @@ import {
   type CoreDiagnostics,
   type SolverOptions,
 } from './core/solver.js';
+import type { AdjustmentStats } from './core/stats.js';
 
 /** Input x/y data series for linear and polynomial curve fitting. */
 export interface XYData {
@@ -36,6 +37,14 @@ export interface PolynomialFitOptions extends CurveFitOptions {
   degree: number;
 }
 
+/** Parameter standard errors returned on `LinearFitResult.stats`. */
+export interface LinearFitStandardErrors {
+  /** Standard error of the fitted `slope`. */
+  slope: number;
+  /** Standard error of the fitted `intercept`. */
+  intercept: number;
+}
+
 /** Result returned by `fitLinear()` and `fitLinearL1()`. */
 export interface LinearFitResult extends CoreDiagnostics {
   /** Slope `m` in `y = m * x + b`. */
@@ -52,6 +61,18 @@ export interface LinearFitResult extends CoreDiagnostics {
   standardizedResiduals: number[];
   /** Coefficient of determination `R²` (`1 - SS_res / SS_tot`). */
   rSquared: number;
+  /**
+   * Additive v1.1 statistical diagnostics (variance factor, chi-square, covariance,
+   * and `{ slope, intercept }` standard errors).
+   *
+   * `stats.covariance` is the `2 × 2` matrix in `[slope, intercept]` parameter order.
+   * Under `'l1'` or `'huber'` loss, only `{ degreesOfFreedom }` is populated.
+   */
+  stats?: AdjustmentStats<LinearFitStandardErrors>;
+  /** Per-point local redundancy numbers `r_i ∈ [0, 1]` (`null` for locked points or non-L2 losses). */
+  redundancyNumbers?: Array<number | null>;
+  /** Per-point Baarda data-snooping `wTest` statistics (`null` for locked points, zero redundancy, or non-L2 losses). */
+  wTests?: Array<number | null>;
 }
 
 /** Result returned by `fitPolynomial()`. */
@@ -68,6 +89,19 @@ export interface PolynomialFitResult extends CoreDiagnostics {
   standardizedResiduals: number[];
   /** Coefficient of determination `R²` (`1 - SS_res / SS_tot`). */
   rSquared: number;
+  /**
+   * Additive v1.1 statistical diagnostics (variance factor, chi-square, covariance,
+   * and standard errors).
+   *
+   * `stats.covariance` and `stats.standardErrors` match ascending `coefficients`
+   * order `[c0, c1, ..., c_degree]`. Under `'l1'` or `'huber'` loss, only
+   * `{ degreesOfFreedom }` is populated.
+   */
+  stats?: AdjustmentStats<number[]>;
+  /** Per-point local redundancy numbers `r_i ∈ [0, 1]` (`null` for locked points or non-L2 losses). */
+  redundancyNumbers?: Array<number | null>;
+  /** Per-point Baarda data-snooping `wTest` statistics (`null` for locked points, zero redundancy, or non-L2 losses). */
+  wTests?: Array<number | null>;
 }
 
 /** Input configuration for `fitNonlinear()`. */
@@ -96,6 +130,18 @@ export interface NonlinearFitResult extends CoreDiagnostics {
   residuals: number[];
   /** Unitless corrections (`residuals[i] / tolerances[i]`, or `0` when locked with `tolerance === 0`). */
   standardizedResiduals: number[];
+  /**
+   * Additive v1.1 statistical diagnostics (variance factor, chi-square, covariance,
+   * and standard errors).
+   *
+   * `stats.covariance` and `stats.standardErrors` match `params` order.
+   * Under `'l1'` or `'huber'` loss, only `{ degreesOfFreedom }` is populated.
+   */
+  stats?: AdjustmentStats<number[]>;
+  /** Per-point local redundancy numbers `r_i ∈ [0, 1]` (`null` for locked points or non-L2 losses). */
+  redundancyNumbers?: Array<number | null>;
+  /** Per-point Baarda data-snooping `wTest` statistics (`null` for locked points, zero redundancy, or non-L2 losses). */
+  wTests?: Array<number | null>;
 }
 
 /**
@@ -268,6 +314,33 @@ export function fitLinear(data: XYData, options?: CurveFitOptions): LinearFitRes
     computeStandardizedResidual(res, normalizedTolerances[i]!),
   );
 
+  const stats: AdjustmentStats<LinearFitStandardErrors> | undefined = solveResult.stats
+    ? {
+        degreesOfFreedom: solveResult.stats.degreesOfFreedom,
+        ...(solveResult.stats.covarianceScale !== undefined && {
+          covarianceScale: solveResult.stats.covarianceScale,
+        }),
+        ...(solveResult.stats.varianceFactor !== undefined && {
+          varianceFactor: solveResult.stats.varianceFactor,
+        }),
+        ...(solveResult.stats.sigma0 !== undefined && {
+          sigma0: solveResult.stats.sigma0,
+        }),
+        ...(solveResult.stats.chiSquare !== undefined && {
+          chiSquare: solveResult.stats.chiSquare,
+        }),
+        ...(solveResult.stats.covariance !== undefined && {
+          covariance: solveResult.stats.covariance,
+        }),
+        ...(solveResult.stats.standardErrors !== undefined && {
+          standardErrors: {
+            slope: solveResult.stats.standardErrors[0]!,
+            intercept: solveResult.stats.standardErrors[1]!,
+          },
+        }),
+      }
+    : undefined;
+
   return {
     slope,
     intercept,
@@ -280,6 +353,11 @@ export function fitLinear(data: XYData, options?: CurveFitOptions): LinearFitRes
     converged: solveResult.converged,
     stopReason: solveResult.stopReason,
     iterations: solveResult.iterations,
+    ...(stats !== undefined && { stats }),
+    ...(solveResult.redundancyNumbers !== undefined && {
+      redundancyNumbers: solveResult.redundancyNumbers,
+    }),
+    ...(solveResult.wTests !== undefined && { wTests: solveResult.wTests }),
   };
 }
 
@@ -371,6 +449,11 @@ export function fitPolynomial(
     converged: solveResult.converged,
     stopReason: solveResult.stopReason,
     iterations: solveResult.iterations,
+    ...(solveResult.stats !== undefined && { stats: solveResult.stats }),
+    ...(solveResult.redundancyNumbers !== undefined && {
+      redundancyNumbers: solveResult.redundancyNumbers,
+    }),
+    ...(solveResult.wTests !== undefined && { wTests: solveResult.wTests }),
   };
 }
 
@@ -447,5 +530,10 @@ export function fitNonlinear(input: NonlinearFitInput): NonlinearFitResult {
     converged: solveResult.converged,
     stopReason: solveResult.stopReason,
     iterations: solveResult.iterations,
+    ...(solveResult.stats !== undefined && { stats: solveResult.stats }),
+    ...(solveResult.redundancyNumbers !== undefined && {
+      redundancyNumbers: solveResult.redundancyNumbers,
+    }),
+    ...(solveResult.wTests !== undefined && { wTests: solveResult.wTests }),
   };
 }
