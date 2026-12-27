@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import vitepressConfig from '../docs/.vitepress/config.mts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 const DOCS_DIR = resolve(REPO_ROOT, 'docs');
@@ -51,21 +52,21 @@ function parseRuntimeExportsFromIndex(source: string): string[] {
   return [...exports].sort();
 }
 
-/**
- * Extract sidebar links from `docs/.vitepress/config.mts`.
- *
- * Regex breakdown:
- * - sidebar:\s*\[([\s\S]*?)\n\s*\], : captures the sidebar array block
- * - link:\s*'([^']+)'               : captures each single-quoted route link
- */
-function extractSidebarLinks(configSource: string): string[] {
-  const sidebarMatch = configSource.match(/    sidebar:\s*\[([\s\S]*?)\n    \],/);
-  if (!sidebarMatch) return [];
-  const links: string[] = [];
-  for (const match of sidebarMatch[1].matchAll(/link:\s*['"]([^'"]+)['"]/g)) {
-    links.push(match[1]);
-  }
-  return links;
+type NavGroup = { text: string; items: Array<{ text: string; link: string }> };
+
+function getSidebarGroups(): NavGroup[] {
+  const sidebar = vitepressConfig.themeConfig?.sidebar;
+  return Array.isArray(sidebar) ? (sidebar as NavGroup[]) : [];
+}
+
+function getLearnNavGroups(): NavGroup[] {
+  const nav = vitepressConfig.themeConfig?.nav ?? [];
+  const learn = nav.find((item) => item.text === 'Learn');
+  return learn && 'items' in learn ? (learn.items as NavGroup[]) : [];
+}
+
+function extractSidebarLinks(): string[] {
+  return getSidebarGroups().flatMap((group) => group.items.map((item) => item.link));
 }
 
 describe('/perfect-docs automated checks (VitePress)', () => {
@@ -80,7 +81,7 @@ describe('/perfect-docs automated checks (VitePress)', () => {
       );
     }
 
-    const sidebarLinks = extractSidebarLinks(configSource);
+    const sidebarLinks = extractSidebarLinks();
     expect(sidebarLinks.length).toBeGreaterThan(0);
 
     const missing: string[] = [];
@@ -268,34 +269,40 @@ describe('/perfect-docs automated checks (VitePress)', () => {
     expect(apiMd).not.toMatch(/\bv0\.1\b/);
   });
 
-  test('docs/.vitepress/config.mts defines a top-nav Learn dropdown with Start & Guides, Concepts, and Behind the Math groups', () => {
-    const configSource = readFileSync(VITEPRESS_CONFIG, 'utf8');
-    const navMatch = configSource.match(/    nav:\s*\[([\s\S]*?)\n    \],/);
-    expect(navMatch, 'Expected nav array in config.mts').not.toBeNull();
-    const navBlock = navMatch![1];
+  test('docs/.vitepress/config.mts shares the exact same Learn groups between top-nav dropdown and sidebar', () => {
+    const navGroups = getLearnNavGroups();
+    const sidebarGroups = getSidebarGroups();
 
-    expect(navBlock).toContain("text: 'Learn'");
-    expect(navBlock).toContain("text: 'Start & Guides'");
-    expect(navBlock).toContain("text: 'Concepts'");
-    expect(navBlock).toContain("text: 'Behind the Math'");
+    expect(navGroups.map((g) => g.text)).toEqual([
+      'Quick Starts',
+      'Concepts',
+      'Guides',
+      'Behind the Math',
+    ]);
+    expect(sidebarGroups.map((g) => g.text)).toEqual([
+      'Quick Starts',
+      'Concepts',
+      'Guides',
+      'Behind the Math',
+      'Reference',
+    ]);
 
-    // Behind the Math must appear after Concepts inside the Learn dropdown
-    expect(navBlock.indexOf("text: 'Behind the Math'")).toBeGreaterThan(
-      navBlock.indexOf("text: 'Concepts'"),
-    );
+    // Top-nav Learn groups and the first four sidebar groups must be identical in titles, order, and links.
+    expect(navGroups).toEqual(sidebarGroups.slice(0, navGroups.length));
 
+    const navLinks = navGroups.flatMap((g) => g.items.map((i) => i.link));
     const expectedLinks = [
       '/start-web.html',
       '/start-code.html',
-      '/guide-excel.html',
-      '/using-least-squares-in-surveying.html',
-      '/guide-cases.html',
       '/learn-why.html',
       '/learn-core.html',
       '/learn-loss.html',
       '/learn-curves.html',
       '/learn-surveying.html',
       '/learn-shapes.html',
+      '/guide-excel.html',
+      '/guide-cases.html',
+      '/using-least-squares-in-surveying.html',
       '/math-bell-curve.html',
       '/math-matrices.html',
       '/math-solving-linear.html',
@@ -303,9 +310,7 @@ describe('/perfect-docs automated checks (VitePress)', () => {
       '/math-iterations.html',
       '/math-robust-diagnostics.html',
     ];
-    for (const link of expectedLinks) {
-      expect(navBlock, `Learn dropdown missing link ${link}`).toContain(link);
-    }
+    expect(navLinks).toEqual(expectedLinks);
   });
 
   test('Behind the Math Articles 1-6 exist, appear in sidebar between Guides and Reference, and link forward cleanly', () => {
@@ -324,25 +329,17 @@ describe('/perfect-docs automated checks (VitePress)', () => {
       expect(md, `docs/${page} should not use the phrase "Plain English"`).not.toMatch(/plain english/i);
     }
 
-    const configSource = readFileSync(VITEPRESS_CONFIG, 'utf8');
-    const sidebarMatch = configSource.match(/    sidebar:\s*\[([\s\S]*?)\n    \],/);
-    expect(sidebarMatch, 'Expected sidebar array in config.mts').not.toBeNull();
-    const sidebarBlock = sidebarMatch![1];
-
-    const guidesIdx = sidebarBlock.indexOf("text: 'Guides'");
-    const mathIdx = sidebarBlock.indexOf("text: 'Behind the Math'");
-    const refIdx = sidebarBlock.indexOf("text: 'Reference'");
+    const sidebarGroups = getSidebarGroups();
+    const groupNames = sidebarGroups.map((g) => g.text);
+    const guidesIdx = groupNames.indexOf('Guides');
+    const mathIdx = groupNames.indexOf('Behind the Math');
+    const refIdx = groupNames.indexOf('Reference');
     expect(mathIdx, 'Expected Behind the Math group in sidebar').toBeGreaterThan(-1);
     expect(mathIdx).toBeGreaterThan(guidesIdx);
     expect(mathIdx).toBeLessThan(refIdx);
 
     const mathLinks = mathPages.map((p) => `/${p.replace(/\.md$/, '.html')}`);
-    let lastPos = mathIdx;
-    for (const link of mathLinks) {
-      const pos = sidebarBlock.indexOf(link, mathIdx);
-      expect(pos, `Sidebar Behind the Math missing or misordered link ${link}`).toBeGreaterThan(lastPos);
-      lastPos = pos;
-    }
+    expect(sidebarGroups[mathIdx]!.items.map((i) => i.link)).toEqual(mathLinks);
 
     // Article 3 links forward to Article 4
     const article3 = readFileSync(resolve(DOCS_DIR, 'math-solving-linear.md'), 'utf8');

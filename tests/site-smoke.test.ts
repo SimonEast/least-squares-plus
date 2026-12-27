@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import vitepressConfig from '../docs/.vitepress/config.mts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 const DOCS_DIR = resolve(REPO_ROOT, 'docs');
@@ -315,27 +316,30 @@ describe('Ticket 32: v1.0.0 release prep and homepage hero lead order', () => {
 
 describe('Ticket 34: Behind the Math navigation wiring', () => {
   test('config.mts includes Behind the Math in both sidebar and top-nav Learn dropdown', () => {
-    const config = readIfPresent(VITEPRESS_CONFIG);
-    const navMatch = config.match(/    nav:\s*\[([\s\S]*?)\n    \],/);
-    const sidebarMatch = config.match(/    sidebar:\s*\[([\s\S]*?)\n    \],/);
-    expect(navMatch).not.toBeNull();
-    expect(sidebarMatch).not.toBeNull();
+    type NavGroup = { text: string; items: Array<{ text: string; link: string }> };
+    const learnDropdown = vitepressConfig.themeConfig?.nav?.find((n) => n.text === 'Learn');
+    const navGroups =
+      learnDropdown && 'items' in learnDropdown ? (learnDropdown.items as NavGroup[]) : [];
+    const sidebarGroups = Array.isArray(vitepressConfig.themeConfig?.sidebar)
+      ? (vitepressConfig.themeConfig.sidebar as NavGroup[])
+      : [];
 
-    for (const [label, block] of [
-      ['nav Learn dropdown', navMatch![1]],
-      ['sidebar', sidebarMatch![1]],
+    const expectedMathLinks = [
+      '/math-bell-curve.html',
+      '/math-matrices.html',
+      '/math-solving-linear.html',
+      '/math-linearization.html',
+      '/math-iterations.html',
+      '/math-robust-diagnostics.html',
+    ];
+
+    for (const [label, groups] of [
+      ['nav Learn dropdown', navGroups],
+      ['sidebar', sidebarGroups],
     ] as const) {
-      expect(block, `Expected "Behind the Math" in ${label}`).toContain("text: 'Behind the Math'");
-      for (const link of [
-        '/math-bell-curve.html',
-        '/math-matrices.html',
-        '/math-solving-linear.html',
-        '/math-linearization.html',
-        '/math-iterations.html',
-        '/math-robust-diagnostics.html',
-      ]) {
-        expect(block, `Expected ${link} in ${label}`).toContain(link);
-      }
+      const mathGroup = groups.find((g) => g.text === 'Behind the Math');
+      expect(mathGroup, `Expected "Behind the Math" in ${label}`).toBeDefined();
+      expect(mathGroup!.items.map((i) => i.link)).toEqual(expectedMathLinks);
     }
   });
 

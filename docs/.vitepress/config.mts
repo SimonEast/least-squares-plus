@@ -6,6 +6,59 @@ import { defineConfig } from 'vitepress';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Shared Learn navigation groups used by both the top-nav Learn dropdown and the left sidebar.
+const learnNavGroups = [
+  {
+    text: 'Quick Starts',
+    items: [
+      { text: 'Online Calculators', link: '/start-web.html' },
+      { text: 'First Script', link: '/start-code.html' },
+    ],
+  },
+  {
+    text: 'Concepts',
+    items: [
+      { text: '1. Why Measurements Disagree', link: '/learn-why.html' },
+      { text: '2. Core Concepts', link: '/learn-core.html' },
+      { text: '3. L2 vs L1 vs Huber', link: '/learn-loss.html' },
+      { text: '4. Lines & Curves', link: '/learn-curves.html' },
+      { text: '5. Surveying Adjustments', link: '/learn-surveying.html' },
+      { text: '6. Triangles & Rigid Fit', link: '/learn-shapes.html' },
+    ],
+  },
+  {
+    text: 'Guides',
+    items: [
+      { text: 'Excel to Code', link: '/guide-excel.html' },
+      { text: 'Real-World Case Studies', link: '/guide-cases.html' },
+      {
+        text: 'Using Least Squares in Surveying',
+        link: '/using-least-squares-in-surveying.html',
+      },
+    ],
+  },
+  {
+    text: 'Behind the Math',
+    items: [
+      { text: '1. Why Squaring Works: The Bell Curve', link: '/math-bell-curve.html' },
+      { text: '2. Do You Really Need Matrices?', link: '/math-matrices.html' },
+      { text: '3. Solving Flat Problems: Normals & QR', link: '/math-solving-linear.html' },
+      {
+        text: '4. Straightening Curves: Taylor & Sensitivities',
+        link: '/math-linearization.html',
+      },
+      {
+        text: '5. Taking Safe Steps: Damping & Convergence',
+        link: '/math-iterations.html',
+      },
+      {
+        text: '6. Outliers & Locked Values: IRLS & Flags',
+        link: '/math-robust-diagnostics.html',
+      },
+    ],
+  },
+];
+
 export default defineConfig({
   title: 'Least Squares Plus',
   description:
@@ -41,109 +94,12 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: 'Calculators', link: '/#playground' },
-      {
-        text: 'Learn',
-        items: [
-          {
-            text: 'Start & Guides',
-            items: [
-              { text: 'Online Calculators', link: '/start-web.html' },
-              { text: 'First Script', link: '/start-code.html' },
-              { text: 'Excel to Code', link: '/guide-excel.html' },
-              {
-                text: 'Using Least Squares in Surveying',
-                link: '/using-least-squares-in-surveying.html',
-              },
-              { text: 'Worked Case Studies', link: '/guide-cases.html' },
-            ],
-          },
-          {
-            text: 'Concepts',
-            items: [
-              { text: 'Why Least Squares?', link: '/learn-why.html' },
-              { text: 'Measurements, Tolerances & Residuals', link: '/learn-core.html' },
-              { text: 'L2, L1 & Huber Loss', link: '/learn-loss.html' },
-              { text: 'Curves & Overfitting', link: '/learn-curves.html' },
-              { text: 'Surveying Traverses & Networks', link: '/learn-surveying.html' },
-              { text: 'Triangles & Fencelines', link: '/learn-shapes.html' },
-            ],
-          },
-          {
-            text: 'Behind the Math',
-            items: [
-              { text: '1. Why Squaring Works: The Bell Curve', link: '/math-bell-curve.html' },
-              { text: '2. Do You Really Need Matrices?', link: '/math-matrices.html' },
-              { text: '3. Solving Flat Problems: Normals & QR', link: '/math-solving-linear.html' },
-              {
-                text: '4. Straightening Curves: Taylor & Sensitivities',
-                link: '/math-linearization.html',
-              },
-              {
-                text: '5. Taking Safe Steps: Damping & Convergence',
-                link: '/math-iterations.html',
-              },
-              {
-                text: '6. Outliers & Locked Values: IRLS & Flags',
-                link: '/math-robust-diagnostics.html',
-              },
-            ],
-          },
-        ],
-      },
+      { text: 'Learn', items: learnNavGroups },
       { text: 'API Reference', link: '/api.html' },
     ],
 
-    // Ordered sidebar matching the Learn/Guide/Behind the Math/Reference structure.
     sidebar: [
-      {
-        text: 'Quick Starts',
-        items: [
-          { text: 'Online Calculators', link: '/start-web.html' },
-          { text: 'First Script', link: '/start-code.html' },
-        ],
-      },
-      {
-        text: 'Learn',
-        items: [
-          { text: '1. Why Measurements Disagree', link: '/learn-why.html' },
-          { text: '2. Core Concepts', link: '/learn-core.html' },
-          { text: '3. L2 vs L1 vs Huber', link: '/learn-loss.html' },
-          { text: '4. Lines & Curves', link: '/learn-curves.html' },
-          { text: '5. Surveying Adjustments', link: '/learn-surveying.html' },
-          { text: '6. Triangles & Rigid Fit', link: '/learn-shapes.html' },
-        ],
-      },
-      {
-        text: 'Guides',
-        items: [
-          { text: 'Excel to Code', link: '/guide-excel.html' },
-          { text: 'Real-World Case Studies', link: '/guide-cases.html' },
-          {
-            text: 'Using Least Squares in Surveying',
-            link: '/using-least-squares-in-surveying.html',
-          },
-        ],
-      },
-      {
-        text: 'Behind the Math',
-        items: [
-          { text: '1. Why Squaring Works: The Bell Curve', link: '/math-bell-curve.html' },
-          { text: '2. Do You Really Need Matrices?', link: '/math-matrices.html' },
-          { text: '3. Solving Flat Problems: Normals & QR', link: '/math-solving-linear.html' },
-          {
-            text: '4. Straightening Curves: Taylor & Sensitivities',
-            link: '/math-linearization.html',
-          },
-          {
-            text: '5. Taking Safe Steps: Damping & Convergence',
-            link: '/math-iterations.html',
-          },
-          {
-            text: '6. Outliers & Locked Values: IRLS & Flags',
-            link: '/math-robust-diagnostics.html',
-          },
-        ],
-      },
+      ...learnNavGroups,
       {
         text: 'Reference',
         items: [{ text: 'API Reference', link: '/api.html' }],
