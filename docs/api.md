@@ -60,10 +60,10 @@ Every public runtime export in `least-squares-plus`, with TypeScript signatures,
 
 ### `VERSION` <Badge type="tip" text="Constant" />
 
-String constant holding the current package version (`'1.0.0'`). Useful for logging which library version produced an adjustment report.
+String constant holding the current package version (`'1.1.0'`). Useful for logging which library version produced an adjustment report.
 
 ```ts
-export const VERSION: '1.0.0';
+export const VERSION: '1.1.0';
 ```
 
 Example: {.example}
@@ -71,7 +71,7 @@ Example: {.example}
 ```js
 import { VERSION } from 'least-squares-plus';
 
-console.log(VERSION); // '1.0.0'
+console.log(VERSION); // '1.1.0'
 ```
 
 - **Returns** — `string` matching `package.json`.
@@ -688,6 +688,8 @@ fit.predict(5); // 0.823
 | `stepTolerance` | `1e-10` | Stop when step size shrinks past `stepTolerance * (1 + current size of the unknowns)` (`>= 0`). |
 | `gradientTolerance` | `1e-10` | Stop when the steepest slope of the score is at or below this value (`>= 0`). |
 | `initialDamping` | `1e-3` | Starting Levenberg-Marquardt damping factor (must be positive and finite). |
+| `covarianceScale` | `'a-priori'` | `'a-priori'` (uses stated **Tolerances**) or `'a-posteriori'` (scales covariance and standard errors by `sigma0`; omitted when `degreesOfFreedom <= 0`). |
+| `confidence` | `0.95` | Confidence level strictly between `0` and `1` for the two-tailed chi-square test and 2D error ellipses. |
 
 See [Stopping options](./learn-core.html#stopping-options) and [L2 vs L1 vs Huber](./learn-loss.html) for guidance on choosing values.
 
@@ -702,6 +704,27 @@ See [Stopping options](./learn-core.html#stopping-options) and [L2 vs L1 vs Hube
 
 See [Convergence in Learn 2](./learn-core.html#convergence) for how to read these four fields.
 
+## Shared `AdjustmentStats` & v1.1 Types
+
+Under `'l2'` loss, every adjustment and curve-fit result includes an additive `stats` object (`AdjustmentStats`), plus `redundancyNumbers` and `wTests`. Surveying results also add `errorEllipses` and per-leg redundancy/`wTest` fields (`bearingRedundancyNumber`, `bearingWTest`, `distanceRedundancyNumber`, `distanceWTest`). Under `'l1'` or Huber loss, `stats` keeps `degreesOfFreedom` while L2-only fields are omitted.
+
+| Field / Type | Meaning |
+| --- | --- |
+| `stats.degreesOfFreedom` | Number of extra checks (`free measurements - free unknowns`). |
+| `stats.varianceFactor` | A-posteriori variance factor `s₀² = cost / df` (present under `'l2'` when `df > 0`). |
+| `stats.sigma0` | Reference standard error `s₀ = √varianceFactor`. Near `1.0` means residuals match your stated **Tolerances**. |
+| `stats.chiSquare` | `ChiSquareTestResult`: `{ statistic, degreesOfFreedom, pValue, lowerBound, upperBound, passes, confidence }`. |
+| `stats.covariance` | Parameter covariance matrix (`number[][]`) for adjustable free parameters (full-rank `'l2'`; omitted when `df <= 0` in `'a-posteriori'` mode). |
+| `stats.covarianceScale` | `CovarianceScale`: `'a-priori'` or `'a-posteriori'`. |
+| `stats.standardErrors` | Standard errors shaped to match each helper: `number[]` (`adjust`, `fitPolynomial`, `fitNonlinear`), `RightTriangleValues` (`adjustRightTriangle`), `LinearFitStandardErrors` (`{ slope, intercept }`), `FitPolygonStandardErrors` (`{ shiftEast, shiftNorth, rotationDeg }`), or `Record<string, { x, y }>` keyed by free **Station** (`adjustTraverse`, `adjustNetwork`). |
+| `errorEllipses` | `ErrorEllipse2D`: `{ semiMajor, semiMinor, orientationDeg, confidence }`. `orientationDeg` is clockwise from North in `[0, 180)`. Keyed by free **Station** in `adjustNetwork()` (**Fixed Points** omitted); array aligned to `points` in `adjustTraverse()` (`null` at **Fixed Points**). |
+| `redundancyNumbers` | Local redundancy number `r_i = clamp(1 - h_i, 0, 1)` per free **Measurement** (`0` = no check; `1` = fully checked). |
+| `wTests` | Baarda data-snooping statistic `r_i / (tol_i * √redundancy_i)` (`null` for locked rows, zero redundancy, or non-`'l2'` loss). |
+
+Additional exported TypeScript helper types: `RightTriangleNullableValues` (`{ a: number | null; b: number | null; c: number | null }`), `FitPolygonPointStat` (`{ east: number | null; north: number | null }`), `LinearFitStandardErrors`, and `FitPolygonStandardErrors`.
+
+See [Reading uncertainty & fit checks](./learn-core.html#stats-and-checks), [2D error ellipses & blunder checks](./learn-surveying.html#error-ellipses), and [Behind the Math 6](./math-robust-diagnostics.html#statistical-checks).
+
 ## Accuracy & known limits
 
 Verified across all 7 domains against **NumPy 2.1.3** and **SciPy 1.15.2** (`scripts/cross-verify-scipy.py`): exact match on Kabsch SVD rigid polygon fit (`0` delta), `1e-15`–`1e-9` on smooth L2/nonlinear problems, and `≤ 9.7e-6` on L1 and penalty-locked constraints.
@@ -710,6 +733,6 @@ Verified across all 7 domains against **NumPy 2.1.3** and **SciPy 1.15.2** (`scr
 - **L1 smoothing** — Uses a `1e-6` floor on standardized **Residuals** (`1e-12` squared) so downhill steps stay stable near zero.
 - **Numeric slopes** — Without an analytic `jacobian`, uses central finite differences with step `cbrt(eps) × max(1, |p|)` (~`6.06e-6`).
 - **`rSquared`** — Always computed from unweighted squared gaps, so it can dip under `'l1'` or Huber when ignoring an outlier.
-- **Uncertainty** — Covariance matrices, error ellipses, and chi-square tests are not yet included in v1.0.
+- **L2-only covariance & tests** — `covariance`, `sigma0`, `chiSquare`, `errorEllipses`, and `wTest` are computed under `'l2'` loss only (omitted under `'l1'` and Huber).
 
-Full table and plain-language notes: [Accuracy, deliberate shortcuts, and cross-library checks](./learn-core.html#accuracy-and-shortcuts).
+Full table and everyday notes: [Accuracy, deliberate shortcuts, and cross-library checks](./learn-core.html#accuracy-and-shortcuts).

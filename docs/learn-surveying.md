@@ -175,6 +175,18 @@ A tiny angle error moves the far end of a long Leg much further than it moves th
 
 If your long Legs swing too freely compared to your distances, tighten `bearingTolerance` or switch to `distanceScaling: 'proportional'`.
 
+## 2D error ellipses & blunder checks {#error-ellipses}
+
+Under `'l2'` loss, [`adjustTraverse`](./api.html#adjusttraverse) and [`adjustNetwork`](./api.html#adjustnetwork) also estimate how tightly each free **Station** is located:
+
+- **`errorEllipses`:** Each free **Station** gets a 2D confidence ellipse (`semiMajor`, `semiMinor`, `orientationDeg`, and `confidence`, default `0.95`). Think of it as an oval showing the likely zone for that peg's true position.
+- **`orientationDeg`:** Measured clockwise from North in `[0, 180)`, matching the same **Bearing** convention used for **Legs**.
+- **Fixed Points are omitted:** In `adjustNetwork()`, `errorEllipses` only includes free **Stations** (keyed by name). In `adjustTraverse()`, `errorEllipses` is an array aligned with `points`, with `null` at every **Fixed Point**.
+- **Per-Leg blunder checks:** Every **Leg** reports `bearingRedundancyNumber`, `bearingWTest`, `distanceRedundancyNumber`, and `distanceWTest`. A redundancy number near `1` means the **Leg** is strongly cross-checked; near `0` means a mistake on that **Leg** would hide easily. Any `wTest` past `±3` flags a likely blunder.
+- **`'a-priori'` vs `'a-posteriori'`:** By default (`covarianceScale: 'a-priori'`), ellipses use your stated **Tolerances** directly. Set `covarianceScale: 'a-posteriori'` to scale ellipse sizes by `sigma0` (reflecting the actual spread of your **Residuals**; omitted when `degreesOfFreedom <= 0`).
+
+On the closed 100 m square example (`startPoint` locked at `P1`), `P2` has a 95% error ellipse of `semiMajor: 0.0337 m`, `semiMinor: 0.0229 m`, oriented `90°` (East–West), while `P1` is `null`.
+
 ::: details Can I adjust a Network with only distances or only Bearings?
 Yes. In [`adjustNetwork`](./api.html#adjustnetwork), both `bearing` and `distance` are optional on each Leg. Just make sure every free Station has enough Measurements connecting it to at least one Fixed Point so its location is tied to a Fixed Point.
 :::

@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+### Added
+- **Core statistical primitives (`src/core/stats.ts`)**: Zero-dependency Lanczos `logGamma`, regularized incomplete gamma (`P`/`Q`), chi-square `pValue` and critical bounds, two-tailed global chi-square variance-factor test, analytic 2D eigendecomposition error ellipses, and per-observation leverage, local redundancy number, and Baarda data-snooping `wTest`.
+- **Additive `result.stats`, `redundancyNumbers`, and `wTests` across every solver and helper**: Added `stats` (`degreesOfFreedom`, `covarianceScale`, `varianceFactor`, `sigma0`, `chiSquare`, `covariance`, `standardErrors`), `redundancyNumbers`, and `wTests` to `adjust()`, `adjustRightTriangle()`, `adjustTraverse()`, `adjustNetwork()`, `fitPolygon()`, `fitLinear()`, `fitPolynomial()`, and `fitNonlinear()` under `'l2'` loss (with clean omission under `'l1'`/`'huber'` or when `df <= 0` for `'a-posteriori'`).
+- **2D surveying error ellipses & per-leg blunder checks**: Added `errorEllipses` (`semiMajor`, `semiMinor`, `orientationDeg` clockwise from North, `confidence`) to `adjustNetwork()` (keyed by free Station name, omitting Fixed Points) and `adjustTraverse()` (array aligned to `points`, `null` at Fixed Points), plus `bearingRedundancyNumber`, `bearingWTest`, `distanceRedundancyNumber`, and `distanceWTest` on each leg.
+- **New `SolverOptions` fields & exported TypeScript types**: Added `covarianceScale` (`'a-priori'` default, `'a-posteriori'` optional) and `confidence` (`0.95` default), and exported `AdjustmentStats`, `ChiSquareTestResult`, `CovarianceScale`, `ErrorEllipse2D`, `RightTriangleNullableValues`, `LinearFitStandardErrors`, `FitPolygonStandardErrors`, and `FitPolygonPointStat`.
+- **Playground error ellipses & fit summary (`docs/playground/`)**: Rendered optional magnified 95% error ellipses (purple `#7c3aed`, with truthful `95% ellipses ×N` badge and toggle) plus `σ₀` and `χ²` pass/fail metric cards on the Traverse and Network calculators.
+
+### Changed
+- Bumped package version and `VERSION` export from `1.0.0` to `1.1.0`.
+- Updated `README.md`, `docs/api.md`, `docs/learn-core.md`, `docs/learn-surveying.md`, and `docs/math-robust-diagnostics.md` with verified Node 22 outputs and removed obsolete "not yet included" uncertainty notes.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added
@@ -36,6 +49,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Zero-dependency local preview server (`npm run serve`) and release runbook (`docs/RELEASE.md`).
 - **Automated Test Suite**: 14 test files / 210 tests covering core math, surveying traverses and networks, triangles, polygons, curves, packaging, strict XML 1.0 SVG validation, and `happy-dom` browser DOM integration.
 
-[Unreleased]: https://github.com/SimonEast/least-squares-plus/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/SimonEast/least-squares-plus/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/SimonEast/least-squares-plus/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/SimonEast/least-squares-plus/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/SimonEast/least-squares-plus/releases/tag/v0.1.0

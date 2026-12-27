@@ -300,11 +300,11 @@ describe('Ticket 32: v1.0.0 release prep and homepage hero lead order', () => {
     );
   });
 
-  test('package.json version is 1.0.0', () => {
+  test('package.json version is 1.1.0', () => {
     const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8')) as {
       version: string;
     };
-    expect(pkg.version).toBe('1.0.0');
+    expect(pkg.version).toBe('1.1.0');
   });
 
   test('PlaygroundApp.vue uses @1/+esm jsDelivr CDN URL and not least-squares-plus@0.1', () => {

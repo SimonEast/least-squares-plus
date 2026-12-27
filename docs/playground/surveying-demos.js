@@ -237,6 +237,58 @@ function buildObservedTraversePath(legs, startPoint) {
   return { observedStations: stations, observedLegs };
 }
 
+/**
+ * Compute a clean human-friendly magnification factor so the largest error ellipse
+ * semi-major axis spans roughly 14% of the plan's largest extent without overflowing.
+ */
+function computeEllipseMagnify(stations, ellipses) {
+  if (!Array.isArray(ellipses) || ellipses.length === 0) return null;
+  let maxSemiMajor = 0;
+  for (const e of ellipses) {
+    if (e && Number.isFinite(e.semiMajor) && e.semiMajor > maxSemiMajor) {
+      maxSemiMajor = e.semiMajor;
+    }
+  }
+  if (maxSemiMajor <= 0) return null;
+
+  let minE = Infinity;
+  let maxE = -Infinity;
+  let minN = Infinity;
+  let maxN = -Infinity;
+  for (const s of stations) {
+    if (s.east < minE) minE = s.east;
+    if (s.east > maxE) maxE = s.east;
+    if (s.north < minN) minN = s.north;
+    if (s.north > maxN) maxN = s.north;
+  }
+  const span = Math.max(maxE - minE, maxN - minN, 1);
+  const raw = (span * 0.14) / maxSemiMajor;
+  if (!Number.isFinite(raw) || raw <= 1) return 1;
+
+  // Snap to a tidy 1-2-5 × 10^k multiple so the badge reads cleanly (e.g. ×500, ×1000).
+  const pow10 = 10 ** Math.floor(Math.log10(raw));
+  const norm = raw / pow10;
+  const mult = norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10;
+  return Math.max(1, mult * pow10);
+}
+
+/** Build a compact summary object for sigma0 and chiSquare metric cards when present. */
+function buildStatsSummary(result) {
+  const stats = result?.stats;
+  if (!stats || !Number.isFinite(stats.sigma0) || !stats.chiSquare) {
+    return null;
+  }
+  const chi = stats.chiSquare;
+  const pct = Number.isFinite(chi.confidence) ? Math.round(chi.confidence * 100) : 95;
+  return {
+    sigma0: stats.sigma0,
+    df: chi.degreesOfFreedom,
+    pValue: chi.pValue,
+    passes: Boolean(chi.passes),
+    chiSquareLabel: `${chi.passes ? 'Passes' : 'Outside'} ${pct}% χ²`,
+  };
+}
+
 /** Copy text to clipboard with a temporary visual status update on the button. */
 async function copyTextWithFeedback(text, buttonEl) {
   if (!text) return;
@@ -370,6 +422,27 @@ export function runTraverseDemo(rawLegsText, options = {}) {
         }
       : undefined;
 
+  const showErrorEllipses = options.showErrorEllipses ?? true;
+  const rawEllipses = [];
+  if (showErrorEllipses && Array.isArray(result.errorEllipses)) {
+    for (let i = 0; i < result.errorEllipses.length; i += 1) {
+      const ell = result.errorEllipses[i];
+      const st = adjustedStations[i];
+      if (!ell || !st) continue;
+      rawEllipses.push({
+        stationId: st.id,
+        east: st.east,
+        north: st.north,
+        semiMajor: ell.semiMajor,
+        semiMinor: ell.semiMinor,
+        orientationDeg: ell.orientationDeg,
+        confidence: ell.confidence,
+      });
+    }
+  }
+  const ellipseMagnify = computeEllipseMagnify(adjustedStations, rawEllipses);
+  const statsSummary = buildStatsSummary(result);
+
   const svg = renderPlanPlot(
     {
       stations: adjustedStations,
@@ -377,9 +450,11 @@ export function runTraverseDemo(rawLegsText, options = {}) {
       observedLegs,
       adjustedLegs,
       misclosure,
+      errorEllipses: rawEllipses,
     },
     {
       title: isClosed ? 'Closed traverse plan view' : 'Open traverse plan view',
+      ellipseMagnify: ellipseMagnify ?? 1,
     },
   );
 
@@ -435,6 +510,8 @@ export function runTraverseDemo(rawLegsText, options = {}) {
     tableRows,
     misclosureBefore: result.misclosureBefore,
     misclosureAfter: result.misclosureAfter,
+    ellipseMagnify,
+    statsSummary,
     dmsMode,
   };
 }
@@ -595,9 +672,32 @@ export function runNetworkDemo(rawFixedText, rawLegsText, options = {}) {
     blunder: highlightBlunder && index === maxResidualLegIndex,
   }));
 
+  const showErrorEllipses = options.showErrorEllipses ?? true;
+  const rawEllipses = [];
+  if (showErrorEllipses && result.errorEllipses && typeof result.errorEllipses === 'object') {
+    for (const s of stations) {
+      const ell = result.errorEllipses[s.id];
+      if (!ell) continue;
+      rawEllipses.push({
+        stationId: s.id,
+        east: s.east,
+        north: s.north,
+        semiMajor: ell.semiMajor,
+        semiMinor: ell.semiMinor,
+        orientationDeg: ell.orientationDeg,
+        confidence: ell.confidence,
+      });
+    }
+  }
+  const ellipseMagnify = computeEllipseMagnify(stations, rawEllipses);
+  const statsSummary = buildStatsSummary(result);
+
   const svg = renderPlanPlot(
-    { stations, adjustedLegs },
-    { title: 'Multi-loop network plan view' },
+    { stations, adjustedLegs, errorEllipses: rawEllipses },
+    {
+      title: 'Multi-loop network plan view',
+      ellipseMagnify: ellipseMagnify ?? 1,
+    },
   );
 
   // Step 6: Build table rows & Excel-ready TSV strings for Legs and Stations.
@@ -666,6 +766,8 @@ export function runNetworkDemo(rawFixedText, rawLegsText, options = {}) {
     stationRows,
     legRows,
     maxResidualLegIndex,
+    ellipseMagnify,
+    statsSummary,
     dmsMode,
   };
 }
@@ -925,7 +1027,13 @@ function buildTraversePanel() {
     'lockBearings',
     () => update(),
   );
-  controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap);
+  const { wrap: ellipseWrap, input: ellipseInput } = buildCheckboxControl(
+    'trav-show-ellipses',
+    'Show 95% error ellipses',
+    () => update(),
+  );
+  ellipseInput.checked = true;
+  controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap, ellipseWrap);
   panel.appendChild(controls);
 
   const dmsHint = el('p', 'demo-hint demo-dms-hint', D_MMSS_HINT_TEXT);
@@ -991,6 +1099,7 @@ function buildTraversePanel() {
       defaultDistanceTolerance: distTolInput.value,
       startPoint: activePreset.startPoint,
       endPoint: activePreset.endPoint ?? undefined,
+      showErrorEllipses: ellipseInput.checked,
     };
     const out = runTraverseDemo(legsTextarea.value, options);
 
@@ -1013,14 +1122,26 @@ function buildTraversePanel() {
     copyBtn.disabled = false;
     mountSvg(svgSlot, out.svg);
 
-    metricsRow.replaceChildren(
+    const travMetrics = [
       metricCard('Before East', `${formatFixed(out.misclosureBefore.east, 4)} m`),
       metricCard('Before North', `${formatFixed(out.misclosureBefore.north, 4)} m`),
       metricCard('Before Misclosure', `${formatFixed(out.misclosureBefore.distance, 4)} m`),
       metricCard('After Misclosure', `${formatFixed(out.misclosureAfter.distance, 4)} m`, true),
       metricCard('Converged', out.result.converged ? 'Yes' : 'No'),
       metricCard('Iterations', String(out.result.iterations)),
-    );
+    ];
+    if (out.statsSummary) {
+      const s = out.statsSummary;
+      travMetrics.push(
+        metricCard('σ₀ (ref. std. err.)', formatFixed(s.sigma0, 3)),
+        metricCard(
+          `χ² (df=${s.df}, p=${formatFixed(s.pValue, 3)})`,
+          s.chiSquareLabel,
+          s.passes,
+        ),
+      );
+    }
+    metricsRow.replaceChildren(...travMetrics);
 
     tableWrap.replaceChildren(buildLegsTable(out.tableRows, out.dmsMode));
   }
@@ -1107,6 +1228,12 @@ function buildNetworkPanel() {
     'lockBearings',
     () => update(),
   );
+  const { wrap: ellipseWrap, input: ellipseInput } = buildCheckboxControl(
+    'net-show-ellipses',
+    'Show 95% error ellipses',
+    () => update(),
+  );
+  ellipseInput.checked = true;
   const resetBtn = el('button', 'reset-btn', 'Reset example');
   resetBtn.type = 'button';
   resetBtn.addEventListener('click', () => {
@@ -1116,11 +1243,12 @@ function buildNetworkPanel() {
     lossSelect.value = 'l2';
     scaleSelect.value = 'absolute';
     lockInput.checked = false;
+    ellipseInput.checked = true;
     brgTolInput.value = String(DEFAULT_BEARING_TOLERANCE);
     distTolInput.value = String(DEFAULT_DISTANCE_TOLERANCE);
     update();
   });
-  controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap, resetBtn);
+  controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap, ellipseWrap, resetBtn);
   panel.appendChild(controls);
 
   const dmsHint = el('p', 'demo-hint demo-dms-hint', D_MMSS_HINT_TEXT);
@@ -1200,6 +1328,7 @@ function buildNetworkPanel() {
       defaultBearingTolerance: brgTolInput.value,
       defaultDistanceTolerance: distTolInput.value,
       maxIterations: DEFAULT_MAX_ITERATIONS,
+      showErrorEllipses: ellipseInput.checked,
     };
     const out = runNetworkDemo(fixedTextarea.value, legsTextarea.value, options);
 
@@ -1224,14 +1353,26 @@ function buildNetworkPanel() {
     mountSvg(svgSlot, out.svg);
 
     const worstLeg = out.maxResidualLegIndex >= 0 ? out.legRows[out.maxResidualLegIndex] : null;
-    metricsRow.replaceChildren(
+    const netMetrics = [
       metricCard('Method', lossSelect.value.toUpperCase(), true),
       metricCard('Stations', String(out.stationRows.length)),
       metricCard('Legs', String(out.legRows.length)),
       metricCard('Converged', out.result.converged ? 'Yes' : 'No'),
       metricCard('Iterations', String(out.result.iterations)),
       metricCard('Largest dist res', worstLeg ? `${worstLeg.leg} (${worstLeg.distanceResidual} m)` : '—'),
-    );
+    ];
+    if (out.statsSummary) {
+      const s = out.statsSummary;
+      netMetrics.push(
+        metricCard('σ₀ (ref. std. err.)', formatFixed(s.sigma0, 3)),
+        metricCard(
+          `χ² (df=${s.df}, p=${formatFixed(s.pValue, 3)})`,
+          s.chiSquareLabel,
+          s.passes,
+        ),
+      );
+    }
+    metricsRow.replaceChildren(...netMetrics);
 
     stationsTableWrap.replaceChildren(buildStationsTable(out.stationRows));
     legsTableWrap.replaceChildren(buildLegsTable(out.legRows, out.dmsMode));
