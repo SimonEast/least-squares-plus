@@ -312,3 +312,30 @@ describe('Ticket 32: v1.0.0 release prep and homepage hero lead order', () => {
     expect(vue).not.toContain('least-squares-plus@0.1');
   });
 });
+
+describe('Ticket 34: Behind the Math navigation wiring', () => {
+  test('config.mts includes Behind the Math in both sidebar and top-nav Learn dropdown', () => {
+    const config = readIfPresent(VITEPRESS_CONFIG);
+    const navMatch = config.match(/    nav:\s*\[([\s\S]*?)\n    \],/);
+    const sidebarMatch = config.match(/    sidebar:\s*\[([\s\S]*?)\n    \],/);
+    expect(navMatch).not.toBeNull();
+    expect(sidebarMatch).not.toBeNull();
+
+    for (const [label, block] of [
+      ['nav Learn dropdown', navMatch![1]],
+      ['sidebar', sidebarMatch![1]],
+    ] as const) {
+      expect(block, `Expected "Behind the Math" in ${label}`).toContain("text: 'Behind the Math'");
+      for (const link of [
+        '/math-bell-curve.html',
+        '/math-matrices.html',
+        '/math-solving-linear.html',
+        '/math-linearization.html',
+        '/math-iterations.html',
+        '/math-robust-diagnostics.html',
+      ]) {
+        expect(block, `Expected ${link} in ${label}`).toContain(link);
+      }
+    }
+  });
+});

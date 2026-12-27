@@ -249,6 +249,7 @@ describe('docs interactive SVG visuals (docs-visuals.js)', () => {
     ['learn-shapes.md', 'rigid-fenceline'],
     ['math-bell-curve.md', 'bell-curve-weights'],
     ['math-matrices.md', 'zigzag-vs-matrix'],
+    ['math-linearization.md', 'taylor-zoom'],
   ])('%s embeds <DocsVisual name="%s" />', (filename, visualKey) => {
     const md = readFileSync(resolve(REPO_ROOT, 'docs', filename), 'utf8');
     expect(md).toContain(`<DocsVisual name="${visualKey}" />`);

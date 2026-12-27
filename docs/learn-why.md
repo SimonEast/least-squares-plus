@@ -63,3 +63,5 @@ You will see when squaring helps — and when it hurts — in [3. L2 vs L1 vs Hu
 :::
 
 Next up: [2. Measurements, Tolerances, Residuals & Convergence](./learn-core.html) introduces the five core terms used by every calculator and function in this library.
+
+*Curious why squaring works mathematically?* Read [Behind the Math 1: Why Squaring Works](./math-bell-curve.html).

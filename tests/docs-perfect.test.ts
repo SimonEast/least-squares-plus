@@ -59,7 +59,7 @@ function parseRuntimeExportsFromIndex(source: string): string[] {
  * - link:\s*'([^']+)'               : captures each single-quoted route link
  */
 function extractSidebarLinks(configSource: string): string[] {
-  const sidebarMatch = configSource.match(/sidebar:\s*\[([\s\S]*?)\n\s*\],/);
+  const sidebarMatch = configSource.match(/    sidebar:\s*\[([\s\S]*?)\n    \],/);
   if (!sidebarMatch) return [];
   const links: string[] = [];
   for (const match of sidebarMatch[1].matchAll(/link:\s*['"]([^'"]+)['"]/g)) {
@@ -229,7 +229,7 @@ describe('/perfect-docs automated checks (VitePress)', () => {
     expect(apiMd).not.toMatch(/\bv0\.1\b/);
   });
 
-  test('docs/.vitepress/config.mts defines a top-nav Learn dropdown with Start & Guides and Concepts groups', () => {
+  test('docs/.vitepress/config.mts defines a top-nav Learn dropdown with Start & Guides, Concepts, and Behind the Math groups', () => {
     const configSource = readFileSync(VITEPRESS_CONFIG, 'utf8');
     const navMatch = configSource.match(/    nav:\s*\[([\s\S]*?)\n    \],/);
     expect(navMatch, 'Expected nav array in config.mts').not.toBeNull();
@@ -238,6 +238,12 @@ describe('/perfect-docs automated checks (VitePress)', () => {
     expect(navBlock).toContain("text: 'Learn'");
     expect(navBlock).toContain("text: 'Start & Guides'");
     expect(navBlock).toContain("text: 'Concepts'");
+    expect(navBlock).toContain("text: 'Behind the Math'");
+
+    // Behind the Math must appear after Concepts inside the Learn dropdown
+    expect(navBlock.indexOf("text: 'Behind the Math'")).toBeGreaterThan(
+      navBlock.indexOf("text: 'Concepts'"),
+    );
 
     const expectedLinks = [
       '/start-web.html',
@@ -251,9 +257,69 @@ describe('/perfect-docs automated checks (VitePress)', () => {
       '/learn-curves.html',
       '/learn-surveying.html',
       '/learn-shapes.html',
+      '/math-bell-curve.html',
+      '/math-matrices.html',
+      '/math-solving-linear.html',
+      '/math-linearization.html',
+      '/math-iterations.html',
+      '/math-robust-diagnostics.html',
     ];
     for (const link of expectedLinks) {
       expect(navBlock, `Learn dropdown missing link ${link}`).toContain(link);
+    }
+  });
+
+  test('Behind the Math Articles 1-6 exist, appear in sidebar between Guides and Reference, and link forward cleanly', () => {
+    const mathPages = [
+      'math-bell-curve.md',
+      'math-matrices.md',
+      'math-solving-linear.md',
+      'math-linearization.md',
+      'math-iterations.md',
+      'math-robust-diagnostics.md',
+    ];
+    for (const page of mathPages) {
+      const fullPath = resolve(DOCS_DIR, page);
+      expect(existsSync(fullPath), `Missing docs/${page}`).toBe(true);
+      const md = readFileSync(fullPath, 'utf8');
+      expect(md, `docs/${page} should not use the phrase "Plain English"`).not.toMatch(/plain english/i);
+    }
+
+    const configSource = readFileSync(VITEPRESS_CONFIG, 'utf8');
+    const sidebarMatch = configSource.match(/    sidebar:\s*\[([\s\S]*?)\n    \],/);
+    expect(sidebarMatch, 'Expected sidebar array in config.mts').not.toBeNull();
+    const sidebarBlock = sidebarMatch![1];
+
+    const guidesIdx = sidebarBlock.indexOf("text: 'Guides'");
+    const mathIdx = sidebarBlock.indexOf("text: 'Behind the Math'");
+    const refIdx = sidebarBlock.indexOf("text: 'Reference'");
+    expect(mathIdx, 'Expected Behind the Math group in sidebar').toBeGreaterThan(-1);
+    expect(mathIdx).toBeGreaterThan(guidesIdx);
+    expect(mathIdx).toBeLessThan(refIdx);
+
+    const mathLinks = mathPages.map((p) => `/${p.replace(/\.md$/, '.html')}`);
+    let lastPos = mathIdx;
+    for (const link of mathLinks) {
+      const pos = sidebarBlock.indexOf(link, mathIdx);
+      expect(pos, `Sidebar Behind the Math missing or misordered link ${link}`).toBeGreaterThan(lastPos);
+      lastPos = pos;
+    }
+
+    // Article 3 links forward to Article 4
+    const article3 = readFileSync(resolve(DOCS_DIR, 'math-solving-linear.md'), 'utf8');
+    expect(article3).toContain('./math-linearization.html');
+  });
+
+  test('Learn pages include gentle cross-links to matching Behind the Math articles', () => {
+    const crossLinks: Array<[string, string]> = [
+      ['learn-why.md', './math-bell-curve.html'],
+      ['learn-core.md', './math-iterations.html'],
+      ['learn-loss.md', './math-robust-diagnostics.html'],
+      ['learn-surveying.md', './math-linearization.html'],
+    ];
+    for (const [file, target] of crossLinks) {
+      const md = readFileSync(resolve(DOCS_DIR, file), 'utf8');
+      expect(md, `Expected gentle cross-link ${target} in docs/${file}`).toContain(target);
     }
   });
 

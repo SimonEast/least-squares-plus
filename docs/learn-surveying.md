@@ -164,3 +164,5 @@ Yes. In [`adjustNetwork`](./api.html#adjustNetwork), both `bearing` and `distanc
 ::: tip See it on real problems
 Check [Real-World Case Studies](./guide-cases.html) for property loop closures and blunder hunting — or continue to [6. Triangles & Rigid Fit](./learn-shapes.html).
 :::
+
+*Curious how curved **Bearings** and distances get straightened each round?* Read [Behind the Math 4: Straightening Curves](./math-linearization.html).

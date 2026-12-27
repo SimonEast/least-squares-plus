@@ -53,6 +53,17 @@ export default defineConfig({
               { text: 'Triangles & Fencelines', link: '/learn-shapes.html' },
             ],
           },
+          {
+            text: 'Behind the Math',
+            items: [
+              { text: '1. Why Squaring Works', link: '/math-bell-curve.html' },
+              { text: '2. Do You Really Need Matrices?', link: '/math-matrices.html' },
+              { text: '3. Solving Flat Problems', link: '/math-solving-linear.html' },
+              { text: '4. Straightening Curves', link: '/math-linearization.html' },
+              { text: '5. Taking Safe Steps', link: '/math-iterations.html' },
+              { text: '6. Outliers & Locked Values', link: '/math-robust-diagnostics.html' },
+            ],
+          },
         ],
       },
       { text: 'API Reference', link: '/api.html' },
@@ -87,6 +98,17 @@ export default defineConfig({
             text: 'Using Least Squares in Surveying',
             link: '/using-least-squares-in-surveying.html',
           },
+        ],
+      },
+      {
+        text: 'Behind the Math',
+        items: [
+          { text: '1. Why Squaring Works', link: '/math-bell-curve.html' },
+          { text: '2. Do You Really Need Matrices?', link: '/math-matrices.html' },
+          { text: '3. Solving Flat Problems', link: '/math-solving-linear.html' },
+          { text: '4. Straightening Curves', link: '/math-linearization.html' },
+          { text: '5. Taking Safe Steps', link: '/math-iterations.html' },
+          { text: '6. Outliers & Locked Values', link: '/math-robust-diagnostics.html' },
         ],
       },
       {
