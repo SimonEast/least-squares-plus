@@ -46,6 +46,15 @@ For example, compare three runs of [`adjustRightTriangle`](./api.html#adjustrigh
 
 Notice the third row: giving `b` ten times more wiggle room than `a` lets `b` absorb almost the entire adjustment while `a` barely moves.
 
+<figure class="docs-figure-wrap">
+  <DocsVisual name="triangle-tolerance" />
+  <figcaption>
+
+**Try it:** Drag the **Tolerance** sliders for sides `a` and `b`, or lock diagonal `c` (`tolerance: 0`). The bar chart on the right shows how much each side shifts (its **Residual**) in metres and millimetres.
+
+  </figcaption>
+</figure>
+
 ::: details Does Tolerance have to be exact?
 Only the **ratios** between your Tolerances change the adjusted values. Setting Tolerances to `0.1` and `0.2` produces the exact same adjusted sides as `1` and `2`. Using real units (like metres or degrees) keeps the solver's final `cost` meaningful and helps Huber's cutoff behave properly, which you will meet in [3. L2 vs L1 vs Huber](./learn-loss.html).
 :::

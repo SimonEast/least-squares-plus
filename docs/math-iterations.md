@@ -40,6 +40,15 @@ On every round, the solver tries a candidate step and checks whether the total w
      - **Much smaller drop than predicted:** the curve is bending sharply here, so **tighten the leash** (grow `λ`) to stay cautious.
      - **Moderately close:** keep the leash length unchanged.
 
+<figure class="docs-figure-wrap">
+  <DocsVisual name="lm-damping-leash" />
+  <figcaption>
+
+**Try it:** Drag the damping `λ` slider from `0.001` (loose leash) to `100` (tight leash). A small `λ` steps straight across the curved valley and raises the total error (**Overshoot ↑**). A larger `λ` shortens the step and steers it downhill (**Accepted ↓**).
+
+  </figcaption>
+</figure>
+
 ::: details Exact damping rules and matrix equivalence (`(J_wᵀ J_w + λ D²) Δp = -J_wᵀ r_w`)
 Let $J_w = T^{-1} J \in \mathbb{R}^{m \times n}$ be the weighted Jacobian and $r_w = T^{-1} r \in \mathbb{R}^m$ be the weighted **Residual** vector, with internal objective $F(p) = \frac{1}{2}\|r_w(p)\|_2^2$.
 
