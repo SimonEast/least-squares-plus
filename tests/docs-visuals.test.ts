@@ -262,4 +262,158 @@ describe('docs interactive SVG visuals (docs-visuals.js)', () => {
     expect(source).not.toMatch(/\bnew\s+Function\s*\(/);
     expect(source).not.toMatch(/from\s+['"]node:/);
   });
+
+  test.each([
+    ['bell-curve-weights'],
+    ['taylor-zoom'],
+    ['zigzag-vs-matrix'],
+  ])('%s uses unified card border, radius, and muted label color', (kind) => {
+    const figure = mountSingleVisual(kind);
+    const svg = assertStrictSvg(figure);
+    const style = svg.getAttribute('style') ?? '';
+    expect(style).toContain('border:1px solid #d8dfda');
+    expect(style).toContain('border-radius:10px');
+    expect(style).toContain('Roboto');
+    expect(new XMLSerializer().serializeToString(svg)).toContain('#526159');
+  });
+
+  test('loss-slider uses distinct non-duplicate colors, dashed Huber, and target ring at (4, 9.0)', () => {
+    const figure = mountSingleVisual('loss-slider');
+    const svg = assertStrictSvg(figure);
+
+    const l2Line = svg.querySelector('[data-role="curve-l2"]');
+    const huberLine = svg.querySelector('[data-role="curve-huber"]');
+    const l1Line = svg.querySelector('[data-role="curve-l1"]');
+    const outlierDot = svg.querySelector('[data-role="outlier-point"]');
+    const targetRing = svg.querySelector('[data-role="target-ring"]');
+
+    expect(l2Line).not.toBeNull();
+    expect(huberLine).not.toBeNull();
+    expect(l1Line).not.toBeNull();
+    expect(outlierDot).not.toBeNull();
+    expect(targetRing).not.toBeNull();
+
+    const l2Color = l2Line!.getAttribute('stroke')?.toLowerCase();
+    const huberColor = huberLine!.getAttribute('stroke')?.toLowerCase();
+    const l1Color = l1Line!.getAttribute('stroke')?.toLowerCase();
+    const outlierColor = outlierDot!.getAttribute('fill')?.toLowerCase();
+
+    // Every series/marker must have a unique color (no duplicate red)
+    const uniqueColors = new Set([l2Color, huberColor, l1Color, outlierColor]);
+    expect(uniqueColors.size).toBe(4);
+    expect(huberLine!.getAttribute('stroke-dasharray')).toBeTruthy();
+    expect(targetRing!.getAttribute('fill')).toBe('none');
+  });
+
+  test('bell-curve-weights shows compact legend, Y-axis captions, and flips tight-tolerance callout left', () => {
+    const figure = mountSingleVisual('bell-curve-weights');
+    const svg = assertStrictSvg(figure);
+    const legend = svg.querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    expect(legend!.textContent).toContain('Active tol');
+    expect(legend!.textContent).toContain('Ref 0.25 m');
+    expect(legend!.textContent).toContain('Sample r = +0.20 m');
+
+    const text = svg.textContent ?? '';
+    expect(text).toContain('density');
+    expect(text).toContain('penalty');
+
+    // Tight tolerance (0.05) should keep capped callout anchored to the left
+    const slider = figure.querySelector('input[type="range"]') as HTMLInputElement;
+    slider.value = '0.05';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const tightSvg = assertStrictSvg(figure);
+    const callout = tightSvg.querySelector('[data-role="penalty-callout"]');
+    expect(callout).not.toBeNull();
+    expect(callout!.getAttribute('text-anchor')).toBe('end');
+  });
+
+  test('taylor-zoom includes top legend, crosshairs through (1, 1), axis labels, and inset gap bar', () => {
+    const figure = mountSingleVisual('taylor-zoom');
+    const svg = assertStrictSvg(figure);
+    const legend = svg.querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    expect(legend!.textContent).toContain('y = x²');
+    expect(legend!.textContent).toContain('tangent y = 2x - 1');
+    expect(legend!.textContent).toContain('gap');
+
+    expect(svg.querySelectorAll('[data-role="crosshair"]').length).toBe(2);
+    const gapBar = svg.querySelector('[data-role="gap-bar"]');
+    expect(gapBar).not.toBeNull();
+    // Gap bar should be inset by at least 6px from the right border of the plot (640 - 64 = 576)
+    expect(Number(gapBar!.getAttribute('x1'))).toBeLessThanOrEqual(570);
+  });
+
+  test('degree-slider draws true parabola and vertical guide at x = 0.5 with marker', () => {
+    const figure = mountSingleVisual('degree-slider');
+    const svg = assertStrictSvg(figure);
+    const trueCurve = svg.querySelector('[data-role="true-curve"]');
+    const guideLine = svg.querySelector('[data-role="guide-line"]');
+    const trueMarker = svg.querySelector('[data-role="true-marker"]');
+
+    expect(trueCurve).not.toBeNull();
+    expect(trueCurve!.getAttribute('stroke-dasharray')).toBeTruthy();
+    expect(guideLine).not.toBeNull();
+    expect(trueMarker).not.toBeNull();
+  });
+
+  test('traverse-closure includes Misclosure in legend, leg arrows, and magnified shift vectors', () => {
+    const figure = mountSingleVisual('traverse-closure');
+    const svg = assertStrictSvg(figure);
+
+    const legend = svg.querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    expect(legend!.textContent).toContain('Misclosure');
+    expect(svg.querySelectorAll('[data-role="leg-arrow"]').length).toBe(4);
+    // Only the 3 moving stations (B, C, D) get blue shift arrows; A_end → A is shown by misclosure
+    expect(svg.querySelectorAll('[data-role="shift-vector"]').length).toBe(3);
+    expect(svg.querySelector('[data-role="scale-badge"]')?.textContent ?? '').toMatch(/Shifts\s*×\d+/);
+  });
+
+  test('rigid-fenceline shows unique legend colors, clear P3 offset label, and truthful ×4 shift indicators', () => {
+    const figure = mountSingleVisual('rigid-fenceline');
+    const svg = assertStrictSvg(figure);
+
+    const legend = svg.querySelector('[aria-label="Legend"]');
+    expect(legend).not.toBeNull();
+    expect(legend!.textContent).toContain('Title plan');
+    expect(legend!.textContent).toContain('Fitted pegs');
+    expect(legend!.textContent).toContain('Bumped peg');
+    expect(legend!.textContent).toContain('P3 offset');
+    expect(legend!.textContent).toContain('Shift ×4');
+
+    // Collect every swatch color inside the legend (lines, circles, polygons) and verify zero duplicates / zero near-red duplicates
+    const swatchColors = Array.from(legend!.querySelectorAll('line, circle, polygon'))
+      .map((el) => (el.getAttribute('stroke') || el.getAttribute('fill') || '').toLowerCase())
+      .filter((c) => c && c !== 'none');
+    const uniqueSwatchColors = new Set(swatchColors);
+    // Expect 5 distinct items: muted gray, teal, bright red, amber, cobalt blue
+    expect(uniqueSwatchColors.size).toBe(5);
+    expect(uniqueSwatchColors.has('#b42318')).toBe(false);
+    expect(uniqueSwatchColors.has('#dc2626')).toBe(true);
+    expect(uniqueSwatchColors.has('#d97706')).toBe(true);
+
+    // Confirm on-chart misclosure/P3 offset line matches the non-red amber swatch
+    expect(svg.querySelector('[data-role="misclosure"]')?.getAttribute('stroke')?.toLowerCase()).toBe('#d97706');
+
+    const badge = svg.querySelector('[data-role="scale-badge"]');
+    expect(badge).not.toBeNull();
+    expect(badge!.textContent).toBe('Peg shifts ×4');
+    expect(svg.querySelectorAll('[data-role="shift-vector"]').length).toBeGreaterThanOrEqual(3);
+    expect(svg.querySelectorAll('[data-role="offset-bar"]').length).toBe(4);
+    expect(svg.querySelector('[data-role="offset-strip"]')?.textContent ?? '').toContain('0 – 2.00 m uniform bar scale');
+  });
+
+  test('zigzag-vs-matrix labels equal-error contours, numbers steps 1-3, and adds jump arrowhead', () => {
+    const figure = mountSingleVisual('zigzag-vs-matrix');
+    const svg = assertStrictSvg(figure);
+    const text = svg.textContent ?? '';
+    expect(text).toContain('equal-error contours');
+    expect(svg.querySelectorAll('[data-role="step-label"]').length).toBeGreaterThanOrEqual(3);
+
+    const matrixBtn = figure.querySelector('button[data-mode="matrix"]') as HTMLButtonElement;
+    matrixBtn.click();
+    const matrixSvg = assertStrictSvg(figure);
+    expect(matrixSvg.querySelector('[data-role="jump-arrow"]')).not.toBeNull();
+  });
 });

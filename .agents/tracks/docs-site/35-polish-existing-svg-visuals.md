@@ -1,6 +1,6 @@
 # 35 — Polish Existing 7 SVG Diagrams, Fix Legend Colors & Magnify Tiny Movements
 
-- **Status:** ready
+- **Status:** resolved
 - **Type:** docs
 - **Review:** auto
 - **Track:** docs-site
@@ -26,13 +26,47 @@ Neaten up all 7 existing `<DocsVisual />` SVG diagrams in `docs/playground/docs-
    - Keep pure DOM/SVG creation (`zero innerHTML/eval`), strict XML 1.0 parsing (`DOMParser`, zero `<parsererror>`), zero `NaN`/`Infinity`, and verify distinct legend colors + new annotations/magnification readouts in `tests/docs-visuals.test.ts`.
 
 ## Acceptance Criteria
-- [ ] Zero duplicate red/near-red legend colors on any `<DocsVisual />` diagram.
-- [ ] Tiny adjustment movements on `traverse-closure` and `rigid-fenceline` are visibly magnified/indicated with clear labels so toggling options produces an obvious visual change.
-- [ ] All 7 existing `<DocsVisual />` diagrams have clean legends, non-overlapping labels, and unified card borders/typography.
-- [ ] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` all pass 100% with strict XML 1.0 valid SVGs.
+- [x] Zero duplicate red/near-red legend colors on any `<DocsVisual />` diagram.
+- [x] Tiny adjustment movements on `traverse-closure` and `rigid-fenceline` are visibly magnified/indicated with clear labels so toggling options produces an obvious visual change.
+- [x] All 7 existing `<DocsVisual />` diagrams have clean legends, non-overlapping labels, and unified card borders/typography.
+- [x] `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` all pass 100% with strict XML 1.0 valid SVGs.
 
 ## Completion checklist (do not skip)
-- [ ] TDD failing tests first at agreed seam (`testing.md`)
-- [ ] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
-- [ ] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
-- [ ] Set status per `Review:` tier (`auto` → `resolved`) & commit
+- [x] TDD failing tests first at agreed seam (`testing.md`)
+- [x] Update `## Changes made`, `## Steps to verify`, `## Code improvement opportunities`
+- [x] Run `/verify-simon` via `invoke_subagent` and record `Subagent ID` + `PASS`
+- [x] Set status per `Review:` tier (`auto` → `resolved`) & commit
+
+## Changes made [2026-12-28]
+- **Why:** Eliminate duplicate red colors across legends, unify card borders/typography across all 7 `<DocsVisual />` diagrams, declutter crowded labels, and make tiny adjustment movements unmistakably visible on screen.
+- **Special things to note:**
+  - `COLORS.danger` in `docs/playground/svg-plots.js` remains `#b42318` to preserve existing contracts in `tests/site-paste-and-plots.test.ts`; bright red `#dc2626` is passed explicitly via `point.color` / `station.color` for outlier markers and dots in `docs-visuals.js`.
+  - Pure SVG polygon arrowheads (`renderArrowHead` / `appendArrowHead`) are used instead of `<defs><marker>` so multiple SVGs on the same page can never suffer ID collisions.
+  - On `rigid-fenceline`, the magnified peg-offset bar strip extends the single `<svg>` `viewBox` downward (`640 × 428`) so `P1`–`P4` bars jump unmistakably when toggling `L2` vs `L1`, while keeping the 20 m × 10 m fenceline plan proportional.
+- **Change outline:**
+  - `docs/playground/svg-plots.js`: Added `renderArrowHead()`, `showArrows` leg direction arrowheads, `shiftVectors`, `scaleBadge`, misclosure label halo/offsets + optional `misclosure.color`, custom `station.color` & label offsets, `legendItems` + automatic `Misclosure` swatch in `renderPlanPlot()`; added `guides`, `markers`, `legendExtras`, `entry.opacity`, `pt.color`, and `data-role="outlier-point"` in `renderScatterPlot()`.
+  - `docs/playground/docs-visuals.js`: Updated `VISUAL_COLORS` (`l2: #2563eb`, `huber: #d97706`, `l1: #0f6b53`, `outlier: #dc2626`, `ref: #64748b`, `muted: #526159`, `danger: #b42318`); aligned `createSvgRoot()` border/radius/font stack with `svg-plots.js`; updated all 7 diagram mounters (`loss-slider`, `degree-slider`, `traverse-closure`, `rigid-fenceline`, `bell-curve-weights`, `zigzag-vs-matrix`, `taylor-zoom`). Post-Pass-1 fixes: changed `rigid-fenceline` `'P3 offset'` line/label/legend swatch to amber `#d97706`, added real `×4` magnified `shiftVectors` for `P1`/`P2`/`P4` with truthful `Peg shifts ×4` badge and `"Peg offset comparison (0 – 2.00 m uniform bar scale):"` subtitle, and dropped the redundant 4th overlapping `shiftVector` on fixed station `A` in `traverse-closure`.
+  - `tests/docs-visuals.test.ts`: Added 10 TDD assertions covering unified card styling, distinct non-duplicate colors in `loss-slider` and `rigid-fenceline` (5 unique swatches, zero `#b42318` duplicate red), legends, Y-axis captions, tight-tolerance callout flip, crosshairs, true parabola guide, leg arrows, exactly 3 moving-station shift vectors on `traverse-closure`, truthful `Peg shifts ×4` badge + uniform bar strip on `rigid-fenceline`, contour labels, step numbers, and jump arrowhead.
+
+## Verification brake
+- **2026-12-28 — Pass 1: FAIL** (`Subagent ID: c_fb15f763192b0271`):
+  - [x] `[style]` Duplicate near-red legend colors on `rigid-fenceline` (`#dc2626` vs `#b42318`) — changed `'P3 offset'` line, label, and legend swatch to amber `#d97706` and added legend-color uniqueness test.
+  - [x] `[spec]` Misleading `Offsets magnified ×20` badge and bar-strip subtitle on `rigid-fenceline` — added real `shiftMagnify = 4` `shiftVectors` for `P1`/`P2`/`P4` matching `Peg shifts ×4` badge and updated bar-strip subtitle to `"Peg offset comparison (0 – 2.00 m uniform bar scale):"`.
+  - [x] `[ui]` Redundant 4th `shiftVectors[3]` overlapping `misclosure` (`A_end → A`) on `traverse-closure` — removed so only moving stations `B`, `C`, `D` show blue shift arrows.
+- **2026-12-28 — Pass 2: PASS** (`Subagent ID: c_04f652eb84826b32`):
+  - `npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color`: **18/18 test files, 360/360 tests PASS**, strict XML 1.0 SVGs, zero `innerHTML`/`eval`, zero duplicate red legend colors across all 7 diagrams, truthful `Peg shifts ×4` badge & uniform bar strip verified.
+
+## Steps to verify
+1. Run `export PATH="/home/spark/.local/node22/bin:$PATH" && npm run typecheck && npm run build && npm run build:site && npx vitest run --no-color` — confirm all tests pass with strict XML 1.0 SVGs.
+2. Open the local VitePress site (`npm run serve`) and inspect each page:
+   - `learn-loss.html` (`loss-slider`): Confirm `L2` (blue dashed), `Huber` (amber dashed), `L1` (teal solid), and the outlier dot (bright red) all have distinct colors, and the hollow ring marks `(4, 9.0)`. Drag the slider from `9` to `25`.
+   - `learn-curves.html` (`degree-slider`): Confirm the faint dashed `y = 1 + x²` reference curve and the vertical dashed guide at `x = 0.5` with marker at `1.25` stay clearly visible as degree moves `1 → 6`.
+   - `learn-surveying.html` (`traverse-closure`): Confirm `Misclosure` appears in the legend, leg arrows follow `A → B → C → D → A`, blue magnified shift arrows close moving stations `B`, `C`, `D` (without overlapping `A_end → A`), `Shifts ×180` badge is shown, and the misclosure label sits clearly below the midpoint.
+   - `learn-shapes.html` (`rigid-fenceline`): Confirm the legend shows 5 distinct colors (`Title plan` muted gray, `Fitted pegs` teal, `Bumped peg` bright red, `P3 offset` amber, `Shift ×4` cobalt blue), `P3 offset` does not collide with `P3 (bumped)`, blue `×4` shift vectors match `Peg shifts ×4`, and toggling `L2` vs `L1` visibly shifts the `P1`–`P4` bars on the uniform `0 – 2.00 m` comparison strip.
+   - `math-bell-curve.html` (`bell-curve-weights`): Confirm the compact legend, `density` / `penalty` Y-axis captions, and slide tolerance to `0.05 m` to confirm the capped callout flips left (`text-anchor="end"`).
+   - `math-matrices.html` (`zigzag-vs-matrix`): Confirm `equal-error contours` label, numbered early steps `1`, `2`, `3`, and toggle to `2D grid jump` to confirm the arrowhead pointing into `(0, 0)`.
+   - `math-linearization.html` (`taylor-zoom`): Confirm top legend, faint crosshairs through `(1, 1)`, `x` / `y` labels, and amber gap bar inset from the right border.
+
+## Code improvement opportunities
+- Consider adding a lightweight shared `renderLegend()` helper in `svg-plots.js` / `docs-visuals.js` to avoid hand-calculating `x` offsets in `bell-curve-weights` and `taylor-zoom`.
+- Consider adding a small Playwright visual screenshot regression test for the 7 `<DocsVisual />` diagrams to catch label overlaps in real browser rendering beyond `happy-dom` XML checks.
