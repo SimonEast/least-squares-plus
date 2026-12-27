@@ -1440,7 +1440,7 @@
 }
 
 .api-page .vp-doc .api-entry > p.example {
-  margin: 10px 0 6px;
+  margin: 10px 0 10px;
   font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
