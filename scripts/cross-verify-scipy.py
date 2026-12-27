@@ -86,9 +86,11 @@ const out = {
     model: (x, [a, b, c]) => a * Math.exp(-b * x) + c,
   }),
 
-  // 6. Right triangle (locked hypotenuse & all free)
+  // 6. Right triangle (locked hypotenuse & all free, a-priori & a-posteriori)
   triLocked: adjustRightTriangle(input.triLocked),
   triFree: adjustRightTriangle(input.triFree),
+  triFreePost: adjustRightTriangle(input.triFree, { covarianceScale: 'a-posteriori', confidence: 0.99 }),
+  triLockedPost: adjustRightTriangle(input.triLocked, { covarianceScale: 'a-posteriori', confidence: 0.95 }),
 
   // 7. Closed traverse (absolute, proportional, lockBearings) & multi-loop network
   traverseAbs: adjustTraverse(input.traverse.legs, { startPoint: input.traverse.startPoint }),
@@ -887,6 +889,110 @@ def main() -> None:
         "reference": f"NumPy hat matrix diag(JCJᵀ) [NumPy {np.__version__}]",
         "max_delta": delta,
         "detail": f"{len(res_free)} obs, max_delta={delta:.3e}",
+    })
+
+    # ---- 10. End-to-end adjustRightTriangle() stats (all-free, locked-c, a-posteriori) ----
+    # 10a. All-free right triangle
+    tf_in = inputs["triFree"]
+    tf_lsp = lsp["triFree"]
+    tf_post = lsp["triFreePost"]
+    ta = float(tf_lsp["values"]["a"])
+    tb = float(tf_lsp["values"]["b"])
+    tc = float(tf_lsp["values"]["c"])
+    t_tols = np.array([tf_in["a"]["tolerance"], tf_in["b"]["tolerance"], tf_in["c"]["tolerance"]], dtype=float)
+    t_obs = np.array([tf_in["a"]["value"], tf_in["b"]["value"], tf_in["c"]["value"]], dtype=float)
+    t_res = np.array([ta, tb, tc]) - t_obs
+    J_raw_free = np.array([
+        [1.0, 0.0],
+        [0.0, 1.0],
+        [ta / tc, tb / tc],
+    ], dtype=float)
+    J_w_free = J_raw_free / t_tols[:, None]
+    cov_free_ref = np.linalg.inv(J_w_free.T @ J_w_free)
+    se_free_ref = np.sqrt(np.diag(J_raw_free @ cov_free_ref @ J_raw_free.T))
+    cost_free_ref = float(np.sum((t_res / t_tols) ** 2))
+    df_free_ref = 1
+    vf_free_ref = cost_free_ref / df_free_ref
+    s0_free_ref = math.sqrt(vf_free_ref)
+    hat_free = np.diag(J_w_free @ cov_free_ref @ J_w_free.T)
+    red_free_ref = np.clip(1.0 - hat_free, 0.0, 1.0)
+    w_free_ref = t_res / (t_tols * np.sqrt(red_free_ref))
+
+    tf_deltas = [
+        abs(tf_lsp["stats"]["varianceFactor"] - vf_free_ref),
+        abs(tf_lsp["stats"]["sigma0"] - s0_free_ref),
+        abs(tf_lsp["stats"]["chiSquare"]["pValue"] - float(chi2.sf(cost_free_ref, df_free_ref))),
+        abs(tf_lsp["stats"]["chiSquare"]["lowerBound"] - float(chi2.ppf(0.025, df_free_ref))),
+        abs(tf_lsp["stats"]["chiSquare"]["upperBound"] - float(chi2.ppf(0.975, df_free_ref))),
+        abs(tf_lsp["stats"]["standardErrors"]["a"] - float(se_free_ref[0])),
+        abs(tf_lsp["stats"]["standardErrors"]["b"] - float(se_free_ref[1])),
+        abs(tf_lsp["stats"]["standardErrors"]["c"] - float(se_free_ref[2])),
+        abs(tf_lsp["redundancyNumbers"]["a"] - float(red_free_ref[0])),
+        abs(tf_lsp["redundancyNumbers"]["b"] - float(red_free_ref[1])),
+        abs(tf_lsp["redundancyNumbers"]["c"] - float(red_free_ref[2])),
+        abs(tf_lsp["wTests"]["a"] - float(w_free_ref[0])),
+        abs(tf_lsp["wTests"]["b"] - float(w_free_ref[1])),
+        abs(tf_lsp["wTests"]["c"] - float(w_free_ref[2])),
+        abs(tf_post["stats"]["standardErrors"]["a"] - float(se_free_ref[0] * s0_free_ref)),
+        abs(tf_post["stats"]["standardErrors"]["b"] - float(se_free_ref[1] * s0_free_ref)),
+        abs(tf_post["stats"]["standardErrors"]["c"] - float(se_free_ref[2] * s0_free_ref)),
+        abs(tf_post["stats"]["chiSquare"]["lowerBound"] - float(chi2.ppf(0.005, df_free_ref))),
+        abs(tf_post["stats"]["chiSquare"]["upperBound"] - float(chi2.ppf(0.995, df_free_ref))),
+    ]
+    delta = max(tf_deltas)
+    results.append({
+        "domain": "triFreeStats (E2E)",
+        "reference": f"NumPy/SciPy exact Gauss-Newton [NumPy {np.__version__}]",
+        "max_delta": delta,
+        "detail": f"vf/sigma0/chi2/SE/red/w/a-posteri, max_delta={delta:.3e}",
+    })
+
+    # 10b. Locked-hypotenuse right triangle (exact null-space constrained covariance)
+    tl_in = inputs["triLocked"]
+    tl_lsp = lsp["triLocked"]
+    tl_post = lsp["triLockedPost"]
+    la = float(tl_lsp["values"]["a"])
+    lb = float(tl_lsp["values"]["b"])
+    lc = float(tl_lsp["values"]["c"])
+    lt_tols = np.array([tl_in["a"]["tolerance"], tl_in["b"]["tolerance"]], dtype=float)
+    lt_obs = np.array([tl_in["a"]["value"], tl_in["b"]["value"]], dtype=float)
+    lt_res = np.array([la, lb]) - lt_obs
+    J_free_lk = np.diag(1.0 / lt_tols)
+    C_lk = np.array([[la / lc, lb / lc]], dtype=float)
+    _, _, vt_lk = np.linalg.svd(C_lk, full_matrices=True)
+    Z_lk = vt_lk[1:].T
+    Jz_lk = J_free_lk @ Z_lk
+    cov_lk_ref = Z_lk @ np.linalg.inv(Jz_lk.T @ Jz_lk) @ Z_lk.T
+    J_raw_lk = np.array([[1.0, 0.0], [0.0, 1.0], [la / lc, lb / lc]], dtype=float)
+    se_lk_ref = np.sqrt(np.maximum(0.0, np.diag(J_raw_lk @ cov_lk_ref @ J_raw_lk.T)))
+    cost_lk_ref = float(np.sum((lt_res / lt_tols) ** 2))
+    vf_lk_ref = cost_lk_ref / 1.0
+    s0_lk_ref = math.sqrt(vf_lk_ref)
+    hat_lk = np.diag(J_free_lk @ cov_lk_ref @ J_free_lk.T)
+    red_lk_ref = np.clip(1.0 - hat_lk, 0.0, 1.0)
+    w_lk_ref = lt_res / (lt_tols * np.sqrt(red_lk_ref))
+
+    tl_deltas = [
+        abs(tl_lsp["stats"]["varianceFactor"] - vf_lk_ref),
+        abs(tl_lsp["stats"]["sigma0"] - s0_lk_ref),
+        abs(tl_lsp["stats"]["standardErrors"]["a"] - float(se_lk_ref[0])),
+        abs(tl_lsp["stats"]["standardErrors"]["b"] - float(se_lk_ref[1])),
+        abs(tl_lsp["stats"]["standardErrors"]["c"] - float(se_lk_ref[2])),
+        abs(tl_lsp["redundancyNumbers"]["a"] - float(red_lk_ref[0])),
+        abs(tl_lsp["redundancyNumbers"]["b"] - float(red_lk_ref[1])),
+        abs(tl_lsp["wTests"]["a"] - float(w_lk_ref[0])),
+        abs(tl_lsp["wTests"]["b"] - float(w_lk_ref[1])),
+        abs(tl_post["stats"]["standardErrors"]["a"] - float(se_lk_ref[0] * s0_lk_ref)),
+        abs(tl_post["stats"]["standardErrors"]["b"] - float(se_lk_ref[1] * s0_lk_ref)),
+    ]
+    assert tl_lsp["redundancyNumbers"]["c"] is None, "locked c redundancyNumber must be None"
+    assert tl_lsp["wTests"]["c"] is None, "locked c wTest must be None"
+    delta = max(tl_deltas)
+    results.append({
+        "domain": "triLockedStats (E2E)",
+        "reference": f"SVD null-space Z(ZᵀJᵀJZ)⁻¹Zᵀ [NumPy {np.__version__}]",
+        "max_delta": delta,
+        "detail": f"vf/sigma0/SE/red/w/a-posteri, locked c=null, max_delta={delta:.3e}",
     })
 
     if emit_json:

@@ -32,6 +32,7 @@ export type {
 export { adjustRightTriangle } from './triangles.js';
 export type {
   RightTriangleInput,
+  RightTriangleNullableValues,
   RightTriangleResult,
   RightTriangleValues,
 } from './triangles.js';
@@ -61,3 +62,10 @@ export type {
   SolverOptions,
   StopReason,
 } from './core/solver.js';
+
+export type {
+  AdjustmentStats,
+  ChiSquareTestResult,
+  CovarianceScale,
+  ErrorEllipse2D,
+} from './core/stats.js';

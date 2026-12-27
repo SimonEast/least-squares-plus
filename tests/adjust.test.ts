@@ -237,4 +237,79 @@ describe('adjust()', () => {
     );
     expect(allFreeLocked.standardizedResiduals).toEqual([0, 0, expect.closeTo(-1, 12)]);
   });
+
+  test('returns additive stats, redundancyNumbers, and wTests for free and locked cases', () => {
+    // All free right triangle: 3 measurements, 2 params -> df = 1
+    const free = adjust(
+      [
+        { value: 3.0, tolerance: 0.1 },
+        { value: 4.1, tolerance: 0.1 },
+        { value: 5.0, tolerance: 0.1 },
+      ],
+      ([a, b]) => Math.hypot(a!, b!),
+    );
+
+    expect(free.stats).toBeDefined();
+    expect(free.stats!.degreesOfFreedom).toBe(1);
+    expect(free.stats!.covarianceScale).toBe('a-priori');
+    expect(free.stats!.varianceFactor).toBeCloseTo(free.cost, 12);
+    expect(free.stats!.sigma0).toBeCloseTo(Math.sqrt(free.cost), 12);
+    expect(free.stats!.chiSquare?.degreesOfFreedom).toBe(1);
+    expect(free.stats!.standardErrors).toHaveLength(3);
+    expect(free.redundancyNumbers).toHaveLength(3);
+    expect(free.wTests).toHaveLength(3);
+
+    const sumRed = (free.redundancyNumbers as number[]).reduce((acc, r) => acc + r, 0);
+    expect(sumRed).toBeCloseTo(1, 10);
+
+    // Locked derived hypotenuse: exact constrained covariance with 0 error on c
+    const lockedC = adjust(
+      [
+        { value: 3.0, tolerance: 0.1 },
+        { value: 4.1, tolerance: 0.1 },
+        { value: 5.0, tolerance: 0 },
+      ],
+      ([a, b]) => Math.hypot(a!, b!),
+    );
+    expect(lockedC.stats!.degreesOfFreedom).toBe(1);
+    expect(lockedC.stats!.standardErrors![2]).toBeCloseTo(0, 10);
+    expect(lockedC.redundancyNumbers![2]).toBeNull();
+    expect(lockedC.wTests![2]).toBeNull();
+    expect((lockedC.redundancyNumbers![0] as number) + (lockedC.redundancyNumbers![1] as number)).toBeCloseTo(1, 10);
+
+    // Locked leading free input: 0 std error, null redundancy/wTest at index 0
+    const lockedA = adjust(
+      [
+        { value: 3.0, tolerance: 0 },
+        { value: 4.1, tolerance: 0.1 },
+        { value: 5.0, tolerance: 0.1 },
+      ],
+      ([a, b]) => Math.hypot(a!, b!),
+    );
+    expect(lockedA.stats!.degreesOfFreedom).toBe(1);
+    expect(lockedA.stats!.standardErrors![0]).toBe(0);
+    expect(lockedA.redundancyNumbers![0]).toBeNull();
+    expect(lockedA.wTests![0]).toBeNull();
+
+    // All free inputs locked (early return branch)
+    const allLocked = adjust(
+      [
+        { value: 3, tolerance: 0 },
+        { value: 4, tolerance: 0 },
+        { value: 5.1, tolerance: 0.1 },
+      ],
+      ([a, b]) => Math.hypot(a!, b!),
+    );
+    expect(allLocked.stats!.degreesOfFreedom).toBe(1);
+    expect(allLocked.stats!.varianceFactor).toBeCloseTo(1, 12);
+    expect(allLocked.stats!.standardErrors).toEqual([0, 0, 0]);
+    expect(allLocked.redundancyNumbers).toEqual([null, null, 1]);
+    expect(allLocked.wTests).toEqual([null, null, expect.closeTo(-1, 12)]);
+
+    // L1 omits Gaussian stats
+    const l1 = adjust([3.0, 4.1, 5.0], ([a, b]) => Math.hypot(a!, b!), { loss: 'l1' });
+    expect(l1.stats).toEqual({ degreesOfFreedom: 1 });
+    expect(l1.redundancyNumbers).toEqual([null, null, null]);
+    expect(l1.wTests).toEqual([null, null, null]);
+  });
 });

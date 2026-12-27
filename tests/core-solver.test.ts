@@ -299,4 +299,129 @@ describe('solveLeastSquares()', () => {
       }),
     ).toThrow('Locked measurement');
   });
+
+  test.each([
+    ['invalid covarianceScale', { covarianceScale: 'invalid' as 'a-priori' }, 'covarianceScale'],
+    ['confidence 0', { confidence: 0 }, 'confidence'],
+    ['confidence 1', { confidence: 1 }, 'confidence'],
+    ['confidence negative', { confidence: -0.5 }, 'confidence'],
+    ['confidence > 1', { confidence: 1.5 }, 'confidence'],
+    ['confidence NaN', { confidence: Number.NaN }, 'confidence'],
+  ])('throws clear error for invalid stats option: %s', (_label, options, expected) => {
+    expect(() =>
+      solveLeastSquares({
+        initialParams: [1],
+        measurements: [1, 1],
+        tolerances: [0.1, 0.1],
+        predict: ([x]) => [x!, x!],
+        options,
+      }),
+    ).toThrow(expected);
+  });
+
+  test('computes L2 stats, chi-square, covariance, redundancyNumbers, and wTests', () => {
+    // Weighted mean of 4 measurements of a single unknown x with equal sigma = 0.1
+    const ys = [10.0, 10.1, 9.9, 10.2];
+    const tol = 0.1;
+    const result = solveLeastSquares({
+      initialParams: [10],
+      measurements: ys,
+      tolerances: ys.map(() => tol),
+      predict: ([x]) => ys.map(() => x!),
+    });
+
+    expect(result.stats).toBeDefined();
+    expect(result.stats!.degreesOfFreedom).toBe(3);
+    expect(result.stats!.covarianceScale).toBe('a-priori');
+    expect(result.stats!.varianceFactor).toBeCloseTo(result.cost / 3, 12);
+    expect(result.stats!.sigma0).toBeCloseTo(Math.sqrt(result.cost / 3), 12);
+    expect(result.stats!.chiSquare?.degreesOfFreedom).toBe(3);
+    expect(result.stats!.chiSquare?.confidence).toBe(0.95);
+    expect(result.stats!.chiSquare?.statistic).toBeCloseTo(result.cost, 12);
+    // Exact variance of mean of 4 independent obs: sigma^2 / 4 = 0.01 / 4 = 0.0025
+    expect(result.stats!.covariance?.[0]?.[0]).toBeCloseTo(0.0025, 12);
+    expect(result.stats!.standardErrors?.[0]).toBeCloseTo(0.05, 12);
+
+    // Leverage h_i = 1/4, redundancy r_i = 3/4 = 0.75 for every observation
+    expect(result.redundancyNumbers).toHaveLength(4);
+    expect(result.wTests).toHaveLength(4);
+    for (let i = 0; i < 4; i += 1) {
+      expect(result.redundancyNumbers![i]).toBeCloseTo(0.75, 12);
+      const expectedW = result.residuals[i]! / (tol * Math.sqrt(0.75));
+      expect(result.wTests![i]).toBeCloseTo(expectedW, 12);
+    }
+
+    // A-posteriori scaling multiplies covariance by varianceFactor and standardErrors by sigma0
+    const post = solveLeastSquares({
+      initialParams: [10],
+      measurements: ys,
+      tolerances: ys.map(() => tol),
+      predict: ([x]) => ys.map(() => x!),
+      options: { covarianceScale: 'a-posteriori', confidence: 0.99 },
+    });
+    expect(post.stats!.covarianceScale).toBe('a-posteriori');
+    expect(post.stats!.chiSquare?.confidence).toBe(0.99);
+    expect(post.stats!.covariance?.[0]?.[0]).toBeCloseTo(
+      0.0025 * post.stats!.varianceFactor!,
+      12,
+    );
+    expect(post.stats!.standardErrors?.[0]).toBeCloseTo(0.05 * post.stats!.sigma0!, 10);
+    // Redundancy and Baarda wTest always use a-priori covariance
+    expect(post.redundancyNumbers![0]).toBeCloseTo(0.75, 10);
+    expect(post.wTests![0]).toBeCloseTo(result.wTests![0]!, 10);
+  });
+
+  test('omits Gaussian stats for L1/Huber losses and handles df === 0 cleanly', () => {
+    const l1 = solveLeastSquares({
+      initialParams: [10],
+      measurements: [10.0, 10.1, 9.9, 10.2],
+      tolerances: [0.1, 0.1, 0.1, 0.1],
+      predict: ([x]) => [x!, x!, x!, x!],
+      options: { loss: 'l1' },
+    });
+    expect(l1.stats).toEqual({ degreesOfFreedom: 3 });
+    expect(l1.redundancyNumbers).toEqual([null, null, null, null]);
+    expect(l1.wTests).toEqual([null, null, null, null]);
+
+    const huber = solveLeastSquares({
+      initialParams: [10],
+      measurements: [10.0, 10.1, 9.9, 10.2],
+      tolerances: [0.1, 0.1, 0.1, 0.1],
+      predict: ([x]) => [x!, x!, x!, x!],
+      options: { loss: { type: 'huber', k: 1.345 } },
+    });
+    expect(huber.stats).toEqual({ degreesOfFreedom: 3 });
+    expect(huber.redundancyNumbers).toEqual([null, null, null, null]);
+    expect(huber.wTests).toEqual([null, null, null, null]);
+
+    // df === 0: 2 unknowns, 2 free measurements
+    const exactFit = solveLeastSquares({
+      initialParams: [0, 0],
+      measurements: [1, 2],
+      tolerances: [0.1, 0.2],
+      predict: ([a, b]) => [a!, b!],
+    });
+    expect(exactFit.stats!.degreesOfFreedom).toBe(0);
+    expect(exactFit.stats!.varianceFactor).toBeUndefined();
+    expect(exactFit.stats!.sigma0).toBeUndefined();
+    expect(exactFit.stats!.chiSquare).toBeUndefined();
+    expect(exactFit.stats!.covarianceScale).toBe('a-priori');
+    expect(exactFit.stats!.standardErrors?.[0]).toBeCloseTo(0.1, 10);
+    expect(exactFit.stats!.standardErrors?.[1]).toBeCloseTo(0.2, 10);
+    expect(exactFit.redundancyNumbers?.[0]).toBeCloseTo(0, 10);
+    expect(exactFit.wTests).toEqual([null, null]);
+
+    // df === 0 with a-posteriori omits covariance/standardErrors
+    const exactPost = solveLeastSquares({
+      initialParams: [0, 0],
+      measurements: [1, 2],
+      tolerances: [0.1, 0.2],
+      predict: ([a, b]) => [a!, b!],
+      options: { covarianceScale: 'a-posteriori' },
+    });
+    expect(exactPost.stats!.degreesOfFreedom).toBe(0);
+    expect(exactPost.stats!.covariance).toBeUndefined();
+    expect(exactPost.stats!.standardErrors).toBeUndefined();
+    expect(exactPost.stats!.covarianceScale).toBeUndefined();
+  });
 });

@@ -130,4 +130,64 @@ describe('adjustRightTriangle()', () => {
     expect(defaults.standardizedResiduals.b).toBeCloseTo(defaults.residuals.b, 12);
     expect(defaults.standardizedResiduals.c).toBeCloseTo(defaults.residuals.c, 12);
   });
+
+  test('returns keyed stats.standardErrors, redundancyNumbers, and wTests', () => {
+    const free = adjustRightTriangle({
+      a: { value: 3.0, tolerance: 0.1 },
+      b: { value: 4.1, tolerance: 0.1 },
+      c: { value: 5.0, tolerance: 0.1 },
+    });
+
+    expect(free.stats).toBeDefined();
+    expect(free.stats!.degreesOfFreedom).toBe(1);
+    expect(free.stats!.covarianceScale).toBe('a-priori');
+    expect(free.stats!.varianceFactor).toBeCloseTo(free.cost, 12);
+    expect(free.stats!.sigma0).toBeCloseTo(Math.sqrt(free.cost), 12);
+    expect(free.stats!.chiSquare?.confidence).toBe(0.95);
+    expect(free.stats!.standardErrors?.a).toBeGreaterThan(0);
+    expect(free.stats!.standardErrors?.b).toBeGreaterThan(0);
+    expect(free.stats!.standardErrors?.c).toBeGreaterThan(0);
+    expect(
+      free.redundancyNumbers!.a! + free.redundancyNumbers!.b! + free.redundancyNumbers!.c!,
+    ).toBeCloseTo(1, 10);
+    expect(free.wTests!.a).not.toBeNull();
+    expect(free.wTests!.b).not.toBeNull();
+    expect(free.wTests!.c).not.toBeNull();
+
+    // Locked hypotenuse c
+    const lockedC = adjustRightTriangle({
+      a: { value: 3.0, tolerance: 0.1 },
+      b: { value: 4.1, tolerance: 0.1 },
+      c: { value: 5.0, tolerance: 0 },
+    });
+    expect(lockedC.stats!.degreesOfFreedom).toBe(1);
+    expect(lockedC.stats!.standardErrors?.c).toBeCloseTo(0, 10);
+    expect(lockedC.redundancyNumbers?.c).toBeNull();
+    expect(lockedC.wTests?.c).toBeNull();
+
+    // A-posteriori scaling
+    const post = adjustRightTriangle(
+      {
+        a: { value: 3.0, tolerance: 0.1 },
+        b: { value: 4.1, tolerance: 0.1 },
+        c: { value: 5.0, tolerance: 0.1 },
+      },
+      { covarianceScale: 'a-posteriori', confidence: 0.99 },
+    );
+    expect(post.stats!.covarianceScale).toBe('a-posteriori');
+    expect(post.stats!.chiSquare?.confidence).toBe(0.99);
+    expect(post.stats!.standardErrors?.a).toBeCloseTo(
+      free.stats!.standardErrors!.a * free.stats!.sigma0!,
+      12,
+    );
+
+    // L1 omits Gaussian stats
+    const l1 = adjustRightTriangle(
+      { a: 3.0, b: 4.1, c: 5.0 },
+      { loss: 'l1' },
+    );
+    expect(l1.stats).toEqual({ degreesOfFreedom: 1 });
+    expect(l1.redundancyNumbers).toEqual({ a: null, b: null, c: null });
+    expect(l1.wTests).toEqual({ a: null, b: null, c: null });
+  });
 });

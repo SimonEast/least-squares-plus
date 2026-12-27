@@ -582,30 +582,20 @@ export function computeCovarianceQR(Jw: number[][]): number[][] | null {
  * - If `rankC >= n` (zero free degrees of freedom), returns an `n × n` zero matrix.
  * - Returns `null` if the reduced problem `JFreeW * Z` is underdetermined or rank-deficient.
  */
-export function computeConstrainedCovarianceQR(
-  JFreeW: number[][],
+/**
+ * Internal helper: perform column-pivoted Householder QR of `Cᵀ` (`n × mc`),
+ * returning the orthonormal factor `Q` (`n × n`) and the numerical rank `rankC`.
+ */
+function factorConstraintTransposeQR(
   C: number[][],
-): number[][] | null {
-  const { cols: n } = assertValidMatrix(JFreeW, 'JFreeW');
-
-  if (C.length === 0) {
-    return computeCovarianceQR(JFreeW);
-  }
-
-  const { rows: mc, cols: cCols } = assertValidMatrix(C, 'C');
-  if (cCols !== n) {
-    throw new Error(
-      `Dimension mismatch in computeConstrainedCovarianceQR: JFreeW has ${n} columns, C has ${cCols} columns.`,
-    );
-  }
-
-  // Step 1: Transpose C (mc × n) to CT (n × mc) and initialize Q = I_n.
+  n: number,
+): { Q: number[][]; rankC: number } {
+  const mc = C.length;
   const qr = transpose(C);
   const Q: number[][] = Array.from({ length: n }, (_, r) =>
     Array.from({ length: n }, (_, c) => (r === c ? 1 : 0)),
   );
 
-  // Step 2: Column-pivoted Householder QR of CT (n × mc) while accumulating Q.
   const limit = Math.min(n, mc);
   let maxDiagonal = 0;
 
@@ -685,7 +675,6 @@ export function computeConstrainedCovarianceQR(
     }
   }
 
-  // Step 3: Determine numerical rank of C.
   let rankC = 0;
   if (maxDiagonal > 0) {
     const rankTolerance = Math.max(n, mc) * Number.EPSILON * maxDiagonal;
@@ -695,6 +684,41 @@ export function computeConstrainedCovarianceQR(
       }
     }
   }
+
+  return { Q, rankC };
+}
+
+/**
+ * Compute the numerical rank of a constraint Jacobian matrix `C` (`mc × n`).
+ * Returns `0` for an empty matrix `[]`.
+ */
+export function computeConstraintRank(C: number[][]): number {
+  if (C.length === 0) {
+    return 0;
+  }
+  const { cols: n } = assertValidMatrix(C, 'C');
+  return factorConstraintTransposeQR(C, n).rankC;
+}
+
+export function computeConstrainedCovarianceQR(
+  JFreeW: number[][],
+  C: number[][],
+): number[][] | null {
+  const { cols: n } = assertValidMatrix(JFreeW, 'JFreeW');
+
+  if (C.length === 0) {
+    return computeCovarianceQR(JFreeW);
+  }
+
+  const { cols: cCols } = assertValidMatrix(C, 'C');
+  if (cCols !== n) {
+    throw new Error(
+      `Dimension mismatch in computeConstrainedCovarianceQR: JFreeW has ${n} columns, C has ${cCols} columns.`,
+    );
+  }
+
+  // Step 1-3: Column-pivoted Householder QR of Cᵀ to obtain Q and numerical rank of C.
+  const { Q, rankC } = factorConstraintTransposeQR(C, n);
 
   if (rankC === 0) {
     return computeCovarianceQR(JFreeW);
