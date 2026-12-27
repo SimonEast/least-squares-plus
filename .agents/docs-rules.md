@@ -4,6 +4,7 @@
 
 ## 1. Audience & Tone
 - **High-school maths only:** Assume the reader has never studied university statistics, calculus, or matrix algebra. Explain every concept intuitively with everyday examples before introducing notation or options.
+- **MathsIsFun.com-inspired style:** Keep explanations friendly, approachable, and step-by-step using small worked numbers readers can check in their heads (like `2`, `3`, `5`). Keep big math formulas to a minimum in the main flow, tucking formal notation and derivations inside VitePress `::: details` collapsible blocks.
 - **Simple, declarative English:** Short sentences, one clear idea per sentence, stated plainly. Never use the phrase `"Plain English"`.
 - **Improve as you touch:** Whenever you edit a doc page, feel free to tighten awkward phrasing so the writing keeps getting clearer over time.
 
