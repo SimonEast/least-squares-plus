@@ -19,6 +19,11 @@ export default defineConfig({
   // Phased dark mode: Markdown/API pages follow --vp-c-* tokens; unadapted interactive cards stay on a crisp light surface.
   appearance: true,
 
+  // Render $...$ and $$...$$ LaTeX equations to static inline SVGs at build time (via markdown-it-mathjax3).
+  markdown: {
+    math: true,
+  },
+
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/least-squares-plus/favicon.svg' }],
   ],
@@ -56,12 +61,21 @@ export default defineConfig({
           {
             text: 'Behind the Math',
             items: [
-              { text: '1. Why Squaring Works', link: '/math-bell-curve.html' },
+              { text: '1. Why Squaring Works: The Bell Curve', link: '/math-bell-curve.html' },
               { text: '2. Do You Really Need Matrices?', link: '/math-matrices.html' },
-              { text: '3. Solving Flat Problems', link: '/math-solving-linear.html' },
-              { text: '4. Straightening Curves', link: '/math-linearization.html' },
-              { text: '5. Taking Safe Steps', link: '/math-iterations.html' },
-              { text: '6. Outliers & Locked Values', link: '/math-robust-diagnostics.html' },
+              { text: '3. Solving Flat Problems: Normals & QR', link: '/math-solving-linear.html' },
+              {
+                text: '4. Straightening Curves: Taylor & Sensitivities',
+                link: '/math-linearization.html',
+              },
+              {
+                text: '5. Taking Safe Steps: Damping & Convergence',
+                link: '/math-iterations.html',
+              },
+              {
+                text: '6. Outliers & Locked Values: IRLS & Flags',
+                link: '/math-robust-diagnostics.html',
+              },
             ],
           },
         ],
@@ -69,7 +83,7 @@ export default defineConfig({
       { text: 'API Reference', link: '/api.html' },
     ],
 
-    // Ordered sidebar matching the Learn/Guide/Reference structure.
+    // Ordered sidebar matching the Learn/Guide/Behind the Math/Reference structure.
     sidebar: [
       {
         text: 'Quick Starts',
@@ -103,12 +117,21 @@ export default defineConfig({
       {
         text: 'Behind the Math',
         items: [
-          { text: '1. Why Squaring Works', link: '/math-bell-curve.html' },
+          { text: '1. Why Squaring Works: The Bell Curve', link: '/math-bell-curve.html' },
           { text: '2. Do You Really Need Matrices?', link: '/math-matrices.html' },
-          { text: '3. Solving Flat Problems', link: '/math-solving-linear.html' },
-          { text: '4. Straightening Curves', link: '/math-linearization.html' },
-          { text: '5. Taking Safe Steps', link: '/math-iterations.html' },
-          { text: '6. Outliers & Locked Values', link: '/math-robust-diagnostics.html' },
+          { text: '3. Solving Flat Problems: Normals & QR', link: '/math-solving-linear.html' },
+          {
+            text: '4. Straightening Curves: Taylor & Sensitivities',
+            link: '/math-linearization.html',
+          },
+          {
+            text: '5. Taking Safe Steps: Damping & Convergence',
+            link: '/math-iterations.html',
+          },
+          {
+            text: '6. Outliers & Locked Values: IRLS & Flags',
+            link: '/math-robust-diagnostics.html',
+          },
         ],
       },
       {

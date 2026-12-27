@@ -338,4 +338,16 @@ describe('Ticket 34: Behind the Math navigation wiring', () => {
       }
     }
   });
+
+  test('config.mts enables markdown.math and built math pages render MathJax SVGs', () => {
+    const config = readIfPresent(VITEPRESS_CONFIG);
+    expect(config).toMatch(/markdown:\s*\{[\s\S]*?math:\s*true/);
+
+    const bellCurveHtml = resolve(REPO_ROOT, 'docs/.vitepress/dist/math-bell-curve.html');
+    if (existsSync(bellCurveHtml)) {
+      const html = readFileSync(bellCurveHtml, 'utf8');
+      expect(html).toContain('<mjx-container');
+      expect(html).not.toContain('$$');
+    }
+  });
 });
