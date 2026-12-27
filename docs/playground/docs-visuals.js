@@ -17,12 +17,19 @@ import {
 } from 'least-squares-plus';
 import { renderPlanPlot, renderScatterPlot } from './svg-plots.js';
 
-// Palette aligned with docs/styles.css and docs/playground/svg-plots.js
+// Palette aligned with docs/playground/svg-plots.js — distinct hues with zero duplicate reds
 const VISUAL_COLORS = {
-  l2: '#b42318',
-  huber: '#b54708',
-  l1: '#0f6b53',
+  l2: '#2563eb', // cobalt blue
+  huber: '#d97706', // amber
+  l1: '#0f6b53', // forest teal
+  outlier: '#dc2626', // bright red
+  ref: '#64748b', // slate gray for reference lines/curves
+  muted: '#526159', // unified muted label color matching svg-plots.js
+  danger: '#b42318', // deep red matching svg-plots.js misclosure
 };
+
+const FONT_STACK =
+  "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
 // ---------------------------------------------------------------------------
 // Safe DOM helpers
@@ -133,6 +140,7 @@ function mountLossSlider(container) {
       x,
       y: ys[i],
       outlier: i === 4 && Math.abs(outlierY - 9.0) > 1.0,
+      color: i === 4 && Math.abs(outlierY - 9.0) > 1.0 ? VISUAL_COLORS.outlier : undefined,
     }));
 
     const svg = renderScatterPlot(
@@ -152,6 +160,7 @@ function mountLossSlider(container) {
             label: 'Huber',
             color: VISUAL_COLORS.huber,
             strokeWidth: 2.25,
+            dashArray: '5 3',
             points: sampleCurve(huber.predict, 0, 5, 24),
           },
           {
@@ -160,6 +169,23 @@ function mountLossSlider(container) {
             color: VISUAL_COLORS.l1,
             strokeWidth: 2.5,
             points: sampleCurve(l1.predict, 0, 5, 24),
+          },
+        ],
+        legendExtras: [
+          { kind: 'circle', color: VISUAL_COLORS.outlier, label: 'Outlier' },
+        ],
+        markers: [
+          {
+            x: 4,
+            y: 9.0,
+            radius: 6,
+            fill: 'none',
+            stroke: VISUAL_COLORS.muted,
+            strokeWidth: 1.75,
+            role: 'target-ring',
+            label: 'true (4, 9.0)',
+            labelOffsetX: -36,
+            labelOffsetY: 18,
           },
         ],
       },
@@ -230,6 +256,41 @@ function mountDegreeSlider(container) {
       {
         points: xs.map((x, i) => ({ x, y: ys[i] })),
         curve: curvePts,
+        curves: [
+          {
+            role: 'true-curve',
+            label: 'True y = 1 + x²',
+            color: VISUAL_COLORS.ref,
+            strokeWidth: 1.5,
+            dashArray: '5 4',
+            opacity: 0.75,
+            points: sampleCurve((x) => 1 + x * x, 0, 6, 80),
+          },
+        ],
+        guides: [
+          {
+            axis: 'x',
+            value: 0.5,
+            stroke: VISUAL_COLORS.l2,
+            strokeWidth: 1.25,
+            dashArray: '3 3',
+            role: 'guide-line',
+          },
+        ],
+        markers: [
+          {
+            x: 0.5,
+            y: trueMid,
+            radius: 4.5,
+            fill: '#ffffff',
+            stroke: VISUAL_COLORS.l2,
+            strokeWidth: 1.75,
+            role: 'true-marker',
+            label: 'x = 0.5',
+            labelOffsetX: 7,
+            labelOffsetY: -6,
+          },
+        ],
       },
       {
         width: 640,
@@ -327,6 +388,14 @@ function mountTraverseClosure(container) {
     },
   ];
 
+  // Show blue shift arrows on the 3 moving stations (B, C, D); the fixed point A_end → A
+  // gap is already drawn cleanly as the dashed misclosure line.
+  const shiftVectors = [
+    { from: observedStations[1], to: stations[1], color: VISUAL_COLORS.l2, strokeWidth: 2 },
+    { from: observedStations[2], to: stations[2], color: VISUAL_COLORS.l2, strokeWidth: 2 },
+    { from: observedStations[3], to: stations[3], color: VISUAL_COLORS.l2, strokeWidth: 2 },
+  ];
+
   const svg = renderPlanPlot(
     {
       stations,
@@ -343,10 +412,13 @@ function mountTraverseClosure(container) {
         { from: 'C', to: 'D' },
         { from: 'D', to: 'A' },
       ],
+      shiftVectors,
       misclosure: {
         from: observedStations[4],
         to: start,
         label: `Misclosure ${result.misclosureBefore.distance.toFixed(4)} m`,
+        labelOffsetX: 6,
+        labelOffsetY: 20,
       },
     },
     {
@@ -356,6 +428,8 @@ function mountTraverseClosure(container) {
       showGrid: true,
       showLabels: true,
       showLegend: true,
+      showArrows: true,
+      scaleBadge: `Shifts ×${magnify}`,
     },
   );
   mountSvg(plotEl, svg);
@@ -364,7 +438,7 @@ function mountTraverseClosure(container) {
     summaryEl,
     'Misclosure before:',
     `${result.misclosureBefore.distance.toFixed(4)} m (E ${result.misclosureBefore.east.toFixed(4)}, N ${result.misclosureBefore.north.toFixed(4)})`,
-    VISUAL_COLORS.l2,
+    VISUAL_COLORS.danger,
   );
   addMetric(
     summaryEl,
@@ -372,7 +446,7 @@ function mountTraverseClosure(container) {
     `${result.misclosureAfter.distance.toExponential(2)} m (closed)`,
     VISUAL_COLORS.l1,
   );
-  addMetric(summaryEl, 'Display note:', `Gap magnified ${magnify}× for clarity`);
+  addMetric(summaryEl, 'Display note:', `Gap & shifts magnified ${magnify}× for clarity`, VISUAL_COLORS.l2);
 }
 
 // ---------------------------------------------------------------------------
@@ -440,31 +514,121 @@ function mountRigidFenceline(container) {
       east: pt.east,
       north: pt.north,
       outlier: i === 2,
+      color: i === 2 ? VISUAL_COLORS.outlier : undefined,
+      labelOffsetX: i === 2 ? 10 : i === 0 || i === 3 ? -10 : 10,
+      labelOffsetY: i === 2 ? -12 : i === 0 || i === 1 ? 18 : -10,
+      textAnchor: i === 0 || i === 3 ? 'end' : 'start',
     }));
 
-    const svg = renderPlanPlot(
+    // Magnify the subtle shifts on the 3 good pegs (P1, P2, P4) by an exact factor
+    // so both the plan arrows and badge are mathematically truthful.
+    const shiftMagnify = 4;
+    const shiftVectors = [0, 1, 3].map((i) => ({
+      from: target[i],
+      to: {
+        east: target[i].east + (fit.fittedPoints[i].east - target[i].east) * shiftMagnify,
+        north: target[i].north + (fit.fittedPoints[i].north - target[i].north) * shiftMagnify,
+      },
+      color: VISUAL_COLORS.l2,
+      strokeWidth: 2,
+    }));
+
+    const svgStr = renderPlanPlot(
       {
         stations,
         polygon: {
           observed: target,
           adjusted: fit.fittedPoints,
         },
+        shiftVectors,
         misclosure: {
           from: target[2],
           to: fit.fittedPoints[2],
+          color: VISUAL_COLORS.huber,
           label: `P3 offset ${fit.residuals[2].distance.toFixed(2)} m`,
+          labelOffsetX: 4,
+          labelOffsetY: 22,
+          textAnchor: 'middle',
         },
       },
       {
         width: 640,
-        height: 340,
+        height: 320,
         title: `Rigid fenceline fit using ${currentLoss.toUpperCase()} loss`,
         showGrid: true,
         showLabels: true,
-        showLegend: false,
+        showLegend: true,
+        scaleBadge: `Peg shifts ×${shiftMagnify}`,
+        legendItems: [
+          { kind: 'dashed', color: VISUAL_COLORS.muted, label: 'Title plan' },
+          { kind: 'line', color: VISUAL_COLORS.l1, label: 'Fitted pegs' },
+          { kind: 'circle', color: VISUAL_COLORS.outlier, label: 'Bumped peg' },
+          { kind: 'dashed', color: VISUAL_COLORS.huber, label: 'P3 offset' },
+          { kind: 'arrow', color: VISUAL_COLORS.l2, label: `Shift ×${shiftMagnify}` },
+        ],
       },
     );
-    mountSvg(plotEl, svg);
+
+    // Mount plan SVG and extend viewBox to include a uniform 0–2.00 m peg-offset bar strip
+    // so toggling L2 vs L1 produces an unmistakable visual jump for every peg.
+    mountSvg(plotEl, svgStr);
+    const svgNode = plotEl.querySelector('svg');
+    if (svgNode) {
+      const stripTop = 326;
+      const totalH = 428;
+      svgNode.setAttribute('viewBox', `0 0 640 ${totalH}`);
+      const strip = svgEl('g', { 'data-role': 'offset-strip' });
+      strip.appendChild(
+        svgEl('line', { x1: 24, y1: stripTop - 4, x2: 616, y2: stripTop - 4, stroke: '#e6ebe7', 'stroke-width': 1 }),
+      );
+      strip.appendChild(
+        svgEl(
+          'text',
+          { x: 28, y: stripTop + 12, 'font-size': 10.5, 'font-weight': 600, fill: VISUAL_COLORS.muted },
+          'Peg offset comparison (0 – 2.00 m uniform bar scale):',
+        ),
+      );
+      const maxOffset = 2.0;
+      const barLeft = 104;
+      const barMaxW = 446;
+      const activeColor = currentLoss === 'l1' ? VISUAL_COLORS.l1 : VISUAL_COLORS.l2;
+      fit.residuals.forEach((res, idx) => {
+        const y = stripTop + 26 + idx * 18;
+        const name = idx === 2 ? 'P3 (bumped)' : `P${idx + 1}`;
+        const rawW = (Math.min(res.distance, maxOffset) / maxOffset) * barMaxW;
+        const barW = Math.max(res.distance > 0.002 ? 2 : 0, rawW);
+        const barColor = idx === 2 ? VISUAL_COLORS.outlier : activeColor;
+        strip.appendChild(
+          svgEl(
+            'text',
+            { x: barLeft - 8, y: y + 9, 'text-anchor': 'end', 'font-size': 10.5, 'font-weight': idx === 2 ? 700 : 600, fill: idx === 2 ? VISUAL_COLORS.outlier : '#18201c' },
+            name,
+          ),
+        );
+        strip.appendChild(
+          svgEl('rect', { x: barLeft, y, width: barMaxW, height: 11, rx: 3, fill: '#f1f5f3' }),
+        );
+        strip.appendChild(
+          svgEl('rect', {
+            'data-role': 'offset-bar',
+            x: barLeft,
+            y,
+            width: barW.toFixed(2),
+            height: 11,
+            rx: 3,
+            fill: barColor,
+          }),
+        );
+        strip.appendChild(
+          svgEl(
+            'text',
+            { x: barLeft + barMaxW + 8, y: y + 9, 'font-size': 10.5, 'font-weight': 600, fill: barColor },
+            `${res.distance.toFixed(3)} m`,
+          ),
+        );
+      });
+      svgNode.appendChild(strip);
+    }
 
     const goodResid = Math.max(
       fit.residuals[0].distance,
@@ -477,8 +641,8 @@ function mountRigidFenceline(container) {
     summaryEl.replaceChildren();
     addMetric(summaryEl, `${label} fit:`, `rotation ${fit.rotationDeg.toFixed(2)}°`, color);
     addMetric(summaryEl, 'Shift:', `(${fit.shiftEast.toFixed(2)}, ${fit.shiftNorth.toFixed(2)})`);
-    addMetric(summaryEl, 'Good pegs max off:', `${goodResid.toFixed(3)} m`);
-    addMetric(summaryEl, 'Bumped P3 off:', `${fit.residuals[2].distance.toFixed(3)} m`, VISUAL_COLORS.l2);
+    addMetric(summaryEl, 'Good pegs max off:', `${goodResid.toFixed(3)} m`, color);
+    addMetric(summaryEl, 'Bumped P3 off:', `${fit.residuals[2].distance.toFixed(3)} m`, VISUAL_COLORS.outlier);
   }
 
   btnL2.addEventListener('click', () => {
@@ -511,7 +675,7 @@ function svgEl(tag, attrs = {}, text) {
   return node;
 }
 
-/** Build a clean SVG root with standard viewBox, role, and accessible title. */
+/** Build a clean SVG root aligned with svg-plots.js card border, radius, and font stack. */
 function createSvgRoot(width, height, titleText) {
   const svg = svgEl('svg', {
     xmlns: SVG_NS,
@@ -519,11 +683,31 @@ function createSvgRoot(width, height, titleText) {
     role: 'img',
     'aria-label': titleText,
     class: 'docs-visual-svg',
-    style: 'width: 100%; height: auto; display: block; font-family: system-ui, -apple-system, sans-serif;',
+    style: `width:100%;height:auto;display:block;font-family:${FONT_STACK};background:#ffffff;border:1px solid #d8dfda;border-radius:10px`,
   });
   svg.appendChild(svgEl('title', {}, titleText));
-  svg.appendChild(svgEl('rect', { x: 0, y: 0, width, height, fill: '#ffffff', rx: 8 }));
   return svg;
+}
+
+/** Build a pure SVG triangle arrowhead polygon pointing from (x1,y1) toward (x2,y2). */
+function appendArrowHead(parent, x1, y1, x2, y2, size, color, role) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (!Number.isFinite(len) || len < 1e-6) return;
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  const bx = x2 - ux * size;
+  const by = y2 - uy * size;
+  const hw = size * 0.55;
+  const attrs = {
+    points: `${x2.toFixed(2)},${y2.toFixed(2)} ${(bx + px * hw).toFixed(2)},${(by + py * hw).toFixed(2)} ${(bx - px * hw).toFixed(2)},${(by - py * hw).toFixed(2)}`,
+    fill: color,
+  };
+  if (role) attrs['data-role'] = role;
+  parent.appendChild(svgEl('polygon', attrs));
 }
 
 function mountBellCurveWeights(container) {
@@ -555,17 +739,27 @@ function mountBellCurveWeights(container) {
 
     const penalty = (sampleR / tol) * (sampleR / tol);
     const width = 640;
-    const height = 290;
+    const height = 314;
     const svg = createSvgRoot(
       width,
       height,
       `Bell curve and squared penalty for tolerance ${tol.toFixed(2)} metres`,
     );
 
+    // Compact shared legend above panels
+    const legend = svgEl('g', { 'aria-label': 'Legend', 'font-size': 11, fill: VISUAL_COLORS.muted });
+    legend.appendChild(svgEl('line', { x1: 120, y1: 18, x2: 142, y2: 18, stroke: VISUAL_COLORS.l1, 'stroke-width': 2.5 }));
+    legend.appendChild(svgEl('text', { x: 147, y: 22, 'font-weight': 600, fill: '#18201c' }, 'Active tol'));
+    legend.appendChild(svgEl('line', { x1: 230, y1: 18, x2: 252, y2: 18, stroke: VISUAL_COLORS.ref, 'stroke-width': 1.75, 'stroke-dasharray': '4 3' }));
+    legend.appendChild(svgEl('text', { x: 257, y: 22 }, 'Ref 0.25 m'));
+    legend.appendChild(svgEl('circle', { cx: 348, cy: 18, r: 4.5, fill: VISUAL_COLORS.outlier }));
+    legend.appendChild(svgEl('text', { x: 358, y: 22, fill: VISUAL_COLORS.outlier, 'font-weight': 600 }, 'Sample r = +0.20 m'));
+    svg.appendChild(legend);
+
     // Panel geometry: left = bell curve, right = squared penalty
     const panels = [
-      { x0: 42, x1: 294, y0: 42, y1: 242, title: 'Bell Curve (likely scatter)' },
-      { x0: 356, x1: 610, y0: 42, y1: 242, title: 'Squared Penalty (r / tolerance)²' },
+      { x0: 48, x1: 298, y0: 56, y1: 256, title: 'Bell Curve (likely scatter)', yCaption: 'density' },
+      { x0: 368, x1: 616, y0: 56, y1: 256, title: 'Squared Penalty (r / tolerance)²', yCaption: 'penalty' },
     ];
 
     const rMin = -0.6;
@@ -590,13 +784,30 @@ function mountBellCurveWeights(container) {
           'text',
           {
             x: (p.x0 + p.x1) / 2,
-            y: 26,
+            y: 44,
             'text-anchor': 'middle',
-            'font-size': 13,
+            'font-size': 12.5,
             'font-weight': 600,
             fill: '#18201c',
           },
           p.title,
+        ),
+      );
+      // Rotated Y-axis caption
+      const yCapX = p.x0 - 30;
+      const yCapY = (p.y0 + p.y1) / 2;
+      svg.appendChild(
+        svgEl(
+          'text',
+          {
+            x: yCapX,
+            y: yCapY,
+            'text-anchor': 'middle',
+            'font-size': 10.5,
+            fill: VISUAL_COLORS.muted,
+            transform: `rotate(-90 ${yCapX} ${yCapY})`,
+          },
+          p.yCaption,
         ),
       );
       // Zero center line
@@ -617,7 +828,7 @@ function mountBellCurveWeights(container) {
         svg.appendChild(
           svgEl(
             'text',
-            { x: tx, y: p.y1 + 16, 'text-anchor': 'middle', 'font-size': 10, fill: '#4f5d56' },
+            { x: tx, y: p.y1 + 16, 'text-anchor': 'middle', 'font-size': 10, fill: VISUAL_COLORS.muted },
             tick === 0 ? '0' : `${tick > 0 ? '+' : ''}${tick.toFixed(1)}`,
           ),
         );
@@ -627,10 +838,10 @@ function mountBellCurveWeights(container) {
           'text',
           {
             x: (p.x0 + p.x1) / 2,
-            y: p.y1 + 32,
+            y: p.y1 + 34,
             'text-anchor': 'middle',
             'font-size': 11,
-            fill: '#4f5d56',
+            fill: VISUAL_COLORS.muted,
           },
           'Residual (m)',
         ),
@@ -660,7 +871,7 @@ function mountBellCurveWeights(container) {
       svgEl('path', {
         d: buildBellPath(0.25),
         fill: 'none',
-        stroke: '#94a3b8',
+        stroke: VISUAL_COLORS.ref,
         'stroke-width': 1.5,
         'stroke-dasharray': '4 3',
       }),
@@ -683,16 +894,16 @@ function mountBellCurveWeights(container) {
         y1: left.y0 + 10,
         x2: sampleXLeft,
         y2: left.y1,
-        stroke: VISUAL_COLORS.l2,
+        stroke: VISUAL_COLORS.outlier,
         'stroke-width': 1.5,
         'stroke-dasharray': '4 3',
       }),
     );
-    svg.appendChild(svgEl('circle', { cx: sampleXLeft, cy: sampleYLeft, r: 4.5, fill: VISUAL_COLORS.l2 }));
+    svg.appendChild(svgEl('circle', { cx: sampleXLeft, cy: sampleYLeft, r: 4.5, fill: VISUAL_COLORS.outlier }));
     svg.appendChild(
       svgEl(
         'text',
-        { x: sampleXLeft + 6, y: left.y0 + 22, 'font-size': 10, fill: VISUAL_COLORS.l2, 'font-weight': 600 },
+        { x: sampleXLeft + 6, y: left.y0 + 22, 'font-size': 10, fill: VISUAL_COLORS.outlier, 'font-weight': 600 },
         '+0.20 m',
       ),
     );
@@ -718,7 +929,7 @@ function mountBellCurveWeights(container) {
       svg.appendChild(
         svgEl(
           'text',
-          { x: right.x0 - 6, y: gy + 3, 'text-anchor': 'end', 'font-size': 10, fill: '#4f5d56' },
+          { x: right.x0 - 6, y: gy + 3, 'text-anchor': 'end', 'font-size': 10, fill: VISUAL_COLORS.muted },
           String(g),
         ),
       );
@@ -741,7 +952,7 @@ function mountBellCurveWeights(container) {
       svgEl('path', {
         d: buildPenPath(0.25),
         fill: 'none',
-        stroke: '#94a3b8',
+        stroke: VISUAL_COLORS.ref,
         'stroke-width': 1.5,
         'stroke-dasharray': '4 3',
       }),
@@ -763,20 +974,23 @@ function mountBellCurveWeights(container) {
         y1: sampleYRight,
         x2: sampleXRight,
         y2: right.y1,
-        stroke: VISUAL_COLORS.l2,
+        stroke: VISUAL_COLORS.outlier,
         'stroke-width': 1.5,
         'stroke-dasharray': '4 3',
       }),
     );
-    svg.appendChild(svgEl('circle', { cx: sampleXRight, cy: sampleYRight, r: 5, fill: VISUAL_COLORS.l2 }));
+    svg.appendChild(svgEl('circle', { cx: sampleXRight, cy: sampleYRight, r: 5, fill: VISUAL_COLORS.outlier }));
+    const flipLeft = sampleXRight > right.x1 - 96 || penalty > maxCap;
     svg.appendChild(
       svgEl(
         'text',
         {
-          x: sampleXRight + 8,
+          'data-role': 'penalty-callout',
+          x: flipLeft ? sampleXRight - 8 : sampleXRight + 8,
           y: Math.max(right.y0 + 18, sampleYRight + 4),
+          'text-anchor': flipLeft ? 'end' : 'start',
           'font-size': 10,
-          fill: VISUAL_COLORS.l2,
+          fill: VISUAL_COLORS.outlier,
           'font-weight': 600,
         },
         penalty > maxCap ? `${penalty.toFixed(1)} (capped)` : penalty.toFixed(2),
@@ -794,7 +1008,7 @@ function mountBellCurveWeights(container) {
 
     summaryEl.replaceChildren();
     addMetric(summaryEl, 'Tolerance:', `${tol.toFixed(2)} m`, VISUAL_COLORS.l1);
-    addMetric(summaryEl, 'Penalty at +0.20 m:', penalty.toFixed(2), VISUAL_COLORS.l2);
+    addMetric(summaryEl, 'Penalty at +0.20 m:', penalty.toFixed(2), VISUAL_COLORS.outlier);
     addMetric(summaryEl, 'Effect:', feel);
   }
 
@@ -951,6 +1165,19 @@ function mountZigzagVsMatrix(container) {
         }),
       );
     }
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: padX + 10,
+          y: padY + 18,
+          'font-size': 10,
+          'font-style': 'italic',
+          fill: VISUAL_COLORS.muted,
+        },
+        'equal-error contours',
+      ),
+    );
 
     // Target minimum marker
     svg.appendChild(svgEl('circle', { cx: centerX, cy: centerY, r: 5.5, fill: '#0f6b53' }));
@@ -964,7 +1191,7 @@ function mountZigzagVsMatrix(container) {
 
     // Axis labels
     svg.appendChild(
-      svgEl('text', { x: width / 2, y: height - 10, 'text-anchor': 'middle', 'font-size': 11, fill: '#4f5d56' }, 'Unknown A (e.g. slope or Easting)'),
+      svgEl('text', { x: width / 2, y: height - 10, 'text-anchor': 'middle', 'font-size': 11, fill: VISUAL_COLORS.muted }, 'Unknown A (e.g. slope or Easting)'),
     );
     svg.appendChild(
       svgEl(
@@ -974,7 +1201,7 @@ function mountZigzagVsMatrix(container) {
           y: height / 2,
           'text-anchor': 'middle',
           'font-size': 11,
-          fill: '#4f5d56',
+          fill: VISUAL_COLORS.muted,
           transform: `rotate(-90 18 ${height / 2})`,
         },
         'Unknown B (e.g. intercept or Northing)',
@@ -991,37 +1218,70 @@ function mountZigzagVsMatrix(container) {
         svgEl('path', {
           d: pathD,
           fill: 'none',
-          stroke: VISUAL_COLORS.l2,
+          stroke: VISUAL_COLORS.outlier,
           'stroke-width': 2.5,
           'stroke-linejoin': 'round',
         }),
       );
       visible.forEach((p, idx) => {
+        const px = mapX(p.x);
+        const py = mapY(p.y);
         svg.appendChild(
           svgEl('circle', {
-            cx: mapX(p.x),
-            cy: mapY(p.y),
+            cx: px,
+            cy: py,
             r: idx === 0 || idx === visible.length - 1 ? 4.5 : 3,
-            fill: idx === 0 ? '#18201c' : VISUAL_COLORS.l2,
+            fill: idx === 0 ? '#18201c' : VISUAL_COLORS.outlier,
           }),
         );
+        // Number the first 3 zig-zag steps cleanly
+        if (idx >= 1 && idx <= 3) {
+          const offsetY = idx % 2 === 1 ? -9 : 14;
+          const offsetX = idx === 1 ? 10 : -8;
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                'data-role': 'step-label',
+                x: px + offsetX,
+                y: py + offsetY,
+                'text-anchor': 'middle',
+                'font-size': 10,
+                'font-weight': 700,
+                fill: VISUAL_COLORS.outlier,
+                stroke: '#f8faf9',
+                'stroke-width': 2.5,
+                'paint-order': 'stroke',
+              },
+              String(idx),
+            ),
+          );
+        }
       });
       const last = visible[visible.length - 1];
       dist = Math.hypot(last.x, last.y);
     } else {
-      // Single coordinated matrix jump
+      // Single coordinated matrix jump with arrowhead
+      const sx = mapX(start.x);
+      const sy = mapY(start.y);
+      const dx = centerX - sx;
+      const dy = centerY - sy;
+      const len = Math.hypot(dx, dy);
+      const stopX = len > 10 ? centerX - (dx / len) * 6 : centerX;
+      const stopY = len > 10 ? centerY - (dy / len) * 6 : centerY;
       svg.appendChild(
         svgEl('line', {
-          x1: mapX(start.x),
-          y1: mapY(start.y),
-          x2: centerX,
-          y2: centerY,
+          x1: sx,
+          y1: sy,
+          x2: stopX,
+          y2: stopY,
           stroke: VISUAL_COLORS.l1,
           'stroke-width': 3,
         }),
       );
+      appendArrowHead(svg, sx, sy, stopX, stopY, 10, VISUAL_COLORS.l1, 'jump-arrow');
       svg.appendChild(
-        svgEl('circle', { cx: mapX(start.x), cy: mapY(start.y), r: 4.5, fill: '#18201c' }),
+        svgEl('circle', { cx: sx, cy: sy, r: 4.5, fill: '#18201c' }),
       );
       dist = 0;
     }
@@ -1038,7 +1298,7 @@ function mountZigzagVsMatrix(container) {
 
     summaryEl.replaceChildren();
     if (mode === 'zigzag') {
-      addMetric(summaryEl, 'Mode:', '1D nudging', VISUAL_COLORS.l2);
+      addMetric(summaryEl, 'Mode:', '1D nudging', VISUAL_COLORS.outlier);
       addMetric(summaryEl, 'Steps:', `${step} / 12`);
       addMetric(summaryEl, 'Distance from bottom:', dist.toFixed(2));
     } else {
@@ -1106,13 +1366,14 @@ function mountTaylorZoom(container) {
     const yMax = yEdgeHigh + yPad;
 
     const width = 640;
-    const height = 290;
+    const height = 312;
     const padX = 64;
-    const padY = 40;
+    const padTop = 58;
+    const padBottom = 44;
     const plotW = width - padX * 2;
-    const plotH = height - padY * 2;
+    const plotH = height - padTop - padBottom;
     const mapX = (x) => padX + ((x - xMin) / (xMax - xMin)) * plotW;
-    const mapY = (y) => padY + ((yMax - y) / (yMax - yMin)) * plotH;
+    const mapY = (y) => padTop + ((yMax - y) / (yMax - yMin)) * plotH;
 
     const svg = createSvgRoot(
       width,
@@ -1121,23 +1382,11 @@ function mountTaylorZoom(container) {
     );
 
     svg.appendChild(
-      svgEl('rect', {
-        x: padX,
-        y: padY,
-        width: plotW,
-        height: plotH,
-        fill: '#f8faf9',
-        stroke: '#d8e0dc',
-        rx: 4,
-      }),
-    );
-
-    svg.appendChild(
       svgEl(
         'text',
         {
           x: width / 2,
-          y: 24,
+          y: 22,
           'text-anchor': 'middle',
           'font-size': 13,
           'font-weight': 600,
@@ -1147,12 +1396,60 @@ function mountTaylorZoom(container) {
       ),
     );
 
+    // Compact top legend
+    const legend = svgEl('g', { 'aria-label': 'Legend', 'font-size': 11, fill: VISUAL_COLORS.muted });
+    legend.appendChild(svgEl('line', { x1: 158, y1: 42, x2: 180, y2: 42, stroke: VISUAL_COLORS.l1, 'stroke-width': 2.5 }));
+    legend.appendChild(svgEl('text', { x: 185, y: 46, 'font-weight': 600, fill: '#18201c' }, 'y = x²'));
+    legend.appendChild(svgEl('line', { x1: 248, y1: 42, x2: 270, y2: 42, stroke: VISUAL_COLORS.l2, 'stroke-width': 2.2, 'stroke-dasharray': '6 4' }));
+    legend.appendChild(svgEl('text', { x: 275, y: 46, 'font-weight': 600, fill: '#18201c' }, 'tangent y = 2x - 1'));
+    legend.appendChild(svgEl('line', { x1: 416, y1: 37, x2: 416, y2: 47, stroke: VISUAL_COLORS.huber, 'stroke-width': 3.5 }));
+    legend.appendChild(svgEl('text', { x: 424, y: 46, 'font-weight': 600, fill: VISUAL_COLORS.huber }, 'gap'));
+    svg.appendChild(legend);
+
+    svg.appendChild(
+      svgEl('rect', {
+        x: padX,
+        y: padTop,
+        width: plotW,
+        height: plotH,
+        fill: '#f8faf9',
+        stroke: '#d8e0dc',
+        rx: 4,
+      }),
+    );
+
+    // Faint crosshairs through (1, 1)
+    svg.appendChild(
+      svgEl('line', {
+        'data-role': 'crosshair',
+        x1: mapX(x0),
+        y1: padTop,
+        x2: mapX(x0),
+        y2: padTop + plotH,
+        stroke: '#cbd5d0',
+        'stroke-width': 1,
+        'stroke-dasharray': '3 3',
+      }),
+    );
+    svg.appendChild(
+      svgEl('line', {
+        'data-role': 'crosshair',
+        x1: padX,
+        y1: mapY(y0),
+        x2: padX + plotW,
+        y2: mapY(y0),
+        stroke: '#cbd5d0',
+        'stroke-width': 1,
+        'stroke-dasharray': '3 3',
+      }),
+    );
+
     // Axis edge labels
     for (const tx of [xMin, x0, xMax]) {
       svg.appendChild(
         svgEl(
           'text',
-          { x: mapX(tx), y: padY + plotH + 18, 'text-anchor': 'middle', 'font-size': 10, fill: '#4f5d56' },
+          { x: mapX(tx), y: padTop + plotH + 17, 'text-anchor': 'middle', 'font-size': 10, fill: VISUAL_COLORS.muted },
           tx.toFixed(3),
         ),
       );
@@ -1161,11 +1458,22 @@ function mountTaylorZoom(container) {
       svg.appendChild(
         svgEl(
           'text',
-          { x: padX - 8, y: mapY(ty) + 3, 'text-anchor': 'end', 'font-size': 10, fill: '#4f5d56' },
+          { x: padX - 8, y: mapY(ty) + 3, 'text-anchor': 'end', 'font-size': 10, fill: VISUAL_COLORS.muted },
           ty.toFixed(3),
         ),
       );
     }
+    // Minimal x / y axis captions
+    svg.appendChild(
+      svgEl('text', { x: width / 2, y: height - 10, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: VISUAL_COLORS.muted }, 'x'),
+    );
+    svg.appendChild(
+      svgEl(
+        'text',
+        { x: 16, y: padTop + plotH / 2, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: VISUAL_COLORS.muted, transform: `rotate(-90 16 ${padTop + plotH / 2})` },
+        'y',
+      ),
+    );
 
     // Curve y = x^2
     const curvePts = [];
@@ -1197,18 +1505,20 @@ function mountTaylorZoom(container) {
       }),
     );
 
-    // Highlight gap at the right edge x = xMax
+    // Highlight gap slightly inset from the right border
     const curveEdgeY = xMax * xMax;
     const lineEdgeY = slope * xMax - 1;
     const maxGap = Math.abs(curveEdgeY - lineEdgeY);
+    const gapX = mapX(xMax) - 8;
     svg.appendChild(
       svgEl('line', {
-        x1: mapX(xMax) - 2,
+        'data-role': 'gap-bar',
+        x1: gapX,
         y1: mapY(lineEdgeY),
-        x2: mapX(xMax) - 2,
+        x2: gapX,
         y2: mapY(curveEdgeY),
         stroke: VISUAL_COLORS.huber,
-        'stroke-width': 3,
+        'stroke-width': 3.5,
       }),
     );
 

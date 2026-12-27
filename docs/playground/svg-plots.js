@@ -126,6 +126,30 @@ function renderStationMarker(cx, cy, radius, stationId, color = COLORS.text) {
   return `<circle data-station-id="${escapeXml(stationId)}" data-role="station" data-x="${fmt(cx)}" data-y="${fmt(cy)}" cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" fill="${color}" stroke="${COLORS.surface}" stroke-width="1.5" />`;
 }
 
+/** Build a pure triangle arrowhead pointing from (x1, y1) toward (x2, y2) placed at (tipX, tipY). */
+function renderArrowHead(x1, y1, x2, y2, tipX, tipY, size, color, role) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (!Number.isFinite(len) || len < 1e-6) {
+    return '';
+  }
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  const baseX = tipX - ux * size;
+  const baseY = tipY - uy * size;
+  const halfW = size * 0.55;
+  const points = [
+    `${fmt(tipX)},${fmt(tipY)}`,
+    `${fmt(baseX + px * halfW)},${fmt(baseY + py * halfW)}`,
+    `${fmt(baseX - px * halfW)},${fmt(baseY - py * halfW)}`,
+  ].join(' ');
+  const roleAttr = role ? ` data-role="${escapeXml(role)}"` : '';
+  return `<polygon${roleAttr} points="${points}" fill="${escapeXml(color)}" />`;
+}
+
 /**
  * Linearly interpolate `y` on a curve polyline sorted by `x`.
  * Returns `null` if `x` is outside the curve's domain.
@@ -191,11 +215,14 @@ export function renderPlanPlot(data, options = {}) {
     showGrid: true,
     showLabels: true,
     showLegend: true,
+    showArrows: false,
+    legendItems: null,
+    scaleBadge: null,
     emptyMessage: 'No valid station coordinates to plot.',
     ...options,
   };
 
-  // Step 1: Filter valid finite coordinates from stations, observedStations, misclosure, and polygon.
+  // Step 1: Filter valid finite coordinates from stations, observedStations, misclosure, shiftVectors, and polygon.
   const stations = (Array.isArray(data?.stations) ? data.stations : []).filter(
     (s) => s && Number.isFinite(s.east) && Number.isFinite(s.north),
   );
@@ -208,29 +235,40 @@ export function renderPlanPlot(data, options = {}) {
   const polyAdjusted = (Array.isArray(data?.polygon?.adjusted) ? data.polygon.adjusted : []).filter(
     (p) => p && Number.isFinite(p.east) && Number.isFinite(p.north),
   );
+  const shiftVectors = (Array.isArray(data?.shiftVectors) ? data.shiftVectors : []).filter(
+    (v) =>
+      v?.from &&
+      v?.to &&
+      Number.isFinite(v.from.east) &&
+      Number.isFinite(v.from.north) &&
+      Number.isFinite(v.to.east) &&
+      Number.isFinite(v.to.north),
+  );
 
   const allEasts = [
     ...stations.map((s) => s.east),
     ...observedStations.map((s) => s.east),
     ...polyObserved.map((p) => p.east),
     ...polyAdjusted.map((p) => p.east),
+    ...shiftVectors.flatMap((v) => [v.from.east, v.to.east]),
   ];
   const allNorths = [
     ...stations.map((s) => s.north),
     ...observedStations.map((s) => s.north),
     ...polyObserved.map((p) => p.north),
     ...polyAdjusted.map((p) => p.north),
+    ...shiftVectors.flatMap((v) => [v.from.north, v.to.north]),
   ];
 
   const misclosure = data?.misclosure;
-  if (
+  const hasMisclosure =
     misclosure?.from &&
     misclosure?.to &&
     Number.isFinite(misclosure.from.east) &&
     Number.isFinite(misclosure.from.north) &&
     Number.isFinite(misclosure.to.east) &&
-    Number.isFinite(misclosure.to.north)
-  ) {
+    Number.isFinite(misclosure.to.north);
+  if (hasMisclosure) {
     allEasts.push(misclosure.from.east, misclosure.to.east);
     allNorths.push(misclosure.from.north, misclosure.to.north);
   }
@@ -319,31 +357,53 @@ export function renderPlanPlot(data, options = {}) {
     const from = stationById.get(String(leg.from));
     const to = stationById.get(String(leg.to));
     if (!from || !to) continue;
+    const x1 = projectX(from.east);
+    const y1 = projectY(from.north);
+    const x2 = projectX(to.east);
+    const y2 = projectY(to.north);
     const stroke = leg.blunder ? COLORS.danger : COLORS.accent;
     parts.push(
-      `<line data-role="adjusted-leg" x1="${fmt(projectX(from.east))}" y1="${fmt(projectY(from.north))}" x2="${fmt(projectX(to.east))}" y2="${fmt(projectY(to.north))}" stroke="${stroke}" stroke-width="2.25" />`,
+      `<line data-role="adjusted-leg" x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="${stroke}" stroke-width="2.25" />`,
     );
+    if (opts.showArrows || leg.arrow) {
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      parts.push(renderArrowHead(x1, y1, x2, y2, mx, my, 8, stroke, 'leg-arrow'));
+    }
+  }
+
+  // Step 5b: Optional magnified displacement/shift vectors with arrowheads.
+  for (let i = 0; i < shiftVectors.length; i += 1) {
+    const v = shiftVectors[i];
+    const x1 = projectX(v.from.east);
+    const y1 = projectY(v.from.north);
+    const x2 = projectX(v.to.east);
+    const y2 = projectY(v.to.north);
+    if (Math.hypot(x2 - x1, y2 - y1) < 1) continue;
+    const stroke = v.color || '#2563eb';
+    const sw = Number.isFinite(v.strokeWidth) ? v.strokeWidth : 2;
+    parts.push(
+      `<line data-role="shift-vector" x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="${escapeXml(stroke)}" stroke-width="${fmt(sw)}" />`,
+    );
+    parts.push(renderArrowHead(x1, y1, x2, y2, x2, y2, 7.5, stroke, 'shift-arrow'));
   }
 
   // Step 6: Draw optional misclosure gap vector.
-  if (
-    misclosure?.from &&
-    misclosure?.to &&
-    Number.isFinite(misclosure.from.east) &&
-    Number.isFinite(misclosure.from.north) &&
-    Number.isFinite(misclosure.to.east) &&
-    Number.isFinite(misclosure.to.north)
-  ) {
+  if (hasMisclosure) {
     const x1 = projectX(misclosure.from.east);
     const y1 = projectY(misclosure.from.north);
     const x2 = projectX(misclosure.to.east);
     const y2 = projectY(misclosure.to.north);
+    const misColor = escapeXml(misclosure.color || COLORS.danger);
     parts.push(
-      `<line data-role="misclosure" x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="${COLORS.danger}" stroke-width="2" stroke-dasharray="4 3" />`,
+      `<line data-role="misclosure" x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="${misColor}" stroke-width="2" stroke-dasharray="4 3" />`,
     );
     if (misclosure.label) {
+      const lx = (x1 + x2) / 2 + (Number.isFinite(misclosure.labelOffsetX) ? misclosure.labelOffsetX : 0);
+      const ly = (y1 + y2) / 2 + (Number.isFinite(misclosure.labelOffsetY) ? misclosure.labelOffsetY : 16);
+      const anchor = misclosure.textAnchor || 'middle';
       parts.push(
-        `<text x="${fmt((x1 + x2) / 2)}" y="${fmt((y1 + y2) / 2 - 8)}" text-anchor="middle" font-size="11" font-weight="600" fill="${COLORS.danger}">${escapeXml(misclosure.label)}</text>`,
+        `<text data-role="misclosure-label" x="${fmt(lx)}" y="${fmt(ly)}" text-anchor="${escapeXml(anchor)}" font-size="11" font-weight="600" fill="${misColor}" stroke="${COLORS.surface}" stroke-width="3" paint-order="stroke">${escapeXml(misclosure.label)}</text>`,
       );
     }
   }
@@ -356,32 +416,100 @@ export function renderPlanPlot(data, options = {}) {
     if (station.fixed) {
       parts.push(renderFixedMarker(sx, sy, 7, station.id));
     } else if (station.outlier) {
-      parts.push(renderStationMarker(sx, sy, 6.5, station.id, COLORS.danger));
+      parts.push(renderStationMarker(sx, sy, 6.5, station.id, station.color || COLORS.danger));
     } else {
-      parts.push(renderStationMarker(sx, sy, 5, station.id));
+      parts.push(renderStationMarker(sx, sy, 5, station.id, station.color || COLORS.text));
     }
     if (opts.showLabels) {
+      const dx = Number.isFinite(station.labelOffsetX) ? station.labelOffsetX : 10;
+      const dy = Number.isFinite(station.labelOffsetY) ? station.labelOffsetY : -8;
+      const anchor = station.textAnchor || 'start';
       parts.push(
-        `<text x="${fmt(sx + 10)}" y="${fmt(sy - 8)}" font-size="12" font-weight="600" fill="${COLORS.text}">${escapeXml(station.id)}</text>`,
+        `<text x="${fmt(sx + dx)}" y="${fmt(sy + dy)}" text-anchor="${escapeXml(anchor)}" font-size="12" font-weight="600" fill="${COLORS.text}" stroke="${COLORS.surface}" stroke-width="3" paint-order="stroke">${escapeXml(station.id)}</text>`,
       );
     }
+  }
+
+  // Step 7b: Optional scale magnification badge in top-left corner.
+  if (opts.scaleBadge) {
+    const badgeW = Math.max(88, opts.scaleBadge.length * 6.8 + 16);
+    parts.push(
+      `<g data-role="scale-badge">` +
+        `<rect x="14" y="12" width="${fmt(badgeW)}" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1" />` +
+        `<text x="${fmt(14 + badgeW / 2)}" y="27" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">${escapeXml(opts.scaleBadge)}</text>` +
+        `</g>`,
+    );
   }
 
   // Step 8: Optional legend.
   if (opts.showLegend) {
     const ly = opts.height - 14;
-    parts.push(
-      `<g font-size="11" fill="${COLORS.muted}">` +
-        `<polygon points="${fmt(plotLeft)},${fmt(ly - 5)} ${fmt(plotLeft - 5)},${fmt(ly + 4)} ${fmt(plotLeft + 5)},${fmt(ly + 4)}" fill="${COLORS.accent}" />` +
-        `<text x="${fmt(plotLeft + 11)}" y="${fmt(ly + 4)}">Fixed Point</text>` +
-        `<circle cx="${fmt(plotLeft + 92)}" cy="${fmt(ly)}" r="4" fill="${COLORS.text}" />` +
-        `<text x="${fmt(plotLeft + 101)}" y="${fmt(ly + 4)}">Station</text>` +
-        `<line x1="${fmt(plotLeft + 158)}" y1="${fmt(ly)}" x2="${fmt(plotLeft + 180)}" y2="${fmt(ly)}" stroke="${COLORS.muted}" stroke-width="1.75" stroke-dasharray="5 3" />` +
-        `<text x="${fmt(plotLeft + 186)}" y="${fmt(ly + 4)}">Observed</text>` +
-        `<line x1="${fmt(plotLeft + 250)}" y1="${fmt(ly)}" x2="${fmt(plotLeft + 272)}" y2="${fmt(ly)}" stroke="${COLORS.accent}" stroke-width="2.25" />` +
-        `<text x="${fmt(plotLeft + 278)}" y="${fmt(ly + 4)}">Adjusted</text>` +
-        `</g>`,
-    );
+    if (Array.isArray(opts.legendItems) && opts.legendItems.length > 0) {
+      let lx = Math.max(16, plotLeft - 24);
+      const legendParts = [];
+      for (const item of opts.legendItems) {
+        const color = escapeXml(item.color || COLORS.muted);
+        if (item.kind === 'triangle') {
+          legendParts.push(
+            `<polygon points="${fmt(lx + 5)},${fmt(ly - 5)} ${fmt(lx)},${fmt(ly + 4)} ${fmt(lx + 10)},${fmt(ly + 4)}" fill="${color}" />`,
+          );
+          lx += 16;
+        } else if (item.kind === 'circle') {
+          legendParts.push(
+            `<circle cx="${fmt(lx + 5)}" cy="${fmt(ly)}" r="4.5" fill="${color}" />`,
+          );
+          lx += 16;
+        } else if (item.kind === 'dashed') {
+          legendParts.push(
+            `<line x1="${fmt(lx)}" y1="${fmt(ly)}" x2="${fmt(lx + 20)}" y2="${fmt(ly)}" stroke="${color}" stroke-width="1.9" stroke-dasharray="5 3" />`,
+          );
+          lx += 26;
+        } else if (item.kind === 'arrow') {
+          legendParts.push(
+            `<line x1="${fmt(lx)}" y1="${fmt(ly)}" x2="${fmt(lx + 16)}" y2="${fmt(ly)}" stroke="${color}" stroke-width="2" />` +
+              renderArrowHead(lx, ly, lx + 20, ly, lx + 20, ly, 6, item.color || '#2563eb', null),
+          );
+          lx += 26;
+        } else {
+          legendParts.push(
+            `<line x1="${fmt(lx)}" y1="${fmt(ly)}" x2="${fmt(lx + 20)}" y2="${fmt(ly)}" stroke="${color}" stroke-width="2.25" />`,
+          );
+          lx += 26;
+        }
+        legendParts.push(
+          `<text x="${fmt(lx)}" y="${fmt(ly + 4)}">${escapeXml(item.label)}</text>`,
+        );
+        lx += item.label.length * 6.2 + 16;
+      }
+      parts.push(`<g aria-label="Legend" font-size="11" fill="${COLORS.muted}">${legendParts.join('')}</g>`);
+    } else {
+      const startX = Math.max(18, plotLeft - 16);
+      const legendParts = [
+        `<polygon points="${fmt(startX)},${fmt(ly - 5)} ${fmt(startX - 5)},${fmt(ly + 4)} ${fmt(startX + 5)},${fmt(ly + 4)}" fill="${COLORS.accent}" />`,
+        `<text x="${fmt(startX + 10)}" y="${fmt(ly + 4)}">Fixed Point</text>`,
+        `<circle cx="${fmt(startX + 86)}" cy="${fmt(ly)}" r="4" fill="${COLORS.text}" />`,
+        `<text x="${fmt(startX + 95)}" y="${fmt(ly + 4)}">Station</text>`,
+        `<line x1="${fmt(startX + 146)}" y1="${fmt(ly)}" x2="${fmt(startX + 166)}" y2="${fmt(ly)}" stroke="${COLORS.muted}" stroke-width="1.75" stroke-dasharray="5 3" />`,
+        `<text x="${fmt(startX + 172)}" y="${fmt(ly + 4)}">Observed</text>`,
+        `<line x1="${fmt(startX + 232)}" y1="${fmt(ly)}" x2="${fmt(startX + 252)}" y2="${fmt(ly)}" stroke="${COLORS.accent}" stroke-width="2.25" />`,
+        `<text x="${fmt(startX + 258)}" y="${fmt(ly + 4)}">Adjusted</text>`,
+      ];
+      if (hasMisclosure) {
+        legendParts.push(
+          `<line x1="${fmt(startX + 318)}" y1="${fmt(ly)}" x2="${fmt(startX + 338)}" y2="${fmt(ly)}" stroke="${COLORS.danger}" stroke-width="2" stroke-dasharray="4 3" />`,
+          `<text x="${fmt(startX + 344)}" y="${fmt(ly + 4)}">Misclosure</text>`,
+        );
+      }
+      if (shiftVectors.length > 0) {
+        const sx = hasMisclosure ? startX + 412 : startX + 318;
+        legendParts.push(
+          `<line x1="${fmt(sx)}" y1="${fmt(ly)}" x2="${fmt(sx + 16)}" y2="${fmt(ly)}" stroke="#2563eb" stroke-width="2" />`,
+          renderArrowHead(sx, ly, sx + 20, ly, sx + 20, ly, 6, '#2563eb', null),
+          `<text x="${fmt(sx + 26)}" y="${fmt(ly + 4)}">Shift vector</text>`,
+        );
+      }
+      parts.push(`<g aria-label="Legend" font-size="11" fill="${COLORS.muted}">${legendParts.join('')}</g>`);
+    }
   }
 
   return wrapSvg(opts.width, opts.height, opts.title, parts);
@@ -508,6 +636,28 @@ export function renderScatterPlot(data, options = {}) {
     `<text x="16" y="${fmt(plotTop + plotHeight / 2)}" text-anchor="middle" font-size="12" font-weight="600" fill="${COLORS.text}" transform="rotate(-90 16 ${fmt(plotTop + plotHeight / 2)})">${escapeXml(opts.yLabel)}</text>`,
   );
 
+  // Step 2b: Optional vertical/horizontal dashed guide lines behind curves & points.
+  const guides = Array.isArray(data?.guides) ? data.guides : [];
+  for (let i = 0; i < guides.length; i += 1) {
+    const g = guides[i];
+    if (!g || !Number.isFinite(g.value)) continue;
+    const stroke = escapeXml(g.stroke || '#94a3b8');
+    const sw = Number.isFinite(g.strokeWidth) ? g.strokeWidth : 1.25;
+    const dashAttr = g.dashArray === '' ? '' : ` stroke-dasharray="${escapeXml(g.dashArray || '4 4')}"`;
+    const roleAttr = ` data-role="${escapeXml(g.role || 'guide-line')}"`;
+    if (g.axis === 'y') {
+      const sy = projectY(g.value);
+      parts.push(
+        `<line${roleAttr} x1="${fmt(plotLeft)}" y1="${fmt(sy)}" x2="${fmt(plotLeft + plotWidth)}" y2="${fmt(sy)}" stroke="${stroke}" stroke-width="${fmt(sw)}"${dashAttr} />`,
+      );
+    } else {
+      const sx = projectX(g.value);
+      parts.push(
+        `<line${roleAttr} x1="${fmt(sx)}" y1="${fmt(plotTop)}" x2="${fmt(sx)}" y2="${fmt(plotTop + plotHeight)}" stroke="${stroke}" stroke-width="${fmt(sw)}"${dashAttr} />`,
+      );
+    }
+  }
+
   // Step 3: Draw vertical residual drop-lines behind points and curve.
   if (opts.showResiduals && curve.length >= 2) {
     for (let i = 0; i < points.length; i += 1) {
@@ -522,23 +672,24 @@ export function renderScatterPlot(data, options = {}) {
   }
 
   // Step 4: Draw fitted curve polyline(s).
-  if (curve.length >= 2) {
-    const polyPoints = curve.map((p) => `${fmt(projectX(p.x))},${fmt(projectY(p.y))}`).join(' ');
-    parts.push(
-      `<polyline fill="none" stroke="${COLORS.accent}" stroke-width="2.25" points="${polyPoints}" />`,
-    );
-  }
   for (let i = 0; i < extraCurves.length; i += 1) {
     const entry = extraCurves[i];
     const stroke = entry.color || COLORS.accent;
     const width = Number.isFinite(entry.strokeWidth) ? entry.strokeWidth : 2.25;
     const dashAttr = entry.dashArray ? ` stroke-dasharray="${escapeXml(entry.dashArray)}"` : '';
+    const opAttr = Number.isFinite(entry.opacity) ? ` opacity="${fmt(entry.opacity)}"` : '';
     const roleAttr = entry.role ? ` data-role="${escapeXml(entry.role)}"` : '';
     const polyPoints = entry.points
       .map((p) => `${fmt(projectX(p.x))},${fmt(projectY(p.y))}`)
       .join(' ');
     parts.push(
-      `<polyline${roleAttr} fill="none" stroke="${escapeXml(stroke)}" stroke-width="${fmt(width)}"${dashAttr} points="${polyPoints}" />`,
+      `<polyline${roleAttr} fill="none" stroke="${escapeXml(stroke)}" stroke-width="${fmt(width)}"${dashAttr}${opAttr} points="${polyPoints}" />`,
+    );
+  }
+  if (curve.length >= 2) {
+    const polyPoints = curve.map((p) => `${fmt(projectX(p.x))},${fmt(projectY(p.y))}`).join(' ');
+    parts.push(
+      `<polyline fill="none" stroke="${COLORS.accent}" stroke-width="2.25" points="${polyPoints}" />`,
     );
   }
   if (hasCurveLegend) {
@@ -558,16 +709,59 @@ export function renderScatterPlot(data, options = {}) {
       );
       lx += 48 + entry.label.length * 7;
     }
+    const outlierLegend = Array.isArray(data?.legendExtras) ? data.legendExtras : [];
+    for (const extra of outlierLegend) {
+      if (!extra?.label) continue;
+      const color = escapeXml(extra.color || COLORS.danger);
+      if (extra.kind === 'ring') {
+        legendParts.push(
+          `<circle cx="${fmt(lx + 6)}" cy="${fmt(ly)}" r="5" fill="none" stroke="${color}" stroke-width="1.75" />`,
+        );
+      } else {
+        legendParts.push(
+          `<circle cx="${fmt(lx + 6)}" cy="${fmt(ly)}" r="4.5" fill="${color}" />`,
+        );
+      }
+      legendParts.push(
+        `<text x="${fmt(lx + 16)}" y="${fmt(ly + 4)}" font-size="11.5" font-weight="600" fill="${COLORS.text}">${escapeXml(extra.label)}</text>`,
+      );
+      lx += 36 + extra.label.length * 6.8;
+    }
     parts.push(`<g aria-label="Legend">${legendParts.join('')}</g>`);
   }
 
-  // Step 5: Draw observed scatter points (outliers highlighted in danger red).
+  // Step 4b: Optional reference/target markers (e.g. hollow ring at true point).
+  const markers = Array.isArray(data?.markers) ? data.markers : [];
+  for (let i = 0; i < markers.length; i += 1) {
+    const m = markers[i];
+    if (!m || !Number.isFinite(m.x) || !Number.isFinite(m.y)) continue;
+    const mx = projectX(m.x);
+    const my = projectY(m.y);
+    const r = Number.isFinite(m.radius) ? m.radius : 5.5;
+    const fill = escapeXml(m.fill ?? 'none');
+    const stroke = escapeXml(m.stroke || COLORS.muted);
+    const sw = Number.isFinite(m.strokeWidth) ? m.strokeWidth : 1.75;
+    const roleAttr = m.role ? ` data-role="${escapeXml(m.role)}"` : '';
+    parts.push(
+      `<circle${roleAttr} cx="${fmt(mx)}" cy="${fmt(my)}" r="${fmt(r)}" fill="${fill}" stroke="${stroke}" stroke-width="${fmt(sw)}" />`,
+    );
+    if (m.label) {
+      const dx = Number.isFinite(m.labelOffsetX) ? m.labelOffsetX : 8;
+      const dy = Number.isFinite(m.labelOffsetY) ? m.labelOffsetY : 4;
+      parts.push(
+        `<text x="${fmt(mx + dx)}" y="${fmt(my + dy)}" font-size="10.5" fill="${COLORS.muted}" stroke="${COLORS.surface}" stroke-width="2.5" paint-order="stroke">${escapeXml(m.label)}</text>`,
+      );
+    }
+  }
+
+  // Step 5: Draw observed scatter points (outliers highlighted in bright/danger red).
   for (let i = 0; i < points.length; i += 1) {
     const pt = points[i];
-    const fill = pt.outlier ? COLORS.danger : COLORS.text;
+    const fill = pt.color ? escapeXml(pt.color) : pt.outlier ? COLORS.danger : COLORS.text;
     const radius = pt.outlier ? 5.5 : 4;
+    const roleAttr = pt.outlier ? ' data-role="outlier-point"' : '';
     parts.push(
-      `<circle cx="${fmt(projectX(pt.x))}" cy="${fmt(projectY(pt.y))}" r="${fmt(radius)}" fill="${fill}" stroke="${COLORS.surface}" stroke-width="1.5" />`,
+      `<circle${roleAttr} cx="${fmt(projectX(pt.x))}" cy="${fmt(projectY(pt.y))}" r="${fmt(radius)}" fill="${fill}" stroke="${COLORS.surface}" stroke-width="1.5" />`,
     );
   }
 
