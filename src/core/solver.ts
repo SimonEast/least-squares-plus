@@ -14,11 +14,20 @@
 
 import {
   assertFiniteVector,
+  computeConstrainedCovarianceQR,
+  computeConstraintRank,
+  computeCovarianceQR,
   multiplyTransposeByVector,
   solveLeastSquaresQR,
   vectorNorm2,
   vectorNormInf,
 } from './linalg.js';
+import {
+  computeChiSquareTest,
+  computeRedundancyAndWTest,
+  type AdjustmentStats,
+  type CovarianceScale,
+} from './stats.js';
 
 /** Loss function controlling how large residuals are penalized. */
 export type LossFunction = 'l2' | 'l1' | { type: 'huber'; k?: number };
@@ -44,6 +53,15 @@ export interface SolverOptions {
   gradientTolerance?: number;
   /** Initial Levenberg-Marquardt damping factor (default: `1e-3`). */
   initialDamping?: number;
+  /**
+   * Covariance scaling mode for `stats.covariance` and `stats.standardErrors`.
+   * - `'a-priori'` (default): uses `(J_wᵀ J_w)⁻¹` assuming input tolerances are exact.
+   * - `'a-posteriori'`: scales by `varianceFactor` when `degreesOfFreedom > 0`
+   *   (omits `covariance`/`standardErrors` when `degreesOfFreedom <= 0`).
+   */
+  covarianceScale?: CovarianceScale;
+  /** Confidence level strictly in `(0, 1)` for `stats.chiSquare` bounds and error ellipses (default: `0.95`). */
+  confidence?: number;
 }
 
 /** Lean diagnostics returned by every solver and domain helper. */
@@ -84,6 +102,12 @@ export interface SolveLeastSquaresResult extends CoreDiagnostics {
   predicted: number[];
   /** Final residuals (`predicted - observed`, or output of `residualFn`). */
   residuals: number[];
+  /** Additive v1.1 statistical diagnostics (variance factor, chi-square, covariance, standard errors). */
+  stats?: AdjustmentStats<number[]>;
+  /** Per-measurement local redundancy numbers `r_i ∈ [0, 1]` (`null` for locked rows or non-L2 losses). */
+  redundancyNumbers?: Array<number | null>;
+  /** Per-measurement Baarda data-snooping `wTest` statistics (`null` for locked rows, zero redundancy, or non-L2 losses). */
+  wTests?: Array<number | null>;
 }
 
 interface NormalizedOptions {
@@ -94,6 +118,8 @@ interface NormalizedOptions {
   stepTolerance: number;
   gradientTolerance: number;
   initialDamping: number;
+  covarianceScale: CovarianceScale;
+  confidence: number;
 }
 
 const DEFAULT_HUBER_K = 1.345;
@@ -194,6 +220,25 @@ export function normalizeOptions(options: SolverOptions = {}): NormalizedOptions
     throw new Error(`initialDamping must be a positive finite number, got ${String(initialDamping)}.`);
   }
 
+  const covarianceScale = options.covarianceScale ?? 'a-priori';
+  if (covarianceScale !== 'a-priori' && covarianceScale !== 'a-posteriori') {
+    throw new Error(
+      `Invalid covarianceScale option "${String(covarianceScale)}". Expected 'a-priori' or 'a-posteriori'.`,
+    );
+  }
+
+  const confidence = options.confidence ?? 0.95;
+  if (
+    typeof confidence !== 'number' ||
+    !Number.isFinite(confidence) ||
+    confidence <= 0 ||
+    confidence >= 1
+  ) {
+    throw new Error(
+      `confidence must be a finite number strictly between 0 and 1, got ${String(confidence)}.`,
+    );
+  }
+
   return {
     lossType,
     huberK,
@@ -202,6 +247,8 @@ export function normalizeOptions(options: SolverOptions = {}): NormalizedOptions
     stepTolerance,
     gradientTolerance,
     initialDamping,
+    covarianceScale,
+    confidence,
   };
 }
 
@@ -232,7 +279,7 @@ function evaluatePrediction(
  * Perturbing the residual function rather than `predict` directly guarantees
  * that custom `residualFn` behavior (such as angle wrapping) is respected.
  */
-function finiteDifferenceJacobian(
+export function finiteDifferenceJacobian(
   params: number[],
   measurements: number[],
   predict: (params: number[]) => number[],
@@ -808,6 +855,86 @@ export function solveLeastSquares(input: SolveLeastSquaresInput): SolveLeastSqua
     normalized.huberK,
   );
 
+  // Step 5: Compute additive v1.1 statistics, redundancy numbers, and Baarda w-tests
+  const freeIndices: number[] = [];
+  const lockedIndices: number[] = [];
+  for (let i = 0; i < tolerances.length; i += 1) {
+    if (isLocked[i]) {
+      lockedIndices.push(i);
+    } else {
+      freeIndices.push(i);
+    }
+  }
+
+  const numParams = result.params.length;
+  const rawJ =
+    normalized.lossType === 'l2' || lockedIndices.length > 0
+      ? activeJacobianFn(result.params)
+      : null;
+
+  const constraintRows =
+    lockedIndices.length > 0 && rawJ !== null
+      ? lockedIndices.map((idx) => rawJ[idx]!)
+      : [];
+  const rankC = constraintRows.length > 0 ? computeConstraintRank(constraintRows) : 0;
+  const degreesOfFreedom = freeIndices.length - (numParams - rankC);
+
+  const redundancyNumbers: Array<number | null> = new Array<number | null>(measurements.length).fill(null);
+  const wTests: Array<number | null> = new Array<number | null>(measurements.length).fill(null);
+  const stats: AdjustmentStats<number[]> = { degreesOfFreedom };
+
+  if (normalized.lossType === 'l2' && rawJ !== null) {
+    // Global variance-factor statistics require df > 0
+    if (degreesOfFreedom > 0) {
+      const varianceFactor = finalCost / degreesOfFreedom;
+      stats.varianceFactor = varianceFactor;
+      stats.sigma0 = Math.sqrt(varianceFactor);
+      stats.chiSquare = computeChiSquareTest(finalCost, degreesOfFreedom, normalized.confidence);
+    }
+
+    // Build weighted free Jacobian JFreeW (m_free × n)
+    const JFreeW = freeIndices.map((idx) => {
+      const invTol = 1 / tolerances[idx]!;
+      return rawJ[idx]!.map((entry) => entry * invTol);
+    });
+    const residualsFree = freeIndices.map((idx) => result.residuals[idx]!);
+    const tolerancesFree = freeIndices.map((idx) => tolerances[idx]!);
+
+    // Always compute a-priori covariance first for redundancy & Baarda w-tests
+    let covAPriori: number[][] | null = null;
+    if (JFreeW.length > 0) {
+      covAPriori =
+        constraintRows.length > 0
+          ? computeConstrainedCovarianceQR(JFreeW, constraintRows)
+          : computeCovarianceQR(JFreeW);
+    } else if (rankC >= numParams) {
+      covAPriori = Array.from({ length: numParams }, () => new Array<number>(numParams).fill(0));
+    }
+
+    if (covAPriori !== null) {
+      if (JFreeW.length > 0) {
+        const rw = computeRedundancyAndWTest(JFreeW, residualsFree, tolerancesFree, covAPriori);
+        for (let k = 0; k < freeIndices.length; k += 1) {
+          const origIdx = freeIndices[k]!;
+          redundancyNumbers[origIdx] = rw[k]!.redundancyNumber;
+          wTests[origIdx] = rw[k]!.wTest;
+        }
+      }
+
+      if (normalized.covarianceScale === 'a-priori') {
+        stats.covarianceScale = 'a-priori';
+        stats.covariance = covAPriori;
+        stats.standardErrors = covAPriori.map((row, j) => Math.sqrt(Math.max(0, row[j]!)));
+      } else if (degreesOfFreedom > 0 && stats.varianceFactor !== undefined) {
+        const scale = stats.varianceFactor;
+        const covScaled = covAPriori.map((row) => row.map((v) => v * scale));
+        stats.covarianceScale = 'a-posteriori';
+        stats.covariance = covScaled;
+        stats.standardErrors = covScaled.map((row, j) => Math.sqrt(Math.max(0, row[j]!)));
+      }
+    }
+  }
+
   return {
     params: result.params,
     predicted: result.predicted,
@@ -816,5 +943,8 @@ export function solveLeastSquares(input: SolveLeastSquaresInput): SolveLeastSqua
     converged: result.converged,
     stopReason: result.stopReason,
     iterations: totalIterations,
+    stats,
+    redundancyNumbers,
+    wTests,
   };
 }

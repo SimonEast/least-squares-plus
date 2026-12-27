@@ -8,6 +8,7 @@
 
 import { adjust, type AdjustInputEntry } from './adjust.js';
 import type { CoreDiagnostics, SolverOptions } from './core/solver.js';
+import type { AdjustmentStats } from './core/stats.js';
 
 /** Side inputs for a right-angle triangle (`a² + b² = c²`). */
 export interface RightTriangleInput {
@@ -29,6 +30,16 @@ export interface RightTriangleValues {
   c: number;
 }
 
+/** Per-side nullable diagnostic values (e.g. redundancy numbers and Baarda w-tests). */
+export interface RightTriangleNullableValues {
+  /** First leg value, or `null` when locked or unavailable. */
+  a: number | null;
+  /** Second leg value, or `null` when locked or unavailable. */
+  b: number | null;
+  /** Hypotenuse value, or `null` when locked or unavailable. */
+  c: number | null;
+}
+
 /** Result returned by `adjustRightTriangle()`. */
 export interface RightTriangleResult extends CoreDiagnostics {
   /** Adjusted side lengths satisfying `a² + b² = c²`. */
@@ -37,6 +48,12 @@ export interface RightTriangleResult extends CoreDiagnostics {
   residuals: RightTriangleValues;
   /** Unitless corrections (`residual / tolerance`, or `0` when locked with `tolerance === 0`). */
   standardizedResiduals: RightTriangleValues;
+  /** Additive v1.1 statistical diagnostics with keyed `standardErrors: { a, b, c }`. */
+  stats?: AdjustmentStats<RightTriangleValues>;
+  /** Local redundancy numbers keyed `{ a, b, c }` (`null` for locked sides or non-L2 losses). */
+  redundancyNumbers?: RightTriangleNullableValues;
+  /** Baarda data-snooping `wTest` statistics keyed `{ a, b, c }` (`null` for locked sides, zero redundancy, or non-L2 losses). */
+  wTests?: RightTriangleNullableValues;
 }
 
 /**
@@ -129,6 +146,46 @@ export function adjustRightTriangle(
   const [resA, resB, resC] = result.residuals as [number, number, number];
   const [stdA, stdB, stdC] = result.standardizedResiduals as [number, number, number];
 
+  const stats: AdjustmentStats<RightTriangleValues> | undefined = result.stats
+    ? {
+        degreesOfFreedom: result.stats.degreesOfFreedom,
+        ...(result.stats.covarianceScale !== undefined
+          ? { covarianceScale: result.stats.covarianceScale }
+          : {}),
+        ...(result.stats.varianceFactor !== undefined
+          ? { varianceFactor: result.stats.varianceFactor }
+          : {}),
+        ...(result.stats.sigma0 !== undefined ? { sigma0: result.stats.sigma0 } : {}),
+        ...(result.stats.chiSquare !== undefined ? { chiSquare: result.stats.chiSquare } : {}),
+        ...(result.stats.covariance !== undefined ? { covariance: result.stats.covariance } : {}),
+        ...(result.stats.standardErrors !== undefined
+          ? {
+              standardErrors: {
+                a: result.stats.standardErrors[0]!,
+                b: result.stats.standardErrors[1]!,
+                c: result.stats.standardErrors[2]!,
+              },
+            }
+          : {}),
+      }
+    : undefined;
+
+  const redundancyNumbers: RightTriangleNullableValues | undefined = result.redundancyNumbers
+    ? {
+        a: result.redundancyNumbers[0] ?? null,
+        b: result.redundancyNumbers[1] ?? null,
+        c: result.redundancyNumbers[2] ?? null,
+      }
+    : undefined;
+
+  const wTests: RightTriangleNullableValues | undefined = result.wTests
+    ? {
+        a: result.wTests[0] ?? null,
+        b: result.wTests[1] ?? null,
+        c: result.wTests[2] ?? null,
+      }
+    : undefined;
+
   return {
     values: { a: adjA, b: adjB, c: adjC },
     residuals: { a: resA, b: resB, c: resC },
@@ -137,5 +194,8 @@ export function adjustRightTriangle(
     converged: result.converged,
     stopReason: result.stopReason,
     iterations: result.iterations,
+    ...(stats !== undefined ? { stats } : {}),
+    ...(redundancyNumbers !== undefined ? { redundancyNumbers } : {}),
+    ...(wTests !== undefined ? { wTests } : {}),
   };
 }

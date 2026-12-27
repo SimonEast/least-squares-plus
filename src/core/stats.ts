@@ -7,6 +7,9 @@
 
 import { assertFiniteVector, assertValidMatrix } from './linalg.js';
 
+/** Scaling mode applied to reported parameter covariance and standard errors. */
+export type CovarianceScale = 'a-priori' | 'a-posteriori';
+
 /** Result of a two-tailed global chi-square variance-factor test. */
 export interface ChiSquareTestResult {
   /** Observed chi-square statistic (`Σ (r_i / tol_i)²` over free measurements). */
@@ -35,6 +38,28 @@ export interface ErrorEllipse2D {
   orientationDeg: number;
   /** 2D confidence level in `(0, 1)`. */
   confidence: number;
+}
+
+/** Additive v1.1 statistical diagnostics attached to solver and helper results. */
+export interface AdjustmentStats<TStandardErrors = number[]> {
+  /** Effective degrees of freedom (`m_free - (n - rankC)`). */
+  degreesOfFreedom: number;
+  /**
+   * Scaling applied to `covariance` and `standardErrors`.
+   * Omitted when covariance is unavailable (for example, `'l1'`/`'huber'` loss,
+   * singular Jacobian, or `'a-posteriori'` with `degreesOfFreedom <= 0`).
+   */
+  covarianceScale?: CovarianceScale;
+  /** A-posteriori reference variance factor `s₀² = Σ (r_i / tol_i)² / df` (present under `'l2'` when `df > 0`). */
+  varianceFactor?: number;
+  /** Reference standard error `s₀ = √varianceFactor` (present under `'l2'` when `df > 0`). */
+  sigma0?: number;
+  /** Two-tailed global chi-square variance-factor test (present under `'l2'` when `df > 0`). */
+  chiSquare?: ChiSquareTestResult;
+  /** Parameter covariance matrix of the adjustable free parameters (present under `'l2'` when full-rank and, for `'a-posteriori'`, when `df > 0`). */
+  covariance?: number[][];
+  /** Parameter or adjusted-value standard errors matching the helper's value shape (omitted when `covariance` cannot be computed). */
+  standardErrors?: TStandardErrors;
 }
 
 /** Per-observation leverage, redundancy number, and Baarda w-test result. */
