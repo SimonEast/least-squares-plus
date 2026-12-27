@@ -117,3 +117,5 @@ In `src/core/solver.ts`, each solver step stacks the weighted Jacobian rows on t
 - This page showed how a flat problem turns into a clean upper triangle and gets solved from the bottom up with **Householder QR**.
 
 Look back at [2. Core Concepts](./learn-core.html) or try the [Online Calculators](./start-web.html) to see how fast that triangle solves real surveying **Traverses** and curve fits.
+
+Next up: [4. Straightening Curves: Taylor & Sensitivities](./math-linearization.html) shows how the solver handles curved problems like **Bearings**, distances, and right triangles.

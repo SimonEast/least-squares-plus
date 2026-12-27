@@ -122,3 +122,5 @@ With typical bell-curve noise, setting `k = 1.345` keeps roughly 95% of the smoo
 ::: tip See it on real problems
 Explore [Real-World Case Studies](./guide-cases.html) for surveying blunder-hunting, rainfall gauge spikes, and lab drift examples — or continue straight to [4. Lines & Curves](./learn-curves.html).
 :::
+
+*Curious how the solver runs L1 and Huber using the same least-squares engine?* Read [Behind the Math 6: Outliers & Locked Values](./math-robust-diagnostics.html).

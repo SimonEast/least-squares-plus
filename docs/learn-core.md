@@ -231,3 +231,5 @@ Notice that the two `2e-6`–`9.7e-6` gaps come from penalty-enforced locked con
 :::
 
 Next up: see how the solver treats small noise versus big typos in [3. L2 vs L1 vs Huber](./learn-loss.html).
+
+*Curious how damping and stopping rules work inside the solver?* Read [Behind the Math 5: Taking Safe Steps](./math-iterations.html).
