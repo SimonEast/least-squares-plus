@@ -162,3 +162,209 @@ describe('compiled dist/index.js plain-JS import check', () => {
     expect(line.slope).toBeCloseTo(2, 1);
   });
 });
+
+describe('v1.1 stats, redundancyNumbers, and Baarda wTests (Ticket 39)', () => {
+  test('fitLinear() returns a-priori and a-posteriori stats, redundancyNumbers, and wTests', () => {
+    const x = [0, 1, 2, 3, 4];
+    const y = [1.05, 2.92, 5.15, 6.88, 9.12];
+    const tolerances = [0.1, 0.2, 0.15, 0.2, 0.1];
+
+    const apriori = fitLinear({ x, y }, { tolerances });
+    expect(apriori.stats).toBeDefined();
+    expect(apriori.stats!.degreesOfFreedom).toBe(3);
+    expect(apriori.stats!.covarianceScale).toBe('a-priori');
+    expect(apriori.stats!.varianceFactor).toBeCloseTo(apriori.cost / 3, 12);
+    expect(apriori.stats!.sigma0).toBeCloseTo(Math.sqrt(apriori.cost / 3), 12);
+    expect(apriori.stats!.chiSquare!.confidence).toBe(0.95);
+    expect(apriori.stats!.chiSquare!.degreesOfFreedom).toBe(3);
+    expect(apriori.stats!.chiSquare!.statistic).toBeCloseTo(apriori.cost, 12);
+
+    const cov = apriori.stats!.covariance!;
+    expect(cov).toHaveLength(2);
+    expect(cov[0]).toHaveLength(2);
+    expect(cov[0]![1]).toBeCloseTo(cov[1]![0]!, 12);
+    expect(apriori.stats!.standardErrors!.slope).toBeCloseTo(Math.sqrt(cov[0]![0]!), 12);
+    expect(apriori.stats!.standardErrors!.intercept).toBeCloseTo(Math.sqrt(cov[1]![1]!), 12);
+
+    const redSum = apriori.redundancyNumbers!.reduce<number>((sum, r) => sum + (r ?? 0), 0);
+    expect(redSum).toBeCloseTo(3, 10);
+    for (let i = 0; i < x.length; i += 1) {
+      const r = apriori.redundancyNumbers![i]!;
+      expect(r).toBeGreaterThanOrEqual(0);
+      expect(r).toBeLessThanOrEqual(1);
+      const expectedW = apriori.residuals[i]! / (tolerances[i]! * Math.sqrt(r));
+      expect(apriori.wTests![i]).toBeCloseTo(expectedW, 10);
+    }
+
+    const apost = fitLinear(
+      { x, y },
+      { tolerances, covarianceScale: 'a-posteriori', confidence: 0.99 },
+    );
+    expect(apost.stats!.covarianceScale).toBe('a-posteriori');
+    expect(apost.stats!.chiSquare!.confidence).toBe(0.99);
+    const s0 = apost.stats!.sigma0!;
+    const vf = apost.stats!.varianceFactor!;
+    expect(apost.stats!.standardErrors!.slope).toBeCloseTo(apriori.stats!.standardErrors!.slope * s0, 10);
+    expect(apost.stats!.standardErrors!.intercept).toBeCloseTo(apriori.stats!.standardErrors!.intercept * s0, 10);
+    expect(apost.stats!.covariance![0]![0]).toBeCloseTo(cov[0]![0]! * vf, 10);
+    expect(apost.stats!.covariance![0]![1]).toBeCloseTo(cov[0]![1]! * vf, 10);
+  });
+
+  test('fitLinearL1() and Huber omit Gaussian stats and return null redundancy/wTest arrays', () => {
+    const data = { x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] };
+
+    for (const result of [
+      fitLinearL1(data),
+      fitLinear(data, { loss: { type: 'huber', k: 1.345 } }),
+    ]) {
+      expect(result.stats).toEqual({ degreesOfFreedom: 3 });
+      expect(result.stats!.varianceFactor).toBeUndefined();
+      expect(result.stats!.sigma0).toBeUndefined();
+      expect(result.stats!.chiSquare).toBeUndefined();
+      expect(result.stats!.covariance).toBeUndefined();
+      expect(result.stats!.standardErrors).toBeUndefined();
+      expect(result.stats!.covarianceScale).toBeUndefined();
+      expect(result.redundancyNumbers).toEqual([null, null, null, null, null]);
+      expect(result.wTests).toEqual([null, null, null, null, null]);
+    }
+  });
+
+  test('fitLinear() with df === 0 omits varianceFactor/sigma0/chiSquare (and covariance under a-posteriori)', () => {
+    const data = { x: [0, 2], y: [1, 5] };
+    const apriori = fitLinear(data);
+    expect(apriori.stats!.degreesOfFreedom).toBe(0);
+    expect(apriori.stats!.varianceFactor).toBeUndefined();
+    expect(apriori.stats!.sigma0).toBeUndefined();
+    expect(apriori.stats!.chiSquare).toBeUndefined();
+    expect(apriori.stats!.covarianceScale).toBe('a-priori');
+    expect(apriori.stats!.standardErrors!.slope).toBeGreaterThan(0);
+    expect(apriori.redundancyNumbers![0]).toBeCloseTo(0, 10);
+    expect(apriori.wTests).toEqual([null, null]);
+
+    const apost = fitLinear(data, { covarianceScale: 'a-posteriori' });
+    expect(apost.stats).toEqual({ degreesOfFreedom: 0 });
+  });
+
+  test('fitLinear() with locked point sets its redundancyNumber and wTest to null', () => {
+    const result = fitLinear(
+      { x: [0, 1, 2, 3], y: [1, 3.2, 4.9, 8] },
+      { tolerances: [0, 0.2, 0.5, 1] },
+    );
+    expect(result.stats!.degreesOfFreedom).toBe(2);
+    expect(result.redundancyNumbers![0]).toBeNull();
+    expect(result.wTests![0]).toBeNull();
+    expect(result.redundancyNumbers![1]).not.toBeNull();
+    expect(result.wTests![1]).not.toBeNull();
+  });
+
+  test('fitPolynomial() returns stats matching ascending coefficients order and handles robust loss', () => {
+    const x = [-2, -1, 0, 1, 2, 3];
+    const y = [11.1, 5.9, 3.1, 2.0, 3.2, 5.8];
+    const tolerances = [0.2, 0.15, 0.25, 0.1, 0.2, 0.15];
+
+    const apriori = fitPolynomial({ x, y }, { degree: 2, tolerances });
+    expect(apriori.stats!.degreesOfFreedom).toBe(3);
+    expect(apriori.stats!.covarianceScale).toBe('a-priori');
+    expect(apriori.stats!.standardErrors).toHaveLength(3);
+    for (let j = 0; j < 3; j += 1) {
+      expect(apriori.stats!.standardErrors![j]).toBeCloseTo(
+        Math.sqrt(apriori.stats!.covariance![j]![j]!),
+        12,
+      );
+    }
+    const redSum = apriori.redundancyNumbers!.reduce<number>((sum, r) => sum + (r ?? 0), 0);
+    expect(redSum).toBeCloseTo(3, 10);
+
+    const apost = fitPolynomial(
+      { x, y },
+      { degree: 2, tolerances, covarianceScale: 'a-posteriori' },
+    );
+    const s0 = apost.stats!.sigma0!;
+    for (let j = 0; j < 3; j += 1) {
+      expect(apost.stats!.standardErrors![j]).toBeCloseTo(
+        apriori.stats!.standardErrors![j]! * s0,
+        10,
+      );
+    }
+
+    const l1 = fitPolynomial({ x, y }, { degree: 2, loss: 'l1' });
+    expect(l1.stats).toEqual({ degreesOfFreedom: 3 });
+    expect(l1.redundancyNumbers).toEqual(new Array(x.length).fill(null));
+    expect(l1.wTests).toEqual(new Array(x.length).fill(null));
+
+    const exact = fitPolynomial({ x: [0, 1, 2], y: [1, 2, 5] }, { degree: 2, covarianceScale: 'a-posteriori' });
+    expect(exact.stats).toEqual({ degreesOfFreedom: 0 });
+  });
+
+  test('fitNonlinear() returns stats matching params order and handles robust loss', () => {
+    const x = [0, 1, 2, 3, 4, 5];
+    const y = [5.1, 3.8, 2.9, 2.2, 1.8, 1.5];
+    const tolerances = [0.1, 0.12, 0.08, 0.15, 0.1, 0.1];
+    const model = (xi: number, p: number[]) => p[0]! * Math.exp(-p[1]! * xi) + p[2]!;
+
+    const apriori = fitNonlinear({
+      x,
+      y,
+      tolerances,
+      model,
+      initialParams: [4, 0.3, 1],
+    });
+    expect(apriori.stats!.degreesOfFreedom).toBe(3);
+    expect(apriori.stats!.covarianceScale).toBe('a-priori');
+    expect(apriori.stats!.standardErrors).toHaveLength(3);
+    for (let j = 0; j < 3; j += 1) {
+      expect(apriori.stats!.standardErrors![j]).toBeCloseTo(
+        Math.sqrt(apriori.stats!.covariance![j]![j]!),
+        12,
+      );
+    }
+    const redSum = apriori.redundancyNumbers!.reduce<number>((sum, r) => sum + (r ?? 0), 0);
+    expect(redSum).toBeCloseTo(3, 8);
+
+    const apost = fitNonlinear({
+      x,
+      y,
+      tolerances,
+      model,
+      initialParams: [4, 0.3, 1],
+      covarianceScale: 'a-posteriori',
+      confidence: 0.9,
+    });
+    expect(apost.stats!.chiSquare!.confidence).toBe(0.9);
+    expect(apost.stats!.standardErrors![0]).toBeCloseTo(
+      apriori.stats!.standardErrors![0]! * apost.stats!.sigma0!,
+      10,
+    );
+
+    const huber = fitNonlinear({
+      x,
+      y,
+      tolerances,
+      model,
+      initialParams: [4, 0.3, 1],
+      loss: { type: 'huber', k: 1.345 },
+    });
+    expect(huber.stats).toEqual({ degreesOfFreedom: 3 });
+    expect(huber.redundancyNumbers).toEqual(new Array(x.length).fill(null));
+    expect(huber.wTests).toEqual(new Array(x.length).fill(null));
+  });
+
+  test.each([
+    // Invalid covarianceScale / confidence options
+    ['invalid covarianceScale', { covarianceScale: 'bad' }, 'covarianceScale'],
+    ['confidence 0', { confidence: 0 }, 'confidence'],
+    ['confidence 1', { confidence: 1 }, 'confidence'],
+    ['confidence NaN', { confidence: Number.NaN }, 'confidence'],
+  ])('curve fitters reject %s', (_label, opts, expectedMsg) => {
+    const data = { x: [0, 1, 2], y: [1, 3, 5] };
+    // @ts-expect-error testing runtime validation
+    expect(() => fitLinear(data, opts)).toThrow(expectedMsg);
+    // @ts-expect-error testing runtime validation
+    expect(() => fitPolynomial(data, { degree: 1, ...opts })).toThrow(expectedMsg);
+    expect(() =>
+      // @ts-expect-error testing runtime validation
+      fitNonlinear({ ...data, model: (xi, p) => p[0]! * xi + p[1]!, initialParams: [2, 1], ...opts }),
+    ).toThrow(expectedMsg);
+  });
+});
+

@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 import scipy
-from scipy.optimize import least_squares, linprog
+from scipy.optimize import curve_fit, least_squares, linprog
 from scipy.stats import chi2
 
 
@@ -63,9 +63,14 @@ const out = {
   linearWeighted: fitLinear(input.linearWeighted.data, {
     tolerances: input.linearWeighted.tolerances,
   }),
+  linearWeightedPost: fitLinear(input.linearWeighted.data, {
+    tolerances: input.linearWeighted.tolerances,
+    covarianceScale: 'a-posteriori',
+  }),
 
   // 2. Polynomial L2 (degrees 2, 3, 5)
   poly2: fitPolynomial(input.poly2.data, { degree: 2 }),
+  poly2Post: fitPolynomial(input.poly2.data, { degree: 2, covarianceScale: 'a-posteriori' }),
   poly3: fitPolynomial(input.poly3.data, { degree: 3 }),
   poly5: fitPolynomial(input.poly5.data, { degree: 5 }),
 
@@ -84,6 +89,13 @@ const out = {
     y: input.nonlinear.y,
     initialParams: input.nonlinear.initialParams,
     model: (x, [a, b, c]) => a * Math.exp(-b * x) + c,
+  }),
+  nonlinearPost: fitNonlinear({
+    x: input.nonlinear.x,
+    y: input.nonlinear.y,
+    initialParams: input.nonlinear.initialParams,
+    model: (x, [a, b, c]) => a * Math.exp(-b * x) + c,
+    covarianceScale: 'a-posteriori',
   }),
 
   // 6. Right triangle (locked hypotenuse & all free, a-priori & a-posteriori)
@@ -106,6 +118,7 @@ const out = {
 
   // 8. Rigid polygon best-fit (L2 & Huber)
   polygonL2: fitPolygon(input.polygonL2),
+  polygonL2Post: fitPolygon(input.polygonL2, { covarianceScale: 'a-posteriori' }),
   polygonHuber: fitPolygon(input.polygonHuber, { loss: { type: 'huber', k: 1.345 } }),
 
   // 9. v1.1 Core Stats & Linear Algebra primitives
@@ -993,6 +1006,125 @@ def main() -> None:
         "reference": f"SVD null-space Z(ZᵀJᵀJZ)⁻¹Zᵀ [NumPy {np.__version__}]",
         "max_delta": delta,
         "detail": f"vf/sigma0/SE/red/w/a-posteri, locked c=null, max_delta={delta:.3e}",
+    })
+
+    # ---- 11a. fitLinear stats vs scipy.optimize.curve_fit ----
+    lx_w = np.array(inputs["linearWeighted"]["data"]["x"], dtype=float)
+    ly_w = np.array(inputs["linearWeighted"]["data"]["y"], dtype=float)
+    ltol_w = np.array(inputs["linearWeighted"]["tolerances"], dtype=float)
+    lin_fn = lambda xv, m, b: m * xv + b
+    _, pcov_lin_ap = curve_fit(lin_fn, lx_w, ly_w, sigma=ltol_w, absolute_sigma=True)
+    _, pcov_lin_po = curve_fit(lin_fn, lx_w, ly_w, sigma=ltol_w, absolute_sigma=False)
+    se_lin_ap = np.sqrt(np.diag(pcov_lin_ap))
+    se_lin_po = np.sqrt(np.diag(pcov_lin_po))
+    lin_ap_lsp = lsp["linearWeighted"]["stats"]
+    lin_po_lsp = lsp["linearWeightedPost"]["stats"]
+    delta = max(
+        float(np.max(np.abs(np.array(lin_ap_lsp["covariance"]) - pcov_lin_ap))),
+        float(np.max(np.abs(np.array(lin_po_lsp["covariance"]) - pcov_lin_po))),
+        abs(lin_ap_lsp["standardErrors"]["slope"] - float(se_lin_ap[0])),
+        abs(lin_ap_lsp["standardErrors"]["intercept"] - float(se_lin_ap[1])),
+        abs(lin_po_lsp["standardErrors"]["slope"] - float(se_lin_po[0])),
+        abs(lin_po_lsp["standardErrors"]["intercept"] - float(se_lin_po[1])),
+    )
+    results.append({
+        "domain": "fitLinear stats (E2E)",
+        "reference": f"scipy.optimize.curve_fit (abs_sigma T/F) [SciPy {scipy.__version__}]",
+        "max_delta": delta,
+        "detail": f"a-priori & a-posteriori cov/SE, max_delta={delta:.3e}",
+    })
+
+    # ---- 11b. fitPolynomial (deg 2) stats vs scipy.optimize.curve_fit ----
+    px2 = np.array(inputs["poly2"]["data"]["x"], dtype=float)
+    py2 = np.array(inputs["poly2"]["data"]["y"], dtype=float)
+    poly2_fn = lambda xv, c0, c1, c2: c0 + c1 * xv + c2 * xv * xv
+    _, pcov_p2_ap = curve_fit(poly2_fn, px2, py2, sigma=np.ones_like(px2), absolute_sigma=True)
+    _, pcov_p2_po = curve_fit(poly2_fn, px2, py2, sigma=np.ones_like(px2), absolute_sigma=False)
+    se_p2_ap = np.sqrt(np.diag(pcov_p2_ap))
+    se_p2_po = np.sqrt(np.diag(pcov_p2_po))
+    p2_ap_lsp = lsp["poly2"]["stats"]
+    p2_po_lsp = lsp["poly2Post"]["stats"]
+    delta = max(
+        float(np.max(np.abs(np.array(p2_ap_lsp["covariance"]) - pcov_p2_ap))),
+        float(np.max(np.abs(np.array(p2_po_lsp["covariance"]) - pcov_p2_po))),
+        float(np.max(np.abs(np.array(p2_ap_lsp["standardErrors"]) - se_p2_ap))),
+        float(np.max(np.abs(np.array(p2_po_lsp["standardErrors"]) - se_p2_po))),
+    )
+    results.append({
+        "domain": "fitPolynomial stats (E2E)",
+        "reference": f"scipy.optimize.curve_fit (abs_sigma T/F) [SciPy {scipy.__version__}]",
+        "max_delta": delta,
+        "detail": f"deg 2 a-priori & a-posteriori cov/SE, max_delta={delta:.3e}",
+    })
+
+    # ---- 11c. fitNonlinear stats vs scipy.optimize.curve_fit ----
+    nx_s = np.array(inputs["nonlinear"]["x"], dtype=float)
+    ny_s = np.array(inputs["nonlinear"]["y"], dtype=float)
+    exp_fn = lambda xv, a, b, c: a * np.exp(-b * xv) + c
+    _, pcov_nl_ap = curve_fit(
+        exp_fn,
+        nx_s,
+        ny_s,
+        p0=inputs["nonlinear"]["initialParams"],
+        sigma=np.ones_like(nx_s),
+        absolute_sigma=True,
+    )
+    _, pcov_nl_po = curve_fit(
+        exp_fn,
+        nx_s,
+        ny_s,
+        p0=inputs["nonlinear"]["initialParams"],
+        sigma=np.ones_like(nx_s),
+        absolute_sigma=False,
+    )
+    se_nl_ap = np.sqrt(np.diag(pcov_nl_ap))
+    se_nl_po = np.sqrt(np.diag(pcov_nl_po))
+    nl_ap_lsp = lsp["nonlinear"]["stats"]
+    nl_po_lsp = lsp["nonlinearPost"]["stats"]
+    delta = max(
+        float(np.max(np.abs(np.array(nl_ap_lsp["covariance"]) - pcov_nl_ap))),
+        float(np.max(np.abs(np.array(nl_po_lsp["covariance"]) - pcov_nl_po))),
+        float(np.max(np.abs(np.array(nl_ap_lsp["standardErrors"]) - se_nl_ap))),
+        float(np.max(np.abs(np.array(nl_po_lsp["standardErrors"]) - se_nl_po))),
+    )
+    results.append({
+        "domain": "fitNonlinear stats (E2E)",
+        "reference": f"scipy.optimize.curve_fit (abs_sigma T/F) [SciPy {scipy.__version__}]",
+        "max_delta": delta,
+        "detail": f"exp decay a-priori & a-posteriori cov/SE, max_delta={delta:.3e}",
+    })
+
+    # ---- 11d. fitPolygon L2 stats vs NumPy Jacobian covariance (deg units) ----
+    pl_lsp = lsp["polygonL2"]
+    pl_post = lsp["polygonL2Post"]
+    theta_ref = math.radians(pl_lsp["rotationDeg"])
+    cos_t, sin_t = math.cos(theta_ref), math.sin(theta_ref)
+    J_poly_rows = []
+    for p_m in inputs["polygonL2"]["measured"]:
+        e_m, n_m = p_m["east"], p_m["north"]
+        J_poly_rows.append([1.0, 0.0, -e_m * sin_t + n_m * cos_t])
+        J_poly_rows.append([0.0, 1.0, -e_m * cos_t - n_m * sin_t])
+    J_poly = np.array(J_poly_rows, dtype=float)
+    cov_poly_rad = np.linalg.inv(J_poly.T @ J_poly)
+    scale_deg = np.diag([1.0, 1.0, 180.0 / math.pi])
+    cov_poly_deg = scale_deg @ cov_poly_rad @ scale_deg
+    se_poly_deg = np.sqrt(np.diag(cov_poly_deg))
+    vf_poly = float(pl_lsp["cost"]) / float(2 * len(inputs["polygonL2"]["measured"]) - 3)
+    cov_poly_po = cov_poly_deg * vf_poly
+    se_poly_po = np.sqrt(np.diag(cov_poly_po))
+    delta = max(
+        float(np.max(np.abs(np.array(pl_lsp["stats"]["covariance"]) - cov_poly_deg))),
+        float(np.max(np.abs(np.array(pl_post["stats"]["covariance"]) - cov_poly_po))),
+        abs(pl_lsp["stats"]["standardErrors"]["shiftEast"] - float(se_poly_deg[0])),
+        abs(pl_lsp["stats"]["standardErrors"]["shiftNorth"] - float(se_poly_deg[1])),
+        abs(pl_lsp["stats"]["standardErrors"]["rotationDeg"] - float(se_poly_deg[2])),
+        abs(pl_post["stats"]["standardErrors"]["rotationDeg"] - float(se_poly_po[2])),
+    )
+    results.append({
+        "domain": "fitPolygon stats (E2E)",
+        "reference": f"NumPy Jacobian cov (deg units) [NumPy {np.__version__}]",
+        "max_delta": delta,
+        "detail": f"a-priori & a-posteriori cov/SE in deg, max_delta={delta:.3e}",
     })
 
     if emit_json:
