@@ -29,6 +29,7 @@ from typing import Any
 import numpy as np
 import scipy
 from scipy.optimize import least_squares, linprog
+from scipy.stats import chi2
 
 
 NODE_SCRIPT = r"""
@@ -43,6 +44,16 @@ import {
   fitPolygon,
   fitPolynomial,
 } from './dist/index.js';
+import {
+  computeConstrainedCovarianceQR,
+  computeCovarianceQR,
+} from './dist/core/linalg.js';
+import {
+  chiSquareCritical,
+  chiSquarePValue,
+  computeErrorEllipse2D,
+  computeRedundancyAndWTest,
+} from './dist/core/stats.js';
 
 const input = JSON.parse(process.argv[1]);
 
@@ -94,6 +105,24 @@ const out = {
   // 8. Rigid polygon best-fit (L2 & Huber)
   polygonL2: fitPolygon(input.polygonL2),
   polygonHuber: fitPolygon(input.polygonHuber, { loss: { type: 'huber', k: 1.345 } }),
+
+  // 9. v1.1 Core Stats & Linear Algebra primitives
+  chiSquarePValues: input.stats.chiSquarePValueCases.map(([stat, df]) => chiSquarePValue(stat, df)),
+  chiSquareCriticals: input.stats.chiSquareCriticalCases.map(([df, p]) => chiSquareCritical(df, p)),
+  covarianceQR: computeCovarianceQR(input.stats.Jw),
+  constrainedCovarianceQR: computeConstrainedCovarianceQR(
+    input.stats.constrainedJw,
+    input.stats.constraintC,
+  ),
+  errorEllipses: input.stats.ellipses.map((e) =>
+    computeErrorEllipse2D(e.varE, e.varN, e.covEN, e.confidence),
+  ),
+  redundancyWTest: computeRedundancyAndWTest(
+    input.stats.Jw,
+    input.stats.residualsFree,
+    input.stats.tolerancesFree,
+    computeCovarianceQR(input.stats.Jw),
+  ),
 };
 
 // Strip functions before JSON serialization
@@ -275,6 +304,55 @@ def build_test_inputs() -> dict[str, Any]:
                 {"east": 19.99, "north": 25.02},
                 {"east": 10.01, "north": 25.01},
                 {"east": 15.0, "north": 25.5},  # 3.0 unit outlier in north
+            ],
+        },
+        "stats": {
+            "chiSquarePValueCases": [
+                [3.841458820694124, 1],
+                [5.991464547107979, 2],
+                [11.070497693516351, 5],
+                [10.0, 10],
+                [67.5048065495412, 50],
+                [233.99426889232492, 200],
+            ],
+            "chiSquareCriticalCases": [
+                [1, 0.90],
+                [1, 0.95],
+                [1, 0.99],
+                [2, 0.95],
+                [5, 0.95],
+                [10, 0.001],
+                [10, 0.95],
+                [50, 0.95],
+                [200, 0.95],
+                [500, 0.999],
+            ],
+            "Jw": [
+                [10.0, 0.0, 2.0],
+                [0.0, 12.0, -3.0],
+                [5.0, 4.0, 1.0],
+                [-2.0, 8.0, 6.0],
+                [3.0, -5.0, 4.0],
+            ],
+            "residualsFree": [0.02, -0.015, 0.03, -0.01, 0.025],
+            "tolerancesFree": [0.1, 0.08, 0.12, 0.09, 0.11],
+            "constrainedJw": [
+                [10.0, 0.0, 0.0],
+                [0.0, 10.0, 0.0],
+                [0.0, 0.0, 5.0],
+                [2.0, 3.0, 1.0],
+            ],
+            "constraintC": [
+                [0.6, 0.8, 0.0],
+                [1.0, -0.5, 2.0],
+            ],
+            "ellipses": [
+                {"varE": 1.0, "varN": 4.0, "covEN": 0.0, "confidence": 0.95},
+                {"varE": 4.0, "varN": 1.0, "covEN": 0.0, "confidence": 0.95},
+                {"varE": 2.0, "varN": 2.0, "covEN": 1.0, "confidence": 0.95},
+                {"varE": 2.0, "varN": 2.0, "covEN": -1.0, "confidence": 0.95},
+                {"varE": 3.5, "varN": 1.2, "covEN": 0.85, "confidence": 0.99},
+                {"varE": 4.0, "varN": 4.0, "covEN": 0.0, "confidence": 0.90},
             ],
         },
     }
@@ -704,6 +782,112 @@ def main() -> None:
         "shiftNorth": sn_h,
         "rotationDeg": rot_h,
     }
+
+    # ---- 9a. chiSquarePValue vs scipy.stats.chi2.sf ----
+    p_cases = inputs["stats"]["chiSquarePValueCases"]
+    p_refs = [float(chi2.sf(stat, df)) for stat, df in p_cases]
+    p_deltas = [abs(a - b) for a, b in zip(lsp["chiSquarePValues"], p_refs)]
+    delta = max(p_deltas)
+    results.append({
+        "domain": "chiSquarePValue",
+        "reference": f"scipy.stats.chi2.sf [SciPy {scipy.__version__}]",
+        "max_delta": delta,
+        "detail": f"{len(p_cases)} cases (df 1..200), max_delta={delta:.3e}",
+    })
+
+    # ---- 9b. chiSquareCritical vs scipy.stats.chi2.ppf ----
+    c_cases = inputs["stats"]["chiSquareCriticalCases"]
+    c_refs = [float(chi2.ppf(prob, df)) for df, prob in c_cases]
+    c_deltas = [abs(a - b) for a, b in zip(lsp["chiSquareCriticals"], c_refs)]
+    delta = max(c_deltas)
+    results.append({
+        "domain": "chiSquareCritical",
+        "reference": f"scipy.stats.chi2.ppf [SciPy {scipy.__version__}]",
+        "max_delta": delta,
+        "detail": f"{len(c_cases)} cases (df 1..500, p 0.001..0.999), max_delta={delta:.3e}",
+    })
+
+    # ---- 9c. computeCovarianceQR vs numpy.linalg.inv(Jw^T @ Jw) ----
+    Jw = np.array(inputs["stats"]["Jw"], dtype=float)
+    cov_ref = np.linalg.inv(Jw.T @ Jw)
+    cov_lsp = np.array(lsp["covarianceQR"], dtype=float)
+    delta = float(np.max(np.abs(cov_lsp - cov_ref)))
+    results.append({
+        "domain": "computeCovarianceQR",
+        "reference": f"numpy.linalg.inv(JᵀJ) [NumPy {np.__version__}]",
+        "max_delta": delta,
+        "detail": f"shape={cov_ref.shape}, max |C_lsp - C_ref| = {delta:.3e}",
+    })
+
+    # ---- 9d. computeConstrainedCovarianceQR vs SVD null-space projection ----
+    Jc = np.array(inputs["stats"]["constrainedJw"], dtype=float)
+    Cc = np.array(inputs["stats"]["constraintC"], dtype=float)
+    _, s_vals, vt = np.linalg.svd(Cc, full_matrices=True)
+    rank_c = int(np.sum(s_vals > 1e-12 * np.max(s_vals)))
+    Z_ref = vt[rank_c:].T
+    Jz_ref = Jc @ Z_ref
+    cov_c_ref = Z_ref @ np.linalg.inv(Jz_ref.T @ Jz_ref) @ Z_ref.T
+    cov_c_lsp = np.array(lsp["constrainedCovarianceQR"], dtype=float)
+    delta = float(np.max(np.abs(cov_c_lsp - cov_c_ref)))
+    results.append({
+        "domain": "computeConstrainedCovQR",
+        "reference": f"SVD null-space Z(ZᵀJᵀJZ)⁻¹Zᵀ [NumPy {np.__version__}]",
+        "max_delta": delta,
+        "detail": f"shape={cov_c_ref.shape}, rankC={rank_c}, max_delta={delta:.3e}",
+    })
+
+    # ---- 9e. computeErrorEllipse2D vs numpy.linalg.eigh ----
+    ellipse_deltas = []
+    for e_in, e_lsp in zip(inputs["stats"]["ellipses"], lsp["errorEllipses"]):
+        mat = np.array([
+            [e_in["varE"], e_in["covEN"]],
+            [e_in["covEN"], e_in["varN"]],
+        ], dtype=float)
+        evals, evecs = np.linalg.eigh(mat)
+        evals = np.maximum(evals, 0.0)
+        idx_major = int(np.argmax(evals))
+        idx_minor = 1 - idx_major
+        k_ref = math.sqrt(-2.0 * math.log(1.0 - e_in["confidence"]))
+        maj_ref = k_ref * math.sqrt(float(evals[idx_major]))
+        min_ref = k_ref * math.sqrt(float(evals[idx_minor]))
+        ellipse_deltas.append(abs(e_lsp["semiMajor"] - maj_ref))
+        ellipse_deltas.append(abs(e_lsp["semiMinor"] - min_ref))
+        if abs(evals[idx_major] - evals[idx_minor]) > 1e-12 * (e_in["varE"] + e_in["varN"] + 1.0):
+            vec = evecs[:, idx_major]
+            deg_ref = math.degrees(math.atan2(vec[0], vec[1])) % 180.0
+            deg_diff = abs(e_lsp["orientationDeg"] - deg_ref)
+            deg_diff = min(deg_diff, 180.0 - deg_diff)
+            ellipse_deltas.append(deg_diff)
+        else:
+            ellipse_deltas.append(abs(e_lsp["orientationDeg"] - 0.0))
+    delta = max(ellipse_deltas)
+    results.append({
+        "domain": "computeErrorEllipse2D",
+        "reference": f"numpy.linalg.eigh [NumPy {np.__version__}]",
+        "max_delta": delta,
+        "detail": f"{len(inputs['stats']['ellipses'])} ellipses, max_delta={delta:.3e}",
+    })
+
+    # ---- 9f. computeRedundancyAndWTest vs NumPy hat matrix ----
+    res_free = np.array(inputs["stats"]["residualsFree"], dtype=float)
+    tol_free = np.array(inputs["stats"]["tolerancesFree"], dtype=float)
+    hat_diag = np.diag(Jw @ cov_ref @ Jw.T)
+    red_deltas = []
+    for i, item in enumerate(lsp["redundancyWTest"]):
+        h_ref = float(hat_diag[i])
+        r_ref = min(1.0, max(0.0, 1.0 - h_ref))
+        w_ref = float(res_free[i] / (tol_free[i] * math.sqrt(r_ref))) if r_ref > 1e-12 else None
+        red_deltas.append(abs(item["leverage"] - h_ref))
+        red_deltas.append(abs(item["redundancyNumber"] - r_ref))
+        if w_ref is not None:
+            red_deltas.append(abs(item["wTest"] - w_ref))
+    delta = max(red_deltas)
+    results.append({
+        "domain": "computeRedundancyAndWTest",
+        "reference": f"NumPy hat matrix diag(JCJᵀ) [NumPy {np.__version__}]",
+        "max_delta": delta,
+        "detail": f"{len(res_free)} obs, max_delta={delta:.3e}",
+    })
 
     if emit_json:
         print(json.dumps({"results": results, "ref": ref_export}, indent=2))
