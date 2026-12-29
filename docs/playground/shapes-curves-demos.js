@@ -1103,19 +1103,23 @@ function mountPolygonPanel(panel) {
       'Paste measured and title/target coordinates from Excel or CSV. Switch between L2, L1, and Huber to see how a single knocked-over fence post pulls L2 off course.',
     ),
   );
-  const resetBtn = el('button', 'reset-btn', 'Reset 5-post example');
+  const copyBtn = el('button', 'copy-btn', 'Copy results for Excel (TSV)');
+  copyBtn.type = 'button';
+  copyBtn.addEventListener('click', () => copyTextWithFeedback(copyBtn, lastTsv));
+  header.append(titleWrap, copyBtn);
+
+  const presetBar = el('div', 'demo-presets');
+  presetBar.appendChild(el('span', 'demo-presets-label', 'Example:'));
+  const resetBtn = el('button', 'reset-btn', 'Reset 5-post fenceline');
   resetBtn.type = 'button';
-  header.append(titleWrap, resetBtn);
+  presetBar.appendChild(resetBtn);
 
   const controls = el('div', 'demo-toolbar');
   const lossToggle = createLossToggle(activeLoss, (nextLoss) => {
     activeLoss = nextLoss;
     render();
   });
-  const copyBtn = el('button', 'copy-btn', 'Copy results for Excel (TSV)');
-  copyBtn.type = 'button';
-  copyBtn.addEventListener('click', () => copyTextWithFeedback(copyBtn, lastTsv));
-  controls.append(lossToggle, copyBtn);
+  controls.append(lossToggle);
 
   const grid = el('div', 'demo-split-layout');
   const inputCol = el('div', 'demo-col');
@@ -1168,7 +1172,7 @@ function mountPolygonPanel(panel) {
   const showCode = createShowCodeWidget(() =>
     buildPolygonSnippet(latestRows, { loss: activeLoss }),
   );
-  panel.append(header, controls, rigidFitHint, grid, statusEl, tableWrap, showCode.element);
+  panel.append(header, presetBar, controls, rigidFitHint, grid, statusEl, tableWrap, showCode.element);
 
   function render() {
     const outcome = runPolygonFitDemo(textarea.value, { loss: activeLoss });
@@ -1225,13 +1229,20 @@ function mountCurvesPanel(panel) {
       'Paste two or three columns (x, y, optional Tolerance) from Excel or CSV. Compare Linear L2, L1, and Huber on an outlier, or fit a degree 2–6 polynomial curve.',
     ),
   );
-  const presetBtnWrap = el('div', 'demo-preset-buttons');
-  const outlierBtn = el('button', 'reset-btn', 'Outlier line example');
+  const copyBtn = el('button', 'copy-btn', 'Copy results for Excel (TSV)');
+  copyBtn.type = 'button';
+  copyBtn.addEventListener('click', () => copyTextWithFeedback(copyBtn, lastTsv));
+  header.append(titleWrap, copyBtn);
+
+  const presetBar = el('div', 'demo-presets');
+  presetBar.appendChild(el('span', 'demo-presets-label', 'Examples:'));
+  const outlierBtn = el('button', 'reset-btn demo-preset-btn', 'Outlier line example');
   outlierBtn.type = 'button';
-  const curvedBtn = el('button', 'reset-btn', 'Curved calibration example');
+  outlierBtn.setAttribute('aria-pressed', 'true');
+  const curvedBtn = el('button', 'reset-btn demo-preset-btn', 'Curved calibration example');
   curvedBtn.type = 'button';
-  presetBtnWrap.append(outlierBtn, curvedBtn);
-  header.append(titleWrap, presetBtnWrap);
+  curvedBtn.setAttribute('aria-pressed', 'false');
+  presetBar.append(outlierBtn, curvedBtn);
 
   const controls = el('div', 'demo-toolbar');
   const modelWrap = el('div', 'demo-inline-field');
@@ -1284,11 +1295,7 @@ function mountCurvesPanel(panel) {
   polyLossSelect.value = 'l2';
   polyLossWrap.append(polyLossLabel, polyLossSelect);
 
-  const copyBtn = el('button', 'copy-btn', 'Copy results for Excel (TSV)');
-  copyBtn.type = 'button';
-  copyBtn.addEventListener('click', () => copyTextWithFeedback(copyBtn, lastTsv));
-
-  controls.append(modelWrap, degreeWrap, polyLossWrap, copyBtn);
+  controls.append(modelWrap, degreeWrap, polyLossWrap);
 
   const degreeHint = el(
     'p',
@@ -1353,7 +1360,7 @@ function mountCurvesPanel(panel) {
     }),
   );
 
-  panel.append(header, controls, degreeHint, grid, statusEl, equationHint, tableWrap, showCode.element);
+  panel.append(header, presetBar, controls, degreeHint, grid, statusEl, equationHint, tableWrap, showCode.element);
 
   function render() {
     const model = modelSelect.value;
@@ -1411,6 +1418,8 @@ function mountCurvesPanel(panel) {
   textarea.addEventListener('input', render);
 
   outlierBtn.addEventListener('click', () => {
+    outlierBtn.setAttribute('aria-pressed', 'true');
+    curvedBtn.setAttribute('aria-pressed', 'false');
     textarea.value = CURVE_PRESETS['outlier-line'].text;
     modelSelect.value = CURVE_PRESETS['outlier-line'].defaultModel;
     degreeSlider.value = String(CURVE_PRESETS['outlier-line'].defaultDegree);
@@ -1418,6 +1427,8 @@ function mountCurvesPanel(panel) {
   });
 
   curvedBtn.addEventListener('click', () => {
+    outlierBtn.setAttribute('aria-pressed', 'false');
+    curvedBtn.setAttribute('aria-pressed', 'true');
     textarea.value = CURVE_PRESETS['curved-calibration'].text;
     modelSelect.value = CURVE_PRESETS['curved-calibration'].defaultModel;
     degreeSlider.value = String(CURVE_PRESETS['curved-calibration'].defaultDegree);
@@ -1445,25 +1456,32 @@ function mountFormulaPresetsPanel(panel) {
   );
   header.appendChild(titleWrap);
 
-  const controls = el('div', 'demo-toolbar');
-  const presetWrap = el('div', 'demo-inline-field');
-  const presetLabel = el('label', 'demo-control-label', 'Example:');
-  presetLabel.htmlFor = 'formula-preset-select';
-  const presetSelect = document.createElement('select');
-  presetSelect.id = 'formula-preset-select';
-  presetSelect.className = 'demo-select';
+  const presetBar = el('div', 'demo-presets');
+  presetBar.appendChild(el('span', 'demo-presets-label', 'Examples:'));
+  const presetButtons = [];
   for (const preset of Object.values(FORMULA_PRESETS)) {
-    const o = el('option', '', preset.label);
-    o.value = preset.id;
-    presetSelect.appendChild(o);
+    const btn = el('button', 'reset-btn demo-preset-btn', preset.label);
+    btn.type = 'button';
+    btn.dataset.presetId = preset.id;
+    btn.setAttribute('aria-pressed', String(preset.id === activePresetId));
+    btn.addEventListener('click', () => {
+      activePresetId = preset.id;
+      for (const other of presetButtons) {
+        other.setAttribute('aria-pressed', String(other === btn));
+      }
+      buildPresetRows();
+      solve();
+    });
+    presetButtons.push(btn);
+    presetBar.appendChild(btn);
   }
-  presetWrap.append(presetLabel, presetSelect);
 
+  const controls = el('div', 'demo-toolbar');
   const lossToggle = createLossToggle(activeLoss, (nextLoss) => {
     activeLoss = nextLoss;
     solve();
   });
-  controls.append(presetWrap, lossToggle);
+  controls.append(lossToggle);
 
   const tableWrap = el('div', 'demo-table-wrap');
   const table = el('table', 'tri-table');
@@ -1494,7 +1512,7 @@ function mountFormulaPresetsPanel(panel) {
     return buildFormulaSnippet(activePresetId, values, tolerances, { loss: activeLoss });
   });
 
-  panel.append(header, controls, snippetDesc, tableWrap, statusEl, showCode.element);
+  panel.append(header, presetBar, controls, snippetDesc, tableWrap, statusEl, showCode.element);
 
   function buildPresetRows() {
     const preset = FORMULA_PRESETS[activePresetId];
@@ -1565,12 +1583,6 @@ function mountFormulaPresetsPanel(panel) {
 
     setStatus(statusEl, false, outcome.summaryItems ?? outcome.summary);
   }
-
-  presetSelect.addEventListener('change', () => {
-    activePresetId = presetSelect.value;
-    buildPresetRows();
-    solve();
-  });
 
   buildPresetRows();
   solve();

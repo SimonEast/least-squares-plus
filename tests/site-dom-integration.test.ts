@@ -278,9 +278,8 @@ describe('showcase site DOM integration (happy-dom)', () => {
     expect(triCode.textContent).toContain("loss: 'l1'");
   });
 
-  test('Formula Examples dropdown switches code snippet and editable rows across all 3 presets', () => {
+  test('Formula Examples buttons switch code snippet and editable rows across all 3 presets', () => {
     const panel = document.getElementById('calc-panel-formulas')!;
-    const presetSelect = panel.querySelector('#formula-preset-select') as HTMLSelectElement;
     const toggleBtn = panel.querySelector('.show-code-toggle') as HTMLButtonElement;
     toggleBtn.click();
     const snippetCode = panel.querySelector('.show-code-panel pre code') as HTMLElement;
@@ -291,8 +290,10 @@ describe('showcase site DOM integration (happy-dom)', () => {
 
     const seenSnippets = new Set<string>();
     for (const presetId of presetIds) {
-      presetSelect.value = presetId;
-      dispatchControlEvent(presetSelect, 'change');
+      const btn = panel.querySelector(`.demo-presets [data-preset-id="${presetId}"]`) as HTMLButtonElement | null;
+      expect(btn).not.toBeNull();
+      btn!.click();
+      expect(btn!.getAttribute('aria-pressed')).toBe('true');
 
       const preset = FORMULA_PRESETS[presetId];
       expect(snippetCode.textContent).toContain("from 'least-squares-plus'");
@@ -611,10 +612,38 @@ describe('showcase site DOM integration (happy-dom)', () => {
     }
   });
 
-  test('custom.css adds bottom margin to .tri-status and right-aligns Line & Curve Fit top-right buttons', () => {
+  test('all 6 tabs share a consistent header + Examples bar + controls flow', () => {
+    const allPanels = [
+      'calc-panel-curves',
+      'calc-panel-traverse',
+      'calc-panel-network',
+      'calc-panel-polygon',
+      'calc-panel-triangle',
+      'calc-panel-formulas',
+    ];
+    for (const panelId of allPanels) {
+      const panel = document.getElementById(panelId)!;
+      const header = panel.querySelector('.playground-panel-header');
+      const presetBar = panel.querySelector('.demo-presets');
+      expect(header, `${panelId} header`).not.toBeNull();
+      expect(presetBar, `${panelId} .demo-presets bar`).not.toBeNull();
+      expect(header!.nextElementSibling).toBe(presetBar);
+      expect(presetBar!.querySelectorAll('button').length).toBeGreaterThanOrEqual(1);
+    }
+
+    // All 4 spreadsheet/table calculators place Copy results for Excel (TSV) in the top-right header.
+    for (const panelId of [
+      'calc-panel-curves',
+      'calc-panel-traverse',
+      'calc-panel-network',
+      'calc-panel-polygon',
+    ]) {
+      const copyBtn = document.querySelector(`#${panelId} .playground-panel-header .copy-btn`);
+      expect(copyBtn, `${panelId} header copy button`).not.toBeNull();
+      expect(copyBtn!.textContent).toBe('Copy results for Excel (TSV)');
+    }
+
     const css = readFileSync(resolve(REPO_ROOT, 'docs', '.vitepress', 'theme', 'custom.css'), 'utf8');
     expect(css).toMatch(/\.tri-status\s*\{[^}]*margin:\s*16px\s+0\s+14px;/);
-    expect(css).toMatch(/\.demo-preset-buttons\s*\{[^}]*justify-content:\s*flex-end;/);
-    expect(css).toMatch(/\.demo-toolbar\s+\.copy-btn\s*\{[^}]*margin-left:\s*auto;/);
   });
 });

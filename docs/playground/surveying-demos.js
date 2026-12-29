@@ -966,7 +966,7 @@ function buildTraversePanel() {
   );
   header.appendChild(headingWrap);
 
-  const copyBtn = el('button', 'copy-btn', 'Copy Results for Excel (TSV)');
+  const copyBtn = el('button', 'copy-btn', 'Copy results for Excel (TSV)');
   copyBtn.type = 'button';
   copyBtn.addEventListener('click', () => copyTextWithFeedback(latestTsv, copyBtn));
   header.appendChild(copyBtn);
@@ -975,15 +975,21 @@ function buildTraversePanel() {
   // Preset buttons
   const presetBar = el('div', 'demo-presets');
   presetBar.appendChild(el('span', 'demo-presets-label', 'Examples:'));
+  const travPresetBtns = [];
   for (const preset of TRAVERSE_PRESETS) {
-    const btn = el('button', 'copy-btn', preset.label);
+    const btn = el('button', 'reset-btn demo-preset-btn', preset.label);
     btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(preset.id === activePreset.id));
     btn.addEventListener('click', () => {
       activePreset = preset;
+      for (const other of travPresetBtns) {
+        other.setAttribute('aria-pressed', String(other === btn));
+      }
       legsTextarea.value = preset.legsText;
       dmsSelect.value = preset.dmsMode ? 'dms' : 'deg';
       update();
     });
+    travPresetBtns.push(btn);
     presetBar.appendChild(btn);
   }
   panel.appendChild(presetBar);
@@ -1190,11 +1196,19 @@ function buildNetworkPanel() {
   );
   header.appendChild(headingWrap);
 
-  const copyBtn = el('button', 'copy-btn', 'Copy Results for Excel (TSV)');
+  const copyBtn = el('button', 'copy-btn', 'Copy results for Excel (TSV)');
   copyBtn.type = 'button';
   copyBtn.addEventListener('click', () => copyTextWithFeedback(latestTsv, copyBtn));
   header.appendChild(copyBtn);
   panel.appendChild(header);
+
+  // Example reset bar (consistent across all tabs)
+  const presetBar = el('div', 'demo-presets');
+  presetBar.appendChild(el('span', 'demo-presets-label', 'Example:'));
+  const resetBtn = el('button', 'reset-btn', 'Reset 4-sided block');
+  resetBtn.type = 'button';
+  presetBar.appendChild(resetBtn);
+  panel.appendChild(presetBar);
 
   // Controls toolbar
   const controls = el('div', 'demo-controls');
@@ -1251,8 +1265,6 @@ function buildNetworkPanel() {
     () => update(),
   );
   ellipseInput.checked = true;
-  const resetBtn = el('button', 'reset-btn', 'Reset example');
-  resetBtn.type = 'button';
   resetBtn.addEventListener('click', () => {
     fixedTextarea.value = activePreset.fixedText;
     legsTextarea.value = activePreset.legsText;
@@ -1265,7 +1277,7 @@ function buildNetworkPanel() {
     distTolInput.value = String(DEFAULT_DISTANCE_TOLERANCE);
     update();
   });
-  controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap, ellipseWrap, resetBtn);
+  controls.append(dmsWrap, lossWrap, scaleWrap, brgTolWrap, distTolWrap, lockWrap, ellipseWrap);
   panel.appendChild(controls);
 
   const dmsHint = el('p', 'demo-hint demo-dms-hint', D_MMSS_HINT_TEXT);

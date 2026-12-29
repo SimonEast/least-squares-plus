@@ -673,22 +673,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 12px 16px;
   margin-bottom: 16px;
 }
 
-.demo-toolbar .copy-btn {
-  margin-left: auto;
-}
-
-.demo-preset-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  flex: 0 1 auto;
-  gap: 8px;
+.demo-preset-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .demo-loss-group {
@@ -1671,13 +1664,7 @@
     flex-direction: column;
   }
 
-  .demo-preset-buttons {
-    justify-content: flex-start;
-  }
 
-  .demo-toolbar .copy-btn {
-    margin-left: 0;
-  }
 
   .concepts-grid {
     grid-template-columns: 1fr;

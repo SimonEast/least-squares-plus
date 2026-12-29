@@ -241,10 +241,15 @@ watch(rootRef, (el) => {
                     tolerance to <code>0</code> to lock that measurement in place.
                   </p>
                 </div>
-                <div class="demo-preset-buttons">
-                  <div id="tri-loss-host"></div>
-                  <button type="button" class="reset-btn" id="tri-reset">Reset</button>
-                </div>
+              </div>
+
+              <div class="demo-presets">
+                <span class="demo-presets-label">Example:</span>
+                <button type="button" class="reset-btn" id="tri-reset">Reset 3-4-5 triangle</button>
+              </div>
+
+              <div class="demo-toolbar">
+                <div id="tri-loss-host"></div>
               </div>
 
               <div class="tri-layout">
