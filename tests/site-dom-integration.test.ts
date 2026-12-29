@@ -580,4 +580,41 @@ describe('showcase site DOM integration (happy-dom)', () => {
       expect(textarea.value).toBe('A\t\t B');
     });
   });
+
+  test('calculator status footers and stat cards use friendly labels with accessible tooltips', () => {
+    const curvesStatus = document.querySelector('#calc-panel-curves .tri-status') as HTMLElement;
+    expect(curvesStatus.textContent).toContain('R² =');
+    expect(curvesStatus.textContent).toContain('Weighted error:');
+    expect(curvesStatus.textContent).toMatch(/Converged \(settled in \d+ steps?\)/);
+    expect(curvesStatus.textContent).not.toMatch(/cost-tolerance|step-tolerance|gradient-tolerance|\biters\b/);
+
+    const curveTips = Array.from(curvesStatus.querySelectorAll('.demo-tooltip')) as HTMLElement[];
+    expect(curveTips.length).toBeGreaterThanOrEqual(3);
+    for (const tip of curveTips) {
+      expect(tip.dataset.tooltip?.length).toBeGreaterThan(20);
+      expect(tip.getAttribute('tabindex')).toBe('0');
+      expect(tip.getAttribute('aria-label')).toContain(tip.textContent ?? '');
+    }
+    expect(curveTips[curveTips.length - 1]?.classList.contains('demo-tooltip--end')).toBe(true);
+
+    // Fenceline, Right Triangle, and Formula Examples also render tooltipped status items.
+    for (const panelId of ['calc-panel-polygon', 'calc-panel-triangle', 'calc-panel-formulas']) {
+      const statusEl = document.querySelector(`#${panelId} .tri-status`) as HTMLElement;
+      expect(statusEl.querySelectorAll('.demo-tooltip').length).toBeGreaterThanOrEqual(2);
+      expect(statusEl.textContent).not.toMatch(/\biters\b/);
+    }
+
+    // Traverse and Network sigma0 and chi-square metric cards expose tooltips.
+    for (const panelId of ['calc-panel-traverse', 'calc-panel-network']) {
+      const tips = document.querySelectorAll(`#${panelId} .demo-metrics .demo-tooltip`);
+      expect(tips.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  test('custom.css adds bottom margin to .tri-status and right-aligns Line & Curve Fit top-right buttons', () => {
+    const css = readFileSync(resolve(REPO_ROOT, 'docs', '.vitepress', 'theme', 'custom.css'), 'utf8');
+    expect(css).toMatch(/\.tri-status\s*\{[^}]*margin:\s*16px\s+0\s+14px;/);
+    expect(css).toMatch(/\.demo-preset-buttons\s*\{[^}]*justify-content:\s*flex-end;/);
+    expect(css).toMatch(/\.demo-toolbar\s+\.copy-btn\s*\{[^}]*margin-left:\s*auto;/);
+  });
 });

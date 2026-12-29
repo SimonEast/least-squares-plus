@@ -385,12 +385,22 @@ export function runPolygonFitDemo(rawPointsText, options = {}) {
       ]),
     );
 
-    const summary =
-      `${formatLossLabel(loss)} · shift (${formatResidual(result.shiftEast, 3)}, ${formatResidual(result.shiftNorth, 3)}) · ` +
-      `rotation ${formatResidual(result.rotationDeg, 3)}° clockwise · ` +
-      `${result.stopReason} (${result.iterations} iters)`;
+    const stopStatus = formatStopStatus(result.stopReason, result.iterations);
+    const summaryItems = [
+      { text: formatLossLabel(loss), tooltip: getLossTooltip(loss), strong: true },
+      {
+        text: `Shift: (${formatResidual(result.shiftEast, 3)}, ${formatResidual(result.shiftNorth, 3)})`,
+        tooltip: 'How far the measured shape moved in Easting and Northing to line up with the targets.',
+      },
+      {
+        text: `Rotation: ${formatResidual(result.rotationDeg, 3)}° clockwise`,
+        tooltip: 'How much the measured shape rotated clockwise as one rigid piece.',
+      },
+      stopStatus,
+    ];
+    const summary = formatSummaryText(summaryItems);
 
-    return { ok: true, result, rows: enrichedRows, svg, tsv, summary };
+    return { ok: true, result, rows: enrichedRows, svg, tsv, summary, summaryItems };
   } catch (err) {
     return {
       ok: false,
@@ -537,11 +547,24 @@ export function runCurveFitDemo(rawXYText, options = {}) {
     );
 
     const rSq = Number.isFinite(result.rSquared) ? result.rSquared.toFixed(4) : '—';
-    const summary =
-      `${equation} · R² = ${rSq} · cost ${result.cost.toFixed(3)} · ` +
-      `${result.stopReason} (${result.iterations} iters)`;
+    const stopStatus = formatStopStatus(result.stopReason, result.iterations);
+    const summaryItems = [
+      { text: equation, strong: true },
+      {
+        text: `R² = ${rSq}`,
+        tooltip:
+          'Goodness of fit (0 to 1). Values closer to 1 mean the fitted line or curve explains more of the spread in your y values.',
+      },
+      {
+        text: `Weighted error: ${result.cost.toFixed(3)}`,
+        tooltip:
+          'Total weighted error minimized by the solver (returned as cost in the API). Lower means a tighter fit; each residual is scaled by its Tolerance before adding up.',
+      },
+      stopStatus,
+    ];
+    const summary = formatSummaryText(summaryItems);
 
-    return { ok: true, model, degree, equation, result, rows: enrichedRows, svg, tsv, summary };
+    return { ok: true, model, degree, equation, result, rows: enrichedRows, svg, tsv, summary, summaryItems };
   } catch (err) {
     return {
       ok: false,
@@ -614,10 +637,20 @@ export function runTriangleDemo(inputs, options = {}) {
       { observed: values, adjusted: values },
       { title: 'Right triangle adjustment', width: 300, height: 210, frameless: true, decimals: 3 },
     );
-    const summary =
-      `All 3 sides locked (${formatLossLabel(loss)}) · nothing moved · ` +
-      `|a²+b²−c²| = ${closureError.toExponential(1)}`;
-    return { ok: true, result, svg, closureError, summary };
+    const summaryItems = [
+      {
+        text: `All 3 sides locked (${formatLossLabel(loss)})`,
+        tooltip: 'Every side has Tolerance = 0, so the solver kept all measurements fixed.',
+        strong: true,
+      },
+      { text: 'Nothing moved' },
+      {
+        text: `Closure error: ${closureError.toExponential(1)}`,
+        tooltip: 'How close the adjusted sides are to an exact right triangle (|a² + b² − c²|). Zero means exact closure.',
+      },
+    ];
+    const summary = formatSummaryText(summaryItems);
+    return { ok: true, result, svg, closureError, summary, summaryItems };
   }
 
   try {
@@ -634,11 +667,23 @@ export function runTriangleDemo(inputs, options = {}) {
       { title: 'Right triangle adjustment', width: 300, height: 210, frameless: true, decimals: 3 },
     );
 
-    const summary =
-      `${formatLossLabel(loss)} · converged (${result.stopReason}) · ${result.iterations} iters · ` +
-      `cost ${result.cost.toFixed(3)} · |a²+b²−c²| = ${closureError.toExponential(1)}`;
+    const stopStatus = formatStopStatus(result.stopReason, result.iterations);
+    const summaryItems = [
+      { text: formatLossLabel(loss), tooltip: getLossTooltip(loss), strong: true },
+      stopStatus,
+      {
+        text: `Weighted error: ${result.cost.toFixed(3)}`,
+        tooltip:
+          'Total weighted error minimized by the solver (returned as cost in the API). Lower means smaller adjustments relative to each Tolerance.',
+      },
+      {
+        text: `Closure error: ${closureError.toExponential(1)}`,
+        tooltip: 'How close the adjusted sides are to an exact right triangle (|a² + b² − c²|). Zero means exact closure.',
+      },
+    ];
+    const summary = formatSummaryText(summaryItems);
 
-    return { ok: true, result, svg, closureError, summary };
+    return { ok: true, result, svg, closureError, summary, summaryItems };
   } catch (err) {
     return {
       ok: false,
@@ -704,10 +749,19 @@ export function runFormulaPresetDemo(presetId, values, tolerances, options = {})
   try {
     const loss = normalizeLoss(options.loss);
     const result = adjust(entries, preset.formula, { loss });
-    const summary =
-      `${preset.label} · ${formatLossLabel(loss)} · ${result.stopReason} ` +
-      `(${result.iterations} iters) · cost ${result.cost.toFixed(3)}`;
-    return { ok: true, preset, result, summary };
+    const stopStatus = formatStopStatus(result.stopReason, result.iterations);
+    const summaryItems = [
+      { text: preset.label, strong: true },
+      { text: formatLossLabel(loss), tooltip: getLossTooltip(loss) },
+      {
+        text: `Weighted error: ${result.cost.toFixed(3)}`,
+        tooltip:
+          'Total weighted error minimized by the solver (returned as cost in the API). Lower means smaller adjustments relative to each Tolerance.',
+      },
+      stopStatus,
+    ];
+    const summary = formatSummaryText(summaryItems);
+    return { ok: true, preset, result, summary, summaryItems };
   } catch (err) {
     return {
       ok: false,
@@ -789,17 +843,89 @@ function createLossToggle(initialLoss, onChange) {
   return wrap;
 }
 
-/** Render a status bar or inline error list safely with DOM nodes. */
-function setStatus(statusEl, isError, messageOrErrors) {
+/** Join structured status items into a plain summary string. */
+function formatSummaryText(items) {
+  return items.map((item) => item.text).join(' · ');
+}
+
+/** Return an everyday tooltip explaining the active loss function. */
+function getLossTooltip(loss) {
+  if (loss === 'l1') {
+    return 'Least Absolute Error (L1): minimizes absolute weighted residuals so big outliers cannot pull the fit off course.';
+  }
+  if (typeof loss === 'object' && loss?.type === 'huber') {
+    return `Huber loss: acts like L2 for small errors and L1 past cutoff k = ${loss.k}.`;
+  }
+  return 'Least Squares (L2): minimizes squared weighted residuals — ideal for normal random measurement noise.';
+}
+
+/** Convert solver `stopReason` and step count into a friendly label + hover explanation. */
+function formatStopStatus(stopReason, iterations) {
+  const stepWord = iterations === 1 ? 'step' : 'steps';
+  switch (stopReason) {
+    case 'cost-tolerance':
+      return {
+        text: `Converged (settled in ${iterations} ${stepWord})`,
+        tooltip: `Stopped because the weighted error stopped getting smaller (cost-tolerance) after ${iterations} solver ${stepWord}.`,
+      };
+    case 'step-tolerance':
+      return {
+        text: `Converged (settled in ${iterations} ${stepWord})`,
+        tooltip: `Stopped because the fitted values stopped moving (step-tolerance) after ${iterations} solver ${stepWord}.`,
+      };
+    case 'gradient-tolerance':
+      return {
+        text: `Converged (settled in ${iterations} ${stepWord})`,
+        tooltip: `Stopped because the slope of the error reached zero (gradient-tolerance) after ${iterations} solver ${stepWord}.`,
+      };
+    case 'max-iterations':
+      return {
+        text: `Stopped at limit (${iterations} ${stepWord})`,
+        tooltip: `Reached the maximum number of solver steps (max-iterations) before fully settling. Check your inputs or tolerances.`,
+      };
+    default:
+      return {
+        text: `Stopped (${stopReason}, ${iterations} ${stepWord})`,
+        tooltip: `Solver stopped with status "${stopReason}" after ${iterations} ${stepWord}.`,
+      };
+  }
+}
+
+/** Render a status bar (plain string, structured tooltip items, or error list) safely with DOM nodes. */
+function setStatus(statusEl, isError, messageOrItems) {
   statusEl.textContent = '';
   statusEl.classList.toggle('is-error', isError);
 
-  if (typeof messageOrErrors === 'string') {
-    statusEl.textContent = messageOrErrors;
+  if (typeof messageOrItems === 'string') {
+    statusEl.textContent = messageOrItems;
     return;
   }
 
-  const list = Array.isArray(messageOrErrors) ? messageOrErrors : [];
+  const list = Array.isArray(messageOrItems) ? messageOrItems : [];
+  if (!isError && list.length > 0 && typeof list[0]?.text === 'string') {
+    list.forEach((item, index) => {
+      if (index > 0) {
+        const sep = el('span', 'tri-status-sep', '·');
+        sep.setAttribute('aria-hidden', 'true');
+        statusEl.appendChild(sep);
+      }
+      const classes = ['tri-status-item'];
+      if (item.strong) classes.push('is-strong');
+      if (item.tooltip) {
+        classes.push('demo-tooltip');
+        if (index === list.length - 1) classes.push('demo-tooltip--end');
+      }
+      const span = el('span', classes.join(' '), item.text);
+      if (item.tooltip) {
+        span.dataset.tooltip = item.tooltip;
+        span.tabIndex = 0;
+        span.setAttribute('aria-label', `${item.text}. ${item.tooltip}`);
+      }
+      statusEl.appendChild(span);
+    });
+    return;
+  }
+
   if (list.length === 1) {
     statusEl.textContent = list[0].message ?? String(list[0]);
     return;
@@ -930,7 +1056,7 @@ function mountTriangleUpgrade() {
       mountSvg(figureEl, outcome.svg);
     }
 
-    setStatus(statusEl, false, outcome.summary);
+    setStatus(statusEl, false, outcome.summaryItems ?? outcome.summary);
   }
 
   if (lossHost) {
@@ -1057,7 +1183,7 @@ function mountPolygonPanel(panel) {
     showCode.refresh();
     lastTsv = outcome.tsv;
     mountSvg(plotWrap, outcome.svg);
-    setStatus(statusEl, false, outcome.summary);
+    setStatus(statusEl, false, outcome.summaryItems ?? outcome.summary);
 
     renderTableRows(
       tbody,
@@ -1258,7 +1384,7 @@ function mountCurvesPanel(panel) {
     showCode.refresh();
     lastTsv = outcome.tsv;
     mountSvg(plotWrap, outcome.svg);
-    setStatus(statusEl, false, outcome.summary);
+    setStatus(statusEl, false, outcome.summaryItems ?? outcome.summary);
 
     renderTableRows(
       tbody,
@@ -1437,7 +1563,7 @@ function mountFormulaPresetsPanel(panel) {
       ref.resTd.classList.toggle('nonzero', Math.abs(res) >= 1e-5);
     }
 
-    setStatus(statusEl, false, outcome.summary);
+    setStatus(statusEl, false, outcome.summaryItems ?? outcome.summary);
   }
 
   presetSelect.addEventListener('change', () => {

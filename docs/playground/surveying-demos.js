@@ -813,9 +813,19 @@ function renderErrorBanner(errorEl, errors) {
 }
 
 /** Build a compact labeled metric card for Misclosure or convergence summaries. */
-function metricCard(label, value, highlight = false) {
+function metricCard(label, value, highlight = false, tooltip = '', alignEnd = false) {
   const card = el('div', `demo-metric${highlight ? ' is-accent' : ''}`);
-  card.appendChild(el('div', 'demo-metric-label', label));
+  const labelEl = el('div', 'demo-metric-label');
+  if (tooltip) {
+    const tip = el('span', `demo-tooltip${alignEnd ? ' demo-tooltip--end' : ''}`, label);
+    tip.dataset.tooltip = tooltip;
+    tip.tabIndex = 0;
+    tip.setAttribute('aria-label', `${label}. ${tooltip}`);
+    labelEl.appendChild(tip);
+  } else {
+    labelEl.textContent = label;
+  }
+  card.appendChild(labelEl);
   card.appendChild(el('div', 'demo-metric-value', value));
   return card;
 }
@@ -1133,11 +1143,18 @@ function buildTraversePanel() {
     if (out.statsSummary) {
       const s = out.statsSummary;
       travMetrics.push(
-        metricCard('σ₀ (ref. std. err.)', formatFixed(s.sigma0, 3)),
+        metricCard(
+          'σ₀ (ref. std. err.)',
+          formatFixed(s.sigma0, 3),
+          false,
+          'Reference standard error (sigma-nought). Values near 1.0 mean residuals match your stated Tolerances.',
+        ),
         metricCard(
           `χ² (df=${s.df}, p=${formatFixed(s.pValue, 3)})`,
           s.chiSquareLabel,
           s.passes,
+          'Chi-square goodness-of-fit test checking whether overall residuals match your stated Tolerances.',
+          true,
         ),
       );
     }
@@ -1364,11 +1381,18 @@ function buildNetworkPanel() {
     if (out.statsSummary) {
       const s = out.statsSummary;
       netMetrics.push(
-        metricCard('σ₀ (ref. std. err.)', formatFixed(s.sigma0, 3)),
+        metricCard(
+          'σ₀ (ref. std. err.)',
+          formatFixed(s.sigma0, 3),
+          false,
+          'Reference standard error (sigma-nought). Values near 1.0 mean residuals match your stated Tolerances.',
+        ),
         metricCard(
           `χ² (df=${s.df}, p=${formatFixed(s.pValue, 3)})`,
           s.chiSquareLabel,
           s.passes,
+          'Chi-square goodness-of-fit test checking whether overall residuals match your stated Tolerances.',
+          true,
         ),
       );
     }

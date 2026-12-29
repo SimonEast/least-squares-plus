@@ -13,6 +13,7 @@
 - [x] `#62`–`#68` Tickets `35`–`41` (`docs-site` 13 SVG diagrams + `v1.1.0` statistics, Baarda `wTest`, 2D error ellipses, playground & docs) — published `least-squares-plus@1.1.0` on npm (2026-12-29)
 - [x] `#69 [Task]` Cleared 7 merged worktrees (`t35`–`t41`) and 7 merged local `agent/*` branches (2026-12-29)
 - [x] `#70 [Task]` Reordered `README.md` to match website homepage (line-fitting first, `docs-craft-simon` pass) and released `least-squares-plus@1.1.1` on npm (2026-12-29)
+- [x] `#71 [Task]` Polished calculator status footers (friendly labels, hover/focus tooltips, bottom margin) and right-aligned Line & Curve Fit top-right buttons (2026-12-29)
 
 ## Pending CEO Actions
 - None.
