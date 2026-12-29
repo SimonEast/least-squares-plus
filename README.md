@@ -1,6 +1,6 @@
 # Least Squares Plus
 
-A lightweight **JavaScript and TypeScript library** (paired with [free in-browser calculators](https://simoneast.github.io/least-squares-plus/#playground)) for adjusting noisy measurements so they fit the geometry or formula you expect — whether you're closing a surveying traverse, balancing a multi-loop network, squaring up a right-angle triangle, aligning a fenceline, or fitting a line or curve.
+A lightweight **JavaScript and TypeScript library** (paired with [free in-browser calculators](https://simoneast.github.io/least-squares-plus/#playground)) for adjusting noisy measurements so they fit a line, curve, surveying traverse, multi-loop network, rigid fenceline, right-angle triangle, or custom formula.
 
 It ships as pure ES modules with **zero runtime dependencies**, runs identically in **Node.js and modern browsers**, and works just as comfortably in plain **JavaScript** as it does in **TypeScript**.
 
@@ -11,23 +11,29 @@ It ships as pure ES modules with **zero runtime dependencies**, runs identically
 
 - **Quick Starts:** [Online Calculators](https://simoneast.github.io/least-squares-plus/start-web.html) · [Running Your First Script](https://simoneast.github.io/least-squares-plus/start-code.html)
 - **Learn:** [Why Measurements Disagree](https://simoneast.github.io/least-squares-plus/learn-why.html)
-- **Guides:** [Using Least Squares in Surveying](https://simoneast.github.io/least-squares-plus/using-least-squares-in-surveying.html) · [Cleaning Up Excel Data](https://simoneast.github.io/least-squares-plus/guide-excel.html) · [Real-World Case Studies](https://simoneast.github.io/least-squares-plus/guide-cases.html)
+- **Guides:** [Cleaning Up Excel Data](https://simoneast.github.io/least-squares-plus/guide-excel.html) · [Using Least Squares in Surveying](https://simoneast.github.io/least-squares-plus/using-least-squares-in-surveying.html) · [Real-World Case Studies](https://simoneast.github.io/least-squares-plus/guide-cases.html)
 - **Reference:** [Complete API Reference](https://simoneast.github.io/least-squares-plus/api.html)
 
+Fit a standard least-squares line (`fitLinear`) or an outlier-resistant line (`fitLinearL1`) in a few lines of JavaScript:
+
 ```js
-import { adjustRightTriangle } from 'least-squares-plus';
+import { fitLinear, fitLinearL1 } from 'least-squares-plus';
 
-// Three measured sides of a right-angle triangle, with the hypotenuse locked exact.
-const tri = adjustRightTriangle({
-  a: { value: 3.0, tolerance: 0.1 },
-  b: { value: 4.1, tolerance: 0.1 },
-  c: { value: 5.0, tolerance: 0 }, // 0 locks this measurement in place
+// Standard least-squares (L2) regression line on noisy readings:
+const line = fitLinear({
+  x: [1, 2, 3, 4, 5],
+  y: [2.1, 4.0, 6.0, 8.1, 10.0],
 });
+console.log(line.slope, line.intercept, line.rSquared); // 1.99, 0.07, ~0.9997
+console.log(line.predict(6));                           // 12.01
+console.log(line.converged);                            // true
 
-console.log(tri.values);                // { a: ~2.953, b: ~4.035, c: 5 }
-console.log(tri.residuals);             // { a: ~-0.047, b: ~-0.065, c: 0 }
-console.log(tri.standardizedResiduals); // { a: ~-0.475, b: ~-0.648, c: 0 }
-console.log(tri.converged);             // true
+// Outlier-resistant least-absolute-error (L1) line ignores a single bad reading:
+const robust = fitLinearL1({
+  x: [1, 2, 3, 4, 5],
+  y: [2.1, 4.0, 6.0, 8.1, 50.0],
+});
+console.log(robust.slope, robust.intercept);            // ~2.05, ~-0.10
 ```
 
 ## Install and import
@@ -42,17 +48,17 @@ Everything ships as a zero-dependency ES module with built-in TypeScript types. 
 
 ```js
 import {
-  adjust,
-  adjustRightTriangle,
-  adjustTraverse,
-  adjustNetwork,
-  fitPolygon,
   fitLinear,
   fitLinearL1,
   fitPolynomial,
   fitNonlinear,
+  adjustTraverse,
+  adjustNetwork,
   dms,
   toDms,
+  fitPolygon,
+  adjustRightTriangle,
+  adjust,
   VERSION,
 } from 'least-squares-plus';
 ```
@@ -65,14 +71,13 @@ You can also load the library straight from [jsDelivr](https://www.jsdelivr.com/
 
 ```html
 <script type="module">
-  import { adjustRightTriangle } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@1/+esm';
+  import { fitLinear } from 'https://cdn.jsdelivr.net/npm/least-squares-plus@1/+esm';
 
-  const tri = adjustRightTriangle({
-    a: { value: 3.0, tolerance: 0.1 },
-    b: { value: 4.1, tolerance: 0.1 },
-    c: { value: 5.0, tolerance: 0 },
+  const line = fitLinear({
+    x: [1, 2, 3, 4, 5],
+    y: [2.1, 4.0, 6.0, 8.1, 10.0],
   });
-  console.log(tri.values);
+  console.log(line.slope, line.intercept, line.predict(6));
 </script>
 ```
 
@@ -80,100 +85,69 @@ You can also load the library straight from [jsDelivr](https://www.jsdelivr.com/
 
 Every library function and browser calculator shares these same six concepts, so once you know them here you can read any result:
 
-1. **Measurement & tolerance:** A **measurement** is a raw field value you give the solver, such as a distance or a bearing. Its **tolerance** is how much wiggle room it has in those same units. Bigger means more stretch; `0` locks it in place.
+1. **Measurement & tolerance:** A **measurement** is a raw value you give the solver, such as a `y` reading, a distance, or a bearing. Its **tolerance** is how much wiggle room it has in those same units. Bigger means more stretch; `0` locks it in place.
 2. **Residual (`adjusted − observed`) & standardized residual (`residual / tolerance`):** Every **residual** is the correction added to a measurement to reach its final value. Measure `10.0`, adjust to `9.95`, and the residual is `-0.05`. For shape and curve fits, it is `fitted − target` (or `fitted − observed`). Dividing by tolerance gives the **standardized residual** (`standardizedResidual` / `standardizedResiduals`), which tells you how many tolerances away a measurement moved — anything past `±2` or `±3` is worth checking for a blunder. Locked measurements (`tolerance: 0`) always report `0`.
 3. **L2 vs L1 vs Huber:** **L2** (least squares, the default) spreads small random errors smoothly across all measurements. **L1** (least absolute error, `loss: 'l1'`) stops one bad blunder from pulling the answer off course. **Huber** (`loss: { type: 'huber', k: 1.345 }`) blends the two: it treats small normal errors like **L2** (smooth averaging) and caps the pull of big outliers like **L1** once they pass the cutoff `k` (default `1.345`).
 4. **Convergence:** The solver stops as soon as further steps stop making a meaningful difference (`costTolerance`, `stepTolerance`, or `gradientTolerance`), instead of always running to `maxIterations`. Check `converged` and `stopReason` on every result.
 5. **Locking measurements:** Set `tolerance: 0` on any single measurement to hold it completely fixed while the rest adjust around it. In traverses and networks, turn on `lockBearings: true` to keep every bearing fixed so only distances move.
 6. **Distance scaling:** With `distanceScaling: 'absolute'` (the default), every leg shares the exact distance tolerance you typed. With `distanceScaling: 'proportional'`, longer legs automatically get a little more wiggle room than short ones (scaled relative to the mean leg length).
 
-## Adjust any formula with `adjust()`
+## Fit lines, polynomials, and custom curves
 
-Use `adjust(inputs, formula, options?)` when you have a list of measurements and a formula that connects the leading values to the trailing ones.
+All four curve-fitting helpers take plain `{ x, y }` arrays, accept optional per-point `tolerances` (`0` locks a point), and support `'l2'`, `'l1'`, and `{ type: 'huber', k? }`. Each returns a `predict(x)` helper alongside `fitted`, `residuals` (`fitted − y`), and `standardizedResiduals` (`residual / tolerance`, `0` if locked).
 
-If `formula` returns `k` numbers, the last `k` entries in `inputs` are treated as the measured targets for those outputs. Plain numbers default to `tolerance: 1`. Pass `{ value, tolerance }` whenever you want custom wiggle room or `tolerance: 0` to lock an input.
+### Straight lines with `fitLinear()` and `fitLinearL1()`
 
-### JavaScript example
-
-```js
-import { adjust } from 'least-squares-plus';
-
-// Two measured sides and a measured (locked) hypotenuse:
-const result = adjust(
-  [
-    { value: 3.0, tolerance: 0.1 },
-    { value: 4.1, tolerance: 0.1 },
-    { value: 5.0, tolerance: 0 },
-  ],
-  ([a, b]) => Math.sqrt(a * a + b * b),
-);
-
-console.log(result.adjusted);              // [~2.953, ~4.035, 5]
-console.log(result.residuals);             // [~-0.047, ~-0.065, 0]
-console.log(result.standardizedResiduals); // [~-0.475, ~-0.648, 0]
-console.log(result.stopReason);            // 'step-tolerance' | 'cost-tolerance' | 'gradient-tolerance' | 'max-iterations'
-```
-
-### TypeScript example
-
-```ts
-import { adjust, type AdjustInputEntry, type AdjustResult } from 'least-squares-plus';
-
-const inputs: AdjustInputEntry[] = [
-  { value: 3.0, tolerance: 0.1 },
-  { value: 4.1, tolerance: 0.1 },
-  { value: 5.0, tolerance: 0 },
-];
-
-const result: AdjustResult = adjust(
-  inputs,
-  ([a, b]: number[]): number => Math.sqrt(a * a + b * b),
-  { loss: 'l2' },
-);
-
-console.log(result.adjusted, result.residuals, result.converged);
-```
-
-Your `formula` can also return an array of numbers if you have more than one derived measurement:
+`fitLinearL1(data, options?)` is a shorthand for `fitLinear(data, { ...options, loss: 'l1' })`.
 
 ```js
-import { adjust } from 'least-squares-plus';
+import { fitLinear, fitLinearL1 } from 'least-squares-plus';
 
-// Free inputs: width and height. Derived outputs: perimeter and area.
-const rect = adjust(
-  [
-    { value: 4.0, tolerance: 0.1 },
-    { value: 6.1, tolerance: 0.1 },
-    { value: 20.0, tolerance: 0.05 }, // perimeter
-    { value: 24.0, tolerance: 0.2 },  // area
-  ],
-  ([w, h]) => [2 * (w + h), w * h],
-);
+const clean = fitLinear({ x: [0, 1, 2, 3], y: [1, 3, 5, 7] });
+console.log(clean.slope, clean.intercept, clean.rSquared); // 2, 1, 1
+console.log(clean.predict(4));                             // 9
 
-console.log(rect.adjusted); // [width, height, perimeter, area]
+// One bad reading pulls L2 off course, while L1 stays right on y = 2x:
+const withOutlier = fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] });
+console.log(withOutlier.slope, withOutlier.intercept); // ~2, ~0
 ```
 
-## Convert surveyor bearings with `dms()` and `toDms()`
+### Polynomials with `fitPolynomial()`
 
-Surveying plans often write angles in **D.MMSS** format, where degrees, minutes, and seconds are packed into one decimal number (`45.3015` means `45° 30’ 15”`). All surveying functions in this library expect decimal bearings measured clockwise from North (`0` to `360`), so convert D.MMSS values with `dms()` on the way in and `toDms()` on the way out.
+`fitPolynomial(data, { degree, ... })` returns `coefficients` in ascending power order `[c0, c1, c2, ...]` for `c0 + c1*x + c2*x² + ...`.
 
 ```js
-import { dms, toDms } from 'least-squares-plus';
+import { fitPolynomial } from 'least-squares-plus';
 
-const decimal = dms(45.3015);                // 45.504166666666656
-const back = toDms(decimal);                 // 45.3015
-const rounded = toDms(dms(45.3015467), 2);   // 45.301547 (secondDecimals defaults to 4; allowed: 0 to 10)
-
-console.log(decimal, back, rounded);
+const quad = fitPolynomial({ x: [0, 1, 2, 3], y: [1, 2, 5, 10] }, { degree: 2 });
+console.log(quad.coefficients); // [1, 0, 1]  -> 1 + x²
+console.log(quad.predict(4));   // 17
+console.log(quad.rSquared);     // 1
 ```
 
-`toDms()` rounds total seconds first so values like `45° 59’ 59.99999”` carry cleanly up to `46` instead of `45.5960`.
+### Custom curves with `fitNonlinear()`
+
+Pass any `model(x, params)` and a starting guess `initialParams`. If you omit `jacobian` (your model's exact slopes), the solver estimates those slopes automatically using central finite differences (tiny `+/-` nudges).
+
+```js
+import { fitNonlinear } from 'least-squares-plus';
+
+const expFit = fitNonlinear({
+  x: [0, 1, 2, 3],
+  y: [2, 2 * Math.exp(0.5), 2 * Math.exp(1), 2 * Math.exp(1.5)],
+  model: (x, [a, b]) => a * Math.exp(b * x),
+  initialParams: [1, 0.1],
+});
+
+console.log(expFit.params);     // [~2, ~0.5]
+console.log(expFit.predict(4)); // ~14.78
+```
 
 ## Close a surveying traverse with `adjustTraverse()`
 
 A **traverse** is a single chain or closed loop of legs starting from a fixed point (a station whose `(east, north)` coordinates are held exact). `adjustTraverse(legs, options?)` calculates the misclosure (the gap between where the raw legs end and where they should land), adjusts the legs to close it, and returns the adjusted station coordinates and residuals.
 
-By default, the traverse starts at `{ east: 0, north: 0 }` and closes back onto that same point. Pass `endPoint` in `options` to adjust an open traverse between two known fixed points.
+By default, the traverse starts at `{ east: 0, north: 0 }` and closes back onto that same point. Pass `endPoint` in `options` to adjust an open traverse between two known fixed points. Bearings are decimal degrees clockwise from North (`0` to `360`); wrap surveyor `D.MMSS` angles with `dms()`.
 
 - **Bearing tolerance default:** `0.01` degrees per leg (`0` locks that bearing).
 - **Distance tolerance default:** `0.01` in your distance units per leg (`0` locks that distance).
@@ -283,26 +257,21 @@ const result: NetworkResult = adjustNetwork(input, { loss: { type: 'huber', k: 1
 console.log(result.points.B);
 ```
 
-## Adjust a right-angle triangle with `adjustRightTriangle()`
+## Convert surveyor bearings with `dms()` and `toDms()`
 
-`adjustRightTriangle({ a, b, c }, options?)` adjusts the three measured sides of a right-angle triangle so that `a² + b² = c²`. Each side can be a plain positive number (default `tolerance: 1`) or `{ value, tolerance }`.
+Surveying plans often write angles in **D.MMSS** format, where degrees, minutes, and seconds are packed into one decimal number (`45.3015` means `45° 30’ 15”`). All surveying functions in this library expect decimal bearings measured clockwise from North (`0` to `360`), so convert D.MMSS values with `dms()` on the way in and `toDms()` on the way out.
 
 ```js
-import { adjustRightTriangle } from 'least-squares-plus';
+import { dms, toDms } from 'least-squares-plus';
 
-const tri = adjustRightTriangle(
-  {
-    a: { value: 3.0, tolerance: 0.05 },
-    b: { value: 4.0, tolerance: 0.05 },
-    c: { value: 5.2, tolerance: 0.05 },
-  },
-  { loss: 'l2' },
-);
+const decimal = dms(45.3015);                // 45.504166666666656
+const back = toDms(decimal);                 // 45.3015
+const rounded = toDms(dms(45.3015467), 2);   // 45.301547 (secondDecimals defaults to 4; allowed: 0 to 10)
 
-console.log(tri.values);                // { a, b, c } where a² + b² === c²
-console.log(tri.residuals);             // { a: adjustedA - 3.0, b: adjustedB - 4.0, c: adjustedC - 5.2 }
-console.log(tri.standardizedResiduals); // { a, b, c } where each is residual / tolerance (0 if locked)
+console.log(decimal, back, rounded);
 ```
+
+`toDms()` rounds total seconds first so values like `45° 59’ 59.99999”` carry cleanly up to `46` instead of `45.5960`.
 
 ## Fit a rigid polygon or fenceline with `fitPolygon()`
 
@@ -335,55 +304,91 @@ console.log(fit.fittedPoints); // transformed measured points
 console.log(fit.residuals);    // [{ east, north, distance, standardizedResidual }, ...]
 ```
 
-## Fit lines, polynomials, and custom curves
+## Adjust a right-angle triangle with `adjustRightTriangle()`
 
-All four curve-fitting helpers take plain `{ x, y }` arrays, accept optional per-point `tolerances` (`0` locks a point), and support `'l2'`, `'l1'`, and `{ type: 'huber', k? }`. Each returns a `predict(x)` helper alongside `fitted`, `residuals` (`fitted − y`), and `standardizedResiduals` (`residual / tolerance`, `0` if locked).
-
-### Straight lines with `fitLinear()` and `fitLinearL1()`
-
-`fitLinearL1(data, options?)` is a shorthand for `fitLinear(data, { ...options, loss: 'l1' })`.
+`adjustRightTriangle({ a, b, c }, options?)` adjusts the three measured sides of a right-angle triangle so that `a² + b² = c²`. Each side can be a plain positive number (default `tolerance: 1`) or `{ value, tolerance }`.
 
 ```js
-import { fitLinear, fitLinearL1 } from 'least-squares-plus';
+import { adjustRightTriangle } from 'least-squares-plus';
 
-const clean = fitLinear({ x: [0, 1, 2, 3], y: [1, 3, 5, 7] });
-console.log(clean.slope, clean.intercept, clean.rSquared); // 2, 1, 1
-console.log(clean.predict(4));                             // 9
+const tri = adjustRightTriangle(
+  {
+    a: { value: 3.0, tolerance: 0.05 },
+    b: { value: 4.0, tolerance: 0.05 },
+    c: { value: 5.2, tolerance: 0.05 },
+  },
+  { loss: 'l2' },
+);
 
-// One bad reading pulls L2 off course, while L1 stays right on y = 2x:
-const withOutlier = fitLinearL1({ x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8, 100] });
-console.log(withOutlier.slope, withOutlier.intercept); // ~2, ~0
+console.log(tri.values);                // { a, b, c } where a² + b² === c²
+console.log(tri.residuals);             // { a: adjustedA - 3.0, b: adjustedB - 4.0, c: adjustedC - 5.2 }
+console.log(tri.standardizedResiduals); // { a, b, c } where each is residual / tolerance (0 if locked)
 ```
 
-### Polynomials with `fitPolynomial()`
+## Adjust any formula with `adjust()`
 
-`fitPolynomial(data, { degree, ... })` returns `coefficients` in ascending power order `[c0, c1, c2, ...]` for `c0 + c1*x + c2*x² + ...`.
+Use `adjust(inputs, formula, options?)` when you have a list of measurements and a formula that connects the leading values to the trailing ones.
+
+If `formula` returns `k` numbers, the last `k` entries in `inputs` are treated as the measured targets for those outputs. Plain numbers default to `tolerance: 1`. Pass `{ value, tolerance }` whenever you want custom wiggle room or `tolerance: 0` to lock an input.
+
+### JavaScript example
 
 ```js
-import { fitPolynomial } from 'least-squares-plus';
+import { adjust } from 'least-squares-plus';
 
-const quad = fitPolynomial({ x: [0, 1, 2, 3], y: [1, 2, 5, 10] }, { degree: 2 });
-console.log(quad.coefficients); // [1, 0, 1]  -> 1 + x²
-console.log(quad.predict(4));   // 17
-console.log(quad.rSquared);     // 1
+// Two measured sides and a measured (locked) hypotenuse:
+const result = adjust(
+  [
+    { value: 3.0, tolerance: 0.1 },
+    { value: 4.1, tolerance: 0.1 },
+    { value: 5.0, tolerance: 0 },
+  ],
+  ([a, b]) => Math.sqrt(a * a + b * b),
+);
+
+console.log(result.adjusted);              // [~2.953, ~4.035, 5]
+console.log(result.residuals);             // [~-0.047, ~-0.065, 0]
+console.log(result.standardizedResiduals); // [~-0.475, ~-0.648, 0]
+console.log(result.stopReason);            // 'step-tolerance' | 'cost-tolerance' | 'gradient-tolerance' | 'max-iterations'
 ```
 
-### Custom curves with `fitNonlinear()`
+### TypeScript example
 
-Pass any `model(x, params)` and a starting guess `initialParams`. If you omit `jacobian` (your model's exact slopes), the solver estimates those slopes automatically using central finite differences (tiny `+/-` nudges).
+```ts
+import { adjust, type AdjustInputEntry, type AdjustResult } from 'least-squares-plus';
+
+const inputs: AdjustInputEntry[] = [
+  { value: 3.0, tolerance: 0.1 },
+  { value: 4.1, tolerance: 0.1 },
+  { value: 5.0, tolerance: 0 },
+];
+
+const result: AdjustResult = adjust(
+  inputs,
+  ([a, b]: number[]): number => Math.sqrt(a * a + b * b),
+  { loss: 'l2' },
+);
+
+console.log(result.adjusted, result.residuals, result.converged);
+```
+
+Your `formula` can also return an array of numbers if you have more than one derived measurement:
 
 ```js
-import { fitNonlinear } from 'least-squares-plus';
+import { adjust } from 'least-squares-plus';
 
-const expFit = fitNonlinear({
-  x: [0, 1, 2, 3],
-  y: [2, 2 * Math.exp(0.5), 2 * Math.exp(1), 2 * Math.exp(1.5)],
-  model: (x, [a, b]) => a * Math.exp(b * x),
-  initialParams: [1, 0.1],
-});
+// Free inputs: width and height. Derived outputs: perimeter and area.
+const rect = adjust(
+  [
+    { value: 4.0, tolerance: 0.1 },
+    { value: 6.1, tolerance: 0.1 },
+    { value: 20.0, tolerance: 0.05 }, // perimeter
+    { value: 24.0, tolerance: 0.2 },  // area
+  ],
+  ([w, h]) => [2 * (w + h), w * h],
+);
 
-console.log(expFit.params);     // [~2, ~0.5]
-console.log(expFit.predict(4)); // ~14.78
+console.log(rect.adjusted); // [width, height, perimeter, area]
 ```
 
 ## Shared solver options and return fields
@@ -442,7 +447,7 @@ console.log(net.errorEllipses.C);        // { semiMajor: ~0.0542, semiMinor: ~0.
 console.log(net.legs[0].distanceWTest);  // ~-0.6645
 ```
 
-Under `'l1'` or Huber loss, `stats` still reports `degreesOfFreedom`, while covariance, chi-square, error ellipses, and `wTest` values are omitted because squared-error uncertainty formulas assume standard L2 weighting, not robust outlier reweighting.
+Under `'l1'` or Huber loss, `stats` still reports `degreesOfFreedom`, while covariance, chi-square, error ellipses, and `wTest` values are omitted because squared-error uncertainty formulas assume standard L2 weighting, not outlier-resistant reweighting.
 
 ## Accuracy, shortcuts, and independent checks
 
