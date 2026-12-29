@@ -447,7 +447,7 @@ console.log(net.errorEllipses.C);        // { semiMajor: ~0.0542, semiMinor: ~0.
 console.log(net.legs[0].distanceWTest);  // ~-0.6645
 ```
 
-Under `'l1'` or Huber loss, `stats` still reports `degreesOfFreedom`, while covariance, chi-square, error ellipses, and `wTest` values are omitted because squared-error uncertainty formulas assume standard L2 weighting, not outlier-resistant reweighting.
+Under `'l1'` or Huber loss, `stats` still reports `degreesOfFreedom`, while covariance, chi-square, error ellipses, and `wTest` values are omitted because squared-error uncertainty formulas assume standard L2 weighting, not robust outlier reweighting.
 
 ## Accuracy, shortcuts, and independent checks
 
