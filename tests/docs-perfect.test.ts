@@ -261,10 +261,10 @@ describe('/perfect-docs automated checks (VitePress)', () => {
     expect(startCodeMd).toContain('"standardizedResiduals"');
   });
 
-  test('docs/api.md documents VERSION 1.1.0 and avoids stale v0.1 references', () => {
+  test('docs/api.md documents VERSION 1.1.1 and avoids stale v0.1 references', () => {
     const apiMd = readFileSync(resolve(DOCS_DIR, 'api.md'), 'utf8');
-    expect(apiMd).toContain("export const VERSION: '1.1.0';");
-    expect(apiMd).toContain("`'1.1.0'`");
+    expect(apiMd).toContain("export const VERSION: '1.1.1';");
+    expect(apiMd).toContain("`'1.1.1'`");
     expect(apiMd).not.toContain("0.1.0");
     expect(apiMd).not.toMatch(/\bv0\.1\b/);
   });

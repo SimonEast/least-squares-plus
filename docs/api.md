@@ -60,10 +60,10 @@ Every public runtime export in `least-squares-plus`, with TypeScript signatures,
 
 ### `VERSION` <Badge type="tip" text="Constant" />
 
-String constant holding the current package version (`'1.1.0'`). Useful for logging which library version produced an adjustment report.
+String constant holding the current package version (`'1.1.1'`). Useful for logging which library version produced an adjustment report.
 
 ```ts
-export const VERSION: '1.1.0';
+export const VERSION: '1.1.1';
 ```
 
 Example: {.example}
@@ -71,7 +71,7 @@ Example: {.example}
 ```js
 import { VERSION } from 'least-squares-plus';
 
-console.log(VERSION); // '1.1.0'
+console.log(VERSION); // '1.1.1'
 ```
 
 - **Returns** — `string` matching `package.json`.

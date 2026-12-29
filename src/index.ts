@@ -5,7 +5,7 @@
  * imports, running identically in Node.js and modern browsers.
  */
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 
 export { adjust } from './adjust.js';
 export type { AdjustInput, AdjustInputEntry, AdjustResult } from './adjust.js';

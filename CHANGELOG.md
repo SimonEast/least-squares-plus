@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-29
+
+### Changed
+- Reordered `README.md` to match the website homepage, leading with line and curve fitting (`fitLinear`, `fitLinearL1`, `fitPolynomial`, `fitNonlinear`) before surveying traverses, networks, `dms()`/`toDms()`, rigid fenceline/polygon fitting, right-angle triangles, and `adjust()`.
+- Updated the opening quick-peek snippet, import order, and jsDelivr HTML CDN example in `README.md` to lead with `fitLinear()` / `fitLinearL1()`, and polished copy and framing per `docs-craft-simon`.
+- Bumped package version and `VERSION` export from `1.1.0` to `1.1.1`.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added
@@ -49,7 +56,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Zero-dependency local preview server (`npm run serve`) and release runbook (`docs/RELEASE.md`).
 - **Automated Test Suite**: 14 test files / 210 tests covering core math, surveying traverses and networks, triangles, polygons, curves, packaging, strict XML 1.0 SVG validation, and `happy-dom` browser DOM integration.
 
-[Unreleased]: https://github.com/SimonEast/least-squares-plus/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/SimonEast/least-squares-plus/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/SimonEast/least-squares-plus/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/SimonEast/least-squares-plus/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/SimonEast/least-squares-plus/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/SimonEast/least-squares-plus/releases/tag/v0.1.0
