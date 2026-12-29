@@ -15,6 +15,7 @@
 - [x] `#70 [Task]` Reordered `README.md` to match website homepage (line-fitting first, `docs-craft-simon` pass) and released `least-squares-plus@1.1.1` on npm (2026-12-29)
 - [x] `#71 [Task]` Polished calculator status footers (friendly labels, hover/focus tooltips, bottom margin) and right-aligned Line & Curve Fit top-right buttons (2026-12-29)
 - [x] `#72 [Task]` Unified button placement across all 6 playground tabs: Copy TSV in top-right header, left-aligned Example(s) button strip below header, solver controls in toolbar below (2026-12-29)
+- [x] `#73 [Task]` Added realistic S-curve scatter to `curved-calibration` preset so dragging Degree 2→6 visibly shows underfitting, clean cubic fit, and higher-degree wiggle (2026-12-29)
 
 ## Pending CEO Actions
 - None.

@@ -111,15 +111,20 @@ describe('runCurveFitDemo()', () => {
 
   test('curved calibration preset fits polynomial degrees 2..6 with highest-power-first equation', () => {
     const presetText = CURVE_PRESETS['curved-calibration'].text;
+    const rSquaredByDegree: Record<number, number> = {};
     for (const degree of [2, 3, 4, 5, 6]) {
       const fit = runCurveFitDemo(presetText, { model: 'polynomial', degree });
       expect(fit.ok).toBe(true);
       expect(fit.result.coefficients).toHaveLength(degree + 1);
-      expect(fit.result.rSquared).toBeGreaterThan(0.95);
+      expect(fit.result.rSquared).toBeGreaterThan(0.85);
+      rSquaredByDegree[degree] = fit.result.rSquared;
       expect(fit.svg).toContain('<svg');
       expectWellFormedXml(fit.svg);
       expect(fit.tsv).toContain('Fitted y');
     }
+    // Noisy S-curve shows a clear jump from degree 2 (underfit) to degree 3 (S-curve) and degree 6 (wiggle).
+    expect(rSquaredByDegree[3]).toBeGreaterThan(rSquaredByDegree[2] + 0.03);
+    expect(rSquaredByDegree[6]).toBeGreaterThan(rSquaredByDegree[3]);
 
     const cubic = runCurveFitDemo(presetText, { model: 'polynomial', degree: 3 });
     expect(cubic.ok).toBe(true);
