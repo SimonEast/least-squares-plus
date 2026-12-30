@@ -12,7 +12,7 @@ Wrap the existing vanilla interactive playground and Learn-page SVG visuals in t
 
 ## Reference
 - Research report: `.agents/tracks/docs-site/vitepress-migration-research.md`
-- Documentation standards: `.agents/docs-rules.md` and `../.agents/skills/perfect-docs-simon/SKILL.md`
+- Documentation standards: `.agents/docs-rules.md` and `../.agents/skills/docs/SKILL.md`
 
 ## What to Build
 1. **Library Import Alias Switch (`docs/playground/*.js`):**
